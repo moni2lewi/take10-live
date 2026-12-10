@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Live-Streaming Party Room Prototype</title>
+<style>
+  :root {
+    --bg-outer: #090b10;
+    --panel-bg: rgba(16, 20, 30, 0.78);
+    --border-subtle: rgba(255, 255, 255, 0.14);
+    --accent-pink: #ff2e7e;
+    --accent-cyan: #00e5ff;
+    --accent-gold: #ffd166;
+    --text-main: #ffffff;
+    --text-muted: #b0b8c9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+  }
+
+  body {
+    background: var(--bg-outer);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    gap: 14px;
+  }
+
+  .top-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    background: #141824;
+    border: 1px solid var(--border-subtle);
+    padding: 10px 14px;
+    border-radius: 14px;
+    max-width: 460px;
+    width: 100%;
+  }
+
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .btn-pill {
+    background: #1f2536;
+    color: #fff;
+    border: 1px solid var(--border-subtle);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .btn-pill:hover {
+    background: #2b334a;
+  }
+
+  .btn-pill.active {
+    background: linear-gradient(135deg, var(--accent-pink), #8a2be2);
+    border-color: transparent;
+    box-shadow: 0 0 12px rgba(255, 46, 126, 0.45);
+  }
+
+  /* 9:16 Mobile Frame */
+  .phone-frame {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    height: 720px;
+    border-radius: 28px;
+    overflow: hidden;
+    border: 3px solid #252b3d;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: background 0.5s ease;
+  }
+
+  /* Animated Themes */
+  .theme-neon {
+    background: radial-gradient(circle at 20% 20%, #3a0ca3 0%, #10002b 45%, #070913 100%);
+  }
+  .theme-neon::before {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    background: conic-gradient(from 0deg, transparent 0%, rgba(0, 229, 255, 0.14) 25%, transparent 50%, rgba(255, 46, 126, 0.16) 75%, transparent 100%);
+    animation: spinBg 18s linear infinite;
+    pointer-events: none;
+  }
+
+  .theme-vip {
+    background: radial-gradient(circle at 50% 15%, #4a3000 0%, #1c1305 55%, #080705 100%);
+  }
+  .theme-vip::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(255, 209, 102, 0.25) 1px, transparent 1px);
+    background-size: 24px 24px;
+    animation: floatDots 12s linear infinite;
+    pointer-events: none;
+  }
+
+  .theme-cyber {
+    background: linear-gradient(160deg, #003545 0%, #091d36 50%, #1a0b2e 100%);
+  }
+  .theme-cyber::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0, 229, 255, 0.05) 0px, rgba(0, 229, 255, 0.05) 1px, transparent 1px, transparent 22px);
+    pointer-events: none;
+  }
+
+  .theme-sunset {
+    background: linear-gradient(180deg, #590d22 0%, #800f2f 40%, #2b0918 100%);
+  }
+
+  @keyframes spinBg {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes floatDots {
+    from { background-position: 0 0; }
+    to { background-position: 0 -120px; }
+  }
+
+  /* Header */
+  .room-header {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 14px 8px;
+  }
+
+  .host-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(8px);
+    padding: 5px 10px 5px 5px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .host-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff2e7e, #ff9a00);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+  }
+
+  .host-meta {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .host-name {
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .lvl-tag {
+    background: var(--accent-gold);
+    color: #111;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .room-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .room-stats {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pill-stat {
+    background: var(--panel-bg);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border-subtle);
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .live-dot {
+    color: #ff4d6d;
+    margin-right: 3px;
+  }
+
+  /* Entrance Banner */
+  .entrance-zone {
+    position: relative;
+    z-index: 6;
+    min-height: 34px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+  }
+
+  .entrance-banner {
+    background: linear-gradient(90deg, rgba(255, 46, 126, 0.92), rgba(138, 43, 226, 0.92));
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 6px 18px rgba(255, 46, 126, 0.4);
+    animation: slideIn 0.35s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-25px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Stage Grid */
+  .stage-container {
+    position: relative;
+    z-index: 4;
+    padding: 6px 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .seat-grid {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+  }
+
+  /* 5-Seat Layout: 1 Host top + 2x2 grid */
+  .grid-5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .grid-5 .seat-card.host-seat {
+    grid-column: span 2;
+    height: 112px;
+  }
+  .grid-5 .seat-card {
+    height: 94px;
+  }
+
+  /* 10-Seat Layout: 1 Host top + 3x3 grid */
+  .grid-10 {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .grid-10 .seat-card.host-seat {
+    grid-column: span 3;
+    height: 82px;
+  }
+  .grid-10 .seat-card {
+    height: 76px;
+  }
+
+  .seat-card {
+    background: rgba(15, 19, 30, 0.68);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.2s ease;
+    padding: 4px;
+    text-align: center;
+  }
+
+  .seat-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .seat-card.occupied {
+    border-color: rgba(0, 229, 255, 0.45);
+  }
+
+  .seat-card.host-seat {
+    border: 1.5px solid var(--accent-gold);
+    background: rgba(28, 22, 12, 0.72);
+  }
+
+  .seat-num {
+    position: absolute;
+    top: 5px;
+    left: 7px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .mic-icon {
+    position: absolute;
+    top: 5px;
+    right: 7px;
+    font-size: 10px;
+  }
+
+  .avatar-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 3px;
+    position: relative;
+  }
+
+  .speaking-ring {
+    box-shadow: 0 0 0 2px #00e5ff, 0 0 12px rgba(0, 229, 255, 0.7);
+  }
+
+  .seat-label {
+    font-size: 11px;
+    font-weight: 600;
+    max-width: 90%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .seat-empty-plus {
+    font-size: 18px;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+
+  /* Center Gift Overlay Animation */
+  .gift-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: scale(0.75);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .gift-overlay.show {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .gift-visual-box {
+    background: rgba(12, 15, 24, 0.86);
+    border: 2px solid var(--accent-gold);
+    border-radius: 22px;
+    padding: 18px 24px;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(255, 209, 102, 0.55);
+  }
+
+  .gift-emoji-big {
+    font-size: 56px;
+    display: block;
+    margin-bottom: 6px;
+    animation: bounceGift 0.6s infinite alternate;
+  }
+
+  @keyframes bounceGift {
+    from { transform: translateY(0) scale(1); }
+    to { transform: translateY(-8px) scale(1.12); }
+  }
+
+  .gift-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--accent-gold);
+  }
+
+  .gift-sender {
+    font-size: 12px;
+    color: #fff;
+    margin-top: 2px;
+  }
+
+  /* Bottom Chat & Controls */
+  .bottom-section {
+    position: relative;
+    z-index: 8;
+    padding: 8px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: linear-gradient(to top, rgba(6, 8, 14, 0.95) 60%, transparent 100%);
+  }
+
+  .chat-feed {
+    height: 112px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 4px;
+    scrollbar-width: none;
+  }
+
+  .chat-feed::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chat-msg {
+    background: rgba(18, 22, 34, 0.72);
+    backdrop-filter: blur(4px);
+    padding: 5px 9px;
+    border-radius: 10px;
+    font-size: 11.5px;
+    line-height: 1.35;
+    width: fit-content;
+    max-width: 92%;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .chat-user {
+    font-weight: 700;
+    color: var(--accent-cyan);
+    margin-right: 4px;
+  }
+
+  .chat-gift-highlight {
+    border-color: rgba(255, 209, 102, 0.5);
+    background: rgba(55, 42, 12, 0.78);
+  }
+
+  .action-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .chat-input {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    padding: 8px 12px;
+    color: #fff;
+    font-size: 12px;
+    outline: none;
+  }
+
+  .chat-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .icon-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid var(--border-subtle);
+    color: #fff;
+    border-radius: 999px;
+    padding: 8px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .icon-btn.gift-btn {
+    background: linear-gradient(135deg, #ff2e7e, #ff7b00);
+    border: none;
+  }
+
+  /* Slide-Up Drawers */
+  .drawer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    background: #121622;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 22px 22px 0 0;
+    padding: 14px;
+    transform: translateY(105%);
+    transition: transform 0.25s ease;
+  }
+
+  .drawer.open {
+    transform: translateY(0);
+  }
+
+  .drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .close-drawer {
+    background: rgba(255, 255, 255, 0.12);
+    border: none;
+    color: #fff;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  .drawer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .drawer-item {
+    background: #1b2132;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 10px 6px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .drawer-item:hover {
+    border-color: var(--accent-pink);
+    background: #242c42;
+  }
+
+  .drawer-item .item-icon {
+    font-size: 26px;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .drawer-item .item-name {
+    font-size: 11px;
+    font-weight: 700;
+    display: block;
+  }
+
+  .drawer-item .item-cost {
+    font-size: 10px;
+    color: var(--accent-gold);
+    font-weight: 600;
+  }
+
+  .drawer-footer {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+
+  <!-- External Prototype Controls -->
+  <div class="top-controls">
+    <div class="control-group">
+      <span>Host Level:</span>
+      <button id="btn-lvl-1" class="btn-pill active" onclick="setSeatMode(5)">Lvl 1 (5 Seats)</button>
+      <button id="btn-lvl-5" class="btn-pill" onclick="setSeatMode(10)">Lvl 5 VIP (10 Seats)</button>
+    </div>
+    <div class="control-group">
+      <button class="btn-pill" onclick="simulateJoiner()">+ Simulate Viewer Join</button>
+    </div>
+  </div>
+
+  <!-- 9:16 Mobile Room Frame -->
+  <div id="phone-frame" class="phone-frame theme-neon">
+
+    <!-- Top Room Header -->
+    <div class="room-header">
+      <div class="host-badge">
+        <div class="host-avatar">👑</div>
+        <div class="host-meta">
+          <div class="host-name">
+            @Elena_VIP <span id="host-lvl-badge" class="lvl-tag">LVL 1</span>
+          </div>
+          <div class="room-sub">Room Code: <strong>X7K9</strong> • 18+ Lounge</div>
+        </div>
+      </div>
+      <div class="room-stats">
+        <div class="pill-stat"><span class="live-dot">●</span> <span id="viewer-count">148</span></div>
+      </div>
+    </div>
+
+    <!-- Entrance Banner -->
+    <div class="entrance-zone" id="entrance-zone">
+      <div class="entrance-banner">✨ 🔥 @Marcus entered the VIP lounge!</div>
+    </div>
+
+    <!-- Center Multi-Seat Stage -->
+    <div class="stage-container">
+      <div id="seat-grid" class="seat-grid grid-5"></div>
+    </div>
+
+    <!-- Animated Gift Overlay -->
+    <div id="gift-overlay" class="gift-overlay">
+      <div class="gift-visual-box">
+        <span id="gift-overlay-emoji" class="gift-emoji-big">🍾</span>
+        <div id="gift-overlay-title" class="gift-title">VIP Champagne (+500)</div>
+        <div id="gift-overlay-sender" class="gift-sender">Sent by @You</div>
+      </div>
+    </div>
+
+    <!-- Bottom Chat & Action Bar -->
+    <div class="bottom-section">
+      <div id="chat-feed" class="chat-feed"></div>
+      <div class="action-bar">
+        <input id="chat-input" class="chat-input" type="text" placeholder="Say something in room..." onkeydown="handleChatKey(event)" />
+        <button class="icon-btn" onclick="openDrawer('bg-drawer')">🎨 BG</button>
+        <button class="icon-btn gift-btn" onclick="openDrawer('gift-drawer')">🎁 GIFs</button>
+      </div>
+    </div>
+
+    <!-- Gift & GIF Drawer -->
+    <div id="gift-drawer" class="drawer">
+      <div class="drawer-header">
+        <span>Send Animated GIF / Support Gift</span>
+        <button class="close-drawer" onclick="closeDrawers()">✕</button>
+      </div>
+      <div class="drawer-grid">
+        <div class="drawer-item" onclick="sendGift('🥂', 'Cheers Toast GIF', 10)">
+          <span class="item-icon">🥂</span>
+          <span class="item-name">Cheers GIF</span>
+          <span class="item-cost">10 Coins</span>
+        </div>
+        <div class="drawer-item" onclick="sendGift('🔥', 'Hype Fire GIF', 25)">
+          <span class="item-icon">🔥</span>
+          <span class="item-name">Hype Fire</span>
+          <span class="item-cost">25 Coins</span>
+        </div>
+        <div class="drawer-item" onclick="sendGift('🎉', 'Welcome Confetti', 50)">
+          <span class="item-icon">🎉</span>
+          <span class="item-name">Welcome GIF</span>
+          <span class="item-cost">50 Coins</span>
+        </div>
+        <div class="drawer-item" onclick="sendGift('👑', 'VIP Crown Overlay', 100)">
+          <span class="item-icon">👑</span>
+          <span class="item-name">VIP Crown</span>
+          <span class="item-cost">100 Coins</span>
+        </div>
+        <div class="drawer-item" onclick="sendGift('🍾', 'Champagne Pop', 500)">
+          <span class="item-icon">🍾</span>
+          <span class="item-name">Champagne</span>
+          <span class="item-cost">500 Coins</span>
+        </div>
+        <div class="drawer-item" onclick="sendGift('🚀', 'Room Boost Rocket', 1000)">
+          <span class="item-icon">🚀</span>
+          <span class="item-name">Mega Boost</span>
+          <span class="item-cost">1,000 Coins</span>
+        </div>
+      </div>
+      <div class="drawer-footer">
+        <span>Your Balance: <strong id="coin-balance" style="color:#ffd166;">2,500</strong> Coins</span>
+        <button class="btn-pill" onclick="topUpCoins()">+ Add 1,000 Coins</button>
+      </div>
+    </div>
+
+    <!-- Background Library Drawer -->
+    <div id="bg-drawer" class="drawer">
+      <div class="drawer-header">
+        <span>Room Background Library</span>
+        <button class="close-drawer" onclick="closeDrawers()">✕</button>
+      </div>
+      <div class="drawer-grid">
+        <div class="drawer-item" onclick="changeTheme('theme-neon', 'Neon Lounge')">
+          <span class="item-icon">🌌</span>
+          <span class="item-name">Neon Lounge</span>
+          <span class="item-cost">Free</span>
+        </div>
+        <div class="drawer-item" onclick="changeTheme('theme-vip', 'Gold Penthouse')">
+          <span class="item-icon">✨</span>
+          <span class="item-name">Gold VIP</span>
+          <span class="item-cost">Lvl 2+</span>
+        </div>
+        <div class="drawer-item" onclick="changeTheme('theme-cyber', 'Cyber Club')">
+          <span class="item-icon">💠</span>
+          <span class="item-name">Cyber Club</span>
+          <span class="item-cost">Lvl 3+</span>
+        </div>
+        <div class="drawer-item" onclick="changeTheme('theme-sunset', 'Velvet Afterhours')">
+          <span class="item-icon">🍷</span>
+          <span class="item-name">Velvet Night</span>
+          <span class="item-cost">VIP Pass</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  let maxSeats = 5;
+  let coins = 2500;
+  let viewers = 148;
+  let giftTimeout = null;
+
+  const sampleGuests = [
+    { name: "@Marcus", emoji: "😎", color: "#00b4d8" },
+    { name: "@Tasha_NY", emoji: "💃", color: "#ff4d6d" },
+    { name: "@DevMike", emoji: "🎧", color: "#8338ec" },
+    { name: "@SashaV", emoji: "🔥", color: "#fb8500" },
+    { name: "@Jayden", emoji: "🕺", color: "#06d6a0" },
+    { name: "@Chloe99", emoji: "🥂", color: "#ff006e" },
+    { name: "@Rico_LA", emoji: "🎤", color: "#3a86ff" },
+    { name: "@NiaStar", emoji: "✨", color: "#ffbe0b" },
+    { name: "@LiamK", emoji: "🎲", color: "#9b5de5" }
+  ];
+
+  // Seat state array (index 0 is Host, 1..9 are guest seats)
+  let seats = [
+    { name: "@Elena_VIP (Host)", emoji: "👑", color: "#ff9a00", isHost: true, speaking: true },
+    { name: "@Marcus", emoji: "😎", color: "#00b4d8", speaking: false },
+    { name: "@Tasha_NY", emoji: "💃", color: "#ff4d6d", speaking: true },
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ];
+
+  function renderSeats() {
+    const grid = document.getElementById("seat-grid");
+    grid.className = "seat-grid " + (maxSeats === 5 ? "grid-5" : "grid-10");
+    grid.innerHTML = "";
+
+    for (let i = 0; i < maxSeats; i++) {
+      const occupant = seats[i];
+      const card = document.createElement("div");
+      card.className = "seat-card" + (occupant ? " occupied" : "") + (i === 0 ? " host-seat" : "");
+      card.onclick = () => toggleSeat(i);
+
+      if (occupant) {
+        card.innerHTML = `
+          <span class="seat-num">#${i + 1}</span>
+          <span class="mic-icon">${occupant.speaking ? "🎙️" : "🔇"}</span>
+          <div class="avatar-circle ${occupant.speaking ? "speaking-ring" : ""}" style="background:${occupant.color}">
+            ${occupant.emoji}
+          </div>
+          <div class="seat-label">${occupant.name}</div>
+        `;
+      } else {
+        card.innerHTML = `
+          <span class="seat-num">#${i + 1}</span>
+          <div class="seat-empty-plus">+</div>
+          <div class="seat-label" style="color:#9aa4b8;">Join Seat</div>
+        `;
+      }
+      grid.appendChild(card);
+    }
+  }
+
+  function toggleSeat(index) {
+    if (index === 0) return; // Host stays seated
+    if (seats[index]) {
+      addChatMessage("System", `${seats[index].name} left Seat #${index + 1}.`, false);
+      seats[index] = null;
+    } else {
+      const randomGuest = sampleGuests[Math.floor(Math.random() * sampleGuests.length)];
+      seats[index] = { ...randomGuest, speaking: Math.random() > 0.4 };
+      addChatMessage("System", `${randomGuest.name} hopped onto Seat #${index + 1}!`, false);
+      showEntranceBanner(`🎙️ ${randomGuest.name} took Seat #${index + 1}!`);
+    }
+    renderSeats();
+  }
+
+  function setSeatMode(count) {
+    maxSeats = count;
+    document.getElementById("btn-lvl-1").classList.toggle("active", count === 5);
+    document.getElementById("btn-lvl-5").classList.toggle("active", count === 10);
+    document.getElementById("host-lvl-badge").textContent = count === 5 ? "LVL 1" : "LVL 5 VIP";
+
+    if (count === 10) {
+      // Auto-populate a couple extra seats so the 10-seat layout shines immediately
+      if (!seats[5]) seats[5] = { name: "@SashaV", emoji: "🔥", color: "#fb8500", speaking: true };
+      if (!seats[7]) seats[7] = { name: "@Chloe99", emoji: "🥂", color: "#ff006e", speaking: false };
+      addChatMessage("System", "🎉 Host reached Level 5! 10-Seat VIP Stage unlocked.", true);
+    } else {
+      addChatMessage("System", "Switched to Starter Level 1 (Max 5 Seats).", false);
+    }
+    renderSeats();
+  }
+
+  function changeTheme(themeClass, themeName) {
+    const frame = document.getElementById("phone-frame");
+    frame.className = "phone-frame " + themeClass;
+    addChatMessage("System", `🎨 Room background changed to ${themeName}.`, false);
+    closeDrawers();
+  }
+
+  function sendGift(emoji, title, cost) {
+    if (coins < cost) {
+      alert("Not enough coins! Click '+ Add 1,000 Coins' to test more gifts.");
+      return;
+    }
+    coins -= cost;
+    document.getElementById("coin-balance").textContent = coins.toLocaleString();
+    closeDrawers();
+
+    // Trigger overlay
+    const overlay = document.getElementById("gift-overlay");
+    document.getElementById("gift-overlay-emoji").textContent = emoji;
+    document.getElementById("gift-overlay-title").textContent = `${title} (+${cost} Coins)`;
+    document.getElementById("gift-overlay-sender").textContent = "Sent by @You to @Elena_VIP";
+    overlay.classList.add("show");
+
+    clearTimeout(giftTimeout);
+    giftTimeout = setTimeout(() => {
+      overlay.classList.remove("show");
+    }, 2400);
+
+    addChatMessage("@You", `sent ${emoji} ${title} (${cost} coins)!`, true);
+  }
+
+  function topUpCoins() {
+    coins += 1000;
+    document.getElementById("coin-balance").textContent = coins.toLocaleString();
+  }
+
+  function simulateJoiner() {
+    const guest = sampleGuests[Math.floor(Math.random() * sampleGuests.length)];
+    viewers += 1;
+    document.getElementById("viewer-count").textContent = viewers;
+    showEntranceBanner(`✨ 🎉 ${guest.name} joined the room!`);
+    addChatMessage(guest.name, "Hey everyone! Glad to be here 👋", false);
+  }
+
+  function showEntranceBanner(text) {
+    const zone = document.getElementById("entrance-zone");
+    zone.innerHTML = `<div class="entrance-banner">${text}</div>`;
+  }
+
+  function addChatMessage(user, text, isHighlight) {
+    const feed = document.getElementById("chat-feed");
+    const msg = document.createElement("div");
+    msg.className = "chat-msg" + (isHighlight ? " chat-gift-highlight" : "");
+    msg.innerHTML = `<span class="chat-user">${user}:</span> ${text}`;
+    feed.appendChild(msg);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function handleChatKey(e) {
+    if (e.key === "Enter" && e.target.value.trim() !== "") {
+      addChatMessage("@You", e.target.value.trim(), false);
+      e.target.value = "";
+    }
+  }
+
+  function openDrawer(id) {
+    closeDrawers();
+    document.getElementById(id).classList.add("open");
+  }
+
+  function closeDrawers() {
+    document.getElementById("gift-drawer").classList.remove("open");
+    document.getElementById("bg-drawer").classList.remove("open");
+  }
+
+  // Initial state
+  renderSeats();
+  addChatMessage("@Marcus", "Love this room vibe tonight! 🔥", false);
+  addChatMessage("@Tasha_NY", "Who wants to hop on seat #4?", false);
+</script>
+</body>
+</html>
