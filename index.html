@@ -58,14 +58,12 @@
       }
     }
 
-    /* Themes */
     .theme-neon { background: radial-gradient(circle at top right, #4a156b, #16092b 60%, #090414); }
     .theme-penthouse { background: linear-gradient(160deg, #1f1c2c 0%, #928dab 100%); }
     .theme-sunset { background: linear-gradient(160deg, #ff512f 0%, #dd2476 65%, #2b0926 100%); }
     .theme-midnight { background: linear-gradient(160deg, #0f2027 0%, #203a43 50%, #2c5364 100%); }
     .theme-velvet { background: radial-gradient(circle at center, #5c0a28 0%, #260310 75%, #0d0105 100%); }
 
-    /* Age Gate Modal */
     .overlay-modal {
       position: absolute;
       inset: 0;
@@ -145,7 +143,6 @@
 
     .btn-primary:active { transform: scale(0.96); }
 
-    /* Top Header Bar */
     .top-bar {
       display: flex;
       justify-content: space-between;
@@ -209,7 +206,6 @@
       gap: 5px;
     }
 
-    /* Controls Sub-Bar */
     .sub-controls {
       display: flex;
       justify-content: space-between;
@@ -252,7 +248,6 @@
       color: var(--gold);
     }
 
-    /* Seats Stage Grid */
     .stage-area {
       flex: 1;
       padding: 6px 14px;
@@ -331,7 +326,6 @@
       font-weight: 700;
     }
 
-    /* Animated Overlays */
     .gift-stage-overlay {
       position: absolute;
       top: 34%;
@@ -366,7 +360,6 @@
       to { transform: translateY(-8px); }
     }
 
-    /* Toast Notification */
     .toast-banner {
       position: absolute;
       top: 86px;
@@ -388,7 +381,6 @@
 
     .toast-banner.show { opacity: 1; }
 
-    /* Bottom Chat & Action Bar */
     .bottom-section {
       padding: 8px 14px 14px;
       background: linear-gradient(0deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 75%, transparent 100%);
@@ -460,7 +452,6 @@
       box-shadow: 0 4px 14px var(--accent-glow);
     }
 
-    /* Drawers */
     .drawer {
       position: absolute;
       bottom: 0;
@@ -655,22 +646,23 @@
 
   <script>
     // =========================================================
-    // SUPABASE REAL-TIME CONFIGURATION (TAKE10-LIVE)
+    // SUPABASE REAL-TIME + PERSISTENT ROOM STATE (TAKE10-LIVE)
     // =========================================================
     const SUPABASE_URL = "https://objospoagpzrvivscqlu.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu";
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // Room Code from URL (?room=XXXX)
     const urlParams = new URLSearchParams(window.location.search);
     let roomCode = (urlParams.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const isRoomCreator = !roomCode;
+
     if (!roomCode) {
       roomCode = Math.random().toString(36).substring(2, 6).toUpperCase();
       window.history.replaceState({}, "", `?room=${roomCode}`);
     }
     document.getElementById("roomCodeDisplay").textContent = roomCode;
 
-    // Local User Identity
+    // Persistent Local User Identity
     let userId = localStorage.getItem("take10_uid");
     if (!userId) {
       userId = "u_" + Math.random().toString(36).substring(2, 8);
@@ -681,24 +673,68 @@
       document.getElementById("nicknameInput").value = userName;
     }
 
-    // Room State
     let maxSeats = 5;
     let currentThemeClass = "theme-neon";
     let coins = 1500;
     let seats = Array(10).fill(null);
     const avatars = ["😎", "🔥", "🥂", "🎭", "👑", "🪩", "💎", "🐆", "🍸", "⚡"];
-    const myAvatar = avatars[Math.floor(Math.random() * avatars.length)];
+    const myAvatar = localStorage.getItem("take10_avatar") || avatars[Math.floor(Math.random() * avatars.length)];
+    localStorage.setItem("take10_avatar", myAvatar);
 
-    // Supabase Realtime Channel
     const roomChannel = supabaseClient.channel(`take10_room_${roomCode}`, {
       config: { presence: { key: userId } }
     });
 
+    // Save authoritative room state to Supabase Postgres so late joiners & reconnects never lose Host seat
+    async function persistRoomState() {
+      try {
+        await supabaseClient.from("room_state").upsert({
+          room_code: roomCode,
+          seats: seats,
+          max_seats: maxSeats,
+          theme_class: currentThemeClass,
+          updated_at: new Date().toISOString()
+        }, { onConflict: "room_code" });
+      } catch (err) {
+        console.warn("DB sync fallback active:", err);
+      }
+    }
+
+    // Load existing room state from Supabase Postgres on join
+    async function loadRoomStateFromDB() {
+      try {
+        const { data, error } = await supabaseClient
+          .from("room_state")
+          .select("*")
+          .eq("room_code", roomCode)
+          .maybeSingle();
+
+        if (data && !error) {
+          if (Array.isArray(data.seats) && data.seats.length === 10) {
+            seats = data.seats;
+          }
+          if (data.max_seats) {
+            maxSeats = data.max_seats;
+            document.getElementById("btn5Seats").classList.toggle("active", maxSeats === 5);
+            document.getElementById("btn10Seats").classList.toggle("active", maxSeats === 10);
+          }
+          if (data.theme_class) {
+            currentThemeClass = data.theme_class;
+            document.getElementById("stageWrapper").className = `stage-wrapper ${currentThemeClass}`;
+          }
+        }
+      } catch (err) {
+        console.warn("Initial DB read skipped:", err);
+      }
+    }
+
     function setupRealtime() {
       roomChannel
         .on("broadcast", { event: "seat_sync" }, ({ payload }) => {
-          seats = payload.seats;
-          renderSeats();
+          if (Array.isArray(payload.seats)) {
+            seats = payload.seats;
+            renderSeats();
+          }
         })
         .on("broadcast", { event: "mode_sync" }, ({ payload }) => {
           changeMaxSeats(payload.maxSeats, false);
@@ -714,7 +750,6 @@
           appendChat("🎁", `${payload.sender} sent ${payload.giftName} ${payload.emoji}`, true);
         })
         .on("broadcast", { event: "request_state" }, () => {
-          // Existing users share current seats, theme, and mode with late joiners
           const hasAnySeat = seats.some(s => s !== null);
           if (hasAnySeat || maxSeats !== 5 || currentThemeClass !== "theme-neon") {
             roomChannel.send({
@@ -725,7 +760,7 @@
           }
         })
         .on("broadcast", { event: "full_state_sync" }, ({ payload }) => {
-          if (payload.seats) {
+          if (Array.isArray(payload.seats) && payload.seats.some(s => s !== null)) {
             seats = payload.seats;
             renderSeats();
           }
@@ -744,18 +779,54 @@
         .subscribe(async (status) => {
           if (status === "SUBSCRIBED") {
             await roomChannel.track({ uid: userId, name: userName, joinedAt: Date.now() });
-            // Ask anyone already in the room for the current state
             roomChannel.send({ type: "broadcast", event: "request_state", payload: {} });
             broadcastChat("System", `✨ ${userName} joined Room ${roomCode}`, true);
           }
         });
+
+      // Subscribe to Postgres table changes as a rock-solid backup sync
+      supabaseClient
+        .channel(`db_room_${roomCode}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "room_state", filter: `room_code=eq.${roomCode}` },
+          (payload) => {
+            const row = payload.new;
+            if (!row) return;
+            if (Array.isArray(row.seats) && row.seats.length === 10) {
+              seats = row.seats;
+              renderSeats();
+            }
+            if (row.max_seats && row.max_seats !== maxSeats) {
+              changeMaxSeats(row.max_seats, false);
+            }
+            if (row.theme_class && row.theme_class !== currentThemeClass) {
+              selectTheme(row.theme_class, "", false);
+            }
+          }
+        )
+        .subscribe();
     }
 
-    function enterStage() {
+    async function enterStage() {
       const inputVal = document.getElementById("nicknameInput").value.trim();
       userName = inputVal || ("Guest_" + userId.slice(-4).toUpperCase());
       localStorage.setItem("take10_name", userName);
       document.getElementById("ageGate").classList.add("hidden");
+
+      await loadRoomStateFromDB();
+
+      // Auto-seat the room creator into Seat #1 (Host) if Seat #1 is currently empty
+      if (isRoomCreator && !seats[0]) {
+        seats = seats.map(s => (s && s.uid === userId ? null : s));
+        seats[0] = { uid: userId, name: userName, avatar: "👑" };
+        await persistRoomState();
+      } else if (seats[0] && seats[0].uid === userId) {
+        // Restore host display name if they refreshed
+        seats[0].name = userName;
+        await persistRoomState();
+      }
+
       renderSeats();
       setupRealtime();
     }
@@ -777,7 +848,7 @@
           card.innerHTML = `
             <span class="seat-num">${isHost ? "👑 HOST" : "#" + (i + 1)}</span>
             <div class="seat-avatar">${occupant.avatar}</div>
-            <div class="seat-label">${occupant.name}${isMe ? " (You)" : ""}</div>
+            <div class="seat-label">${escapeHtml(occupant.name)}${isMe ? " (You)" : ""}</div>
             <div class="seat-sub">${isMe ? "Tap to Leave" : "Live Mic"}</div>
           `;
         } else {
@@ -791,17 +862,21 @@
       }
     }
 
-    function handleSeatClick(index) {
+    async function handleSeatClick(index) {
       const current = seats[index];
       if (current && current.uid === userId) {
         seats[index] = null;
         broadcastChat("System", `${userName} stepped off Seat #${index + 1}`, true);
       } else if (!current) {
         seats = seats.map(s => (s && s.uid === userId ? null : s));
-        seats[index] = { uid: userId, name: userName, avatar: myAvatar };
-        broadcastChat("System", `🎙️ ${userName} grabbed Seat #${index + 1}!`, true);
+        seats[index] = {
+          uid: userId,
+          name: userName,
+          avatar: index === 0 ? "👑" : myAvatar
+        };
+        broadcastChat("System", `🎙️ ${userName} grabbed ${index === 0 ? "the Host Seat" : "Seat #" + (index + 1)}!`, true);
       } else {
-        showToast(`Seat #${index + 1} is taken by ${current.name}`);
+        showToast(`${index === 0 ? "Host Seat" : "Seat #" + (index + 1)} is taken by ${current.name}`);
         return;
       }
 
@@ -811,9 +886,10 @@
         event: "seat_sync",
         payload: { seats }
       });
+      await persistRoomState();
     }
 
-    function changeMaxSeats(count, shouldBroadcast) {
+    async function changeMaxSeats(count, shouldBroadcast) {
       maxSeats = count;
       document.getElementById("btn5Seats").classList.toggle("active", count === 5);
       document.getElementById("btn10Seats").classList.toggle("active", count === 10);
@@ -825,10 +901,11 @@
           payload: { maxSeats: count }
         });
         broadcastChat("System", `🔓 Stage switched to ${count}-Seat Mode`, true);
+        await persistRoomState();
       }
     }
 
-    function selectTheme(themeClass, themeName, shouldBroadcast) {
+    async function selectTheme(themeClass, themeName, shouldBroadcast) {
       currentThemeClass = themeClass;
       const stage = document.getElementById("stageWrapper");
       stage.className = `stage-wrapper ${themeClass}`;
@@ -840,6 +917,7 @@
           payload: { themeClass, themeName }
         });
         broadcastChat("System", `🎨 Background changed to ${themeName}`, true);
+        await persistRoomState();
       }
     }
 
