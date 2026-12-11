@@ -362,6 +362,7 @@
 
   let coins = 1500;
   let seatCount = 10;
+  let mySeatIndex = -1; // -1 means standing in audience
   let seats = Array.from({ length: 10 }, (_, i) => ({ index: i, userId: null, name: null, mic: false, cam: false }));
   let micStream = null;
   let camStream = null;
@@ -369,15 +370,15 @@
   let activeDrawer = null;
 
   // --- AUTHENTIC TONK ENGINE STATE ---
-  // Suits: S, H, D, C | Ranks: A,2,3,4,5,6,7,8,9,10,J,Q,K
   let tonkState = {
     active: false,
-    players: [], // [{ id, name, hand: [], lockDropTurns: 0 }]
+    updatedAt: 0,
+    players: [],
     deck: [],
     discard: [],
-    spreads: [], // [{ id, ownerName, type: 'book'|'run', cards: [] }]
+    spreads: [],
     turnIdx: 0,
-    phase: "WAITING", // WAITING, START_TURN (can drop or draw), AFTER_DRAW (can spread/hit/discard), GAME_OVER
+    phase: "WAITING",
     selectedIndices: [],
     statusMsg: "Join the Tonk table (2-4 players) to deal 5 cards each!"
   };
@@ -406,12 +407,10 @@
 
   function validateSpread(cards) {
     if (cards.length < 3) return null;
-    // Check Book (3 or 4 of same rank)
     const sameRank = cards.every(c => c.rank === cards[0].rank);
     if (sameRank && cards.length <= 4) {
       return { type: "book", cards: [...cards] };
     }
-    // Check Run (3+ consecutive same suit)
     const sameSuit = cards.every(c => c.suit === cards[0].suit);
     if (sameSuit) {
       const sorted = [...cards].sort((a, b) => a.order - b.order);
@@ -440,45 +439,108 @@
     return false;
   }
 
-  // --- SUPABASE REALTIME CHANNEL ---
+  // --- SUPABASE REALTIME CHANNEL (PRESENCE-BACKED SEATS + BROADCAST) ---
   const channel = sb.channel(`take10_room_${ROOM_ID}`, {
     config: { presence: { key: myId } }
   });
 
+  function rebuildSeatsFromPresence() {
+    const state = channel.presenceState();
+    const onlineKeys = Object.keys(state);
+    document.getElementById("onlineCount").textContent = `● ${Math.max(1, onlineKeys.length)}`;
+
+    // Reset seats cleanly and populate from live Presence metadata
+    const freshSeats = Array.from({ length: 10 }, (_, i) => ({
+      index: i, userId: null, name: null, mic: false, cam: false, joinedAt: Infinity
+    }));
+
+    onlineKeys.forEach((uid) => {
+      const entries = state[uid];
+      if (!entries || !entries.length) return;
+      // Pick the latest presence payload for this user
+      const meta = entries[entries.length - 1];
+      const idx = typeof meta.seatIndex === "number" ? meta.seatIndex : -1;
+      if (idx >= 0 && idx < 10) {
+        // Resolve rare race condition by earliest seatClaimedAt timestamp
+        const claimedAt = meta.seatClaimedAt || 0;
+        if (!freshSeats[idx].userId || claimedAt < freshSeats[idx].joinedAt) {
+          freshSeats[idx] = {
+            index: idx,
+            userId: uid,
+            name: meta.name || "Guest",
+            mic: Boolean(meta.mic),
+            cam: Boolean(meta.cam),
+            joinedAt: claimedAt
+          };
+        }
+      }
+    });
+
+    // If someone else holds the seat we thought we had, clear our local seatIndex
+    if (mySeatIndex >= 0 && freshSeats[mySeatIndex].userId !== myId) {
+      mySeatIndex = -1;
+    }
+
+    seats = freshSeats;
+    renderSeats();
+  }
+
+  let mySeatClaimedAt = 0;
+
+  async function syncMyPresence() {
+    await channel.track({
+      userId: myId,
+      name: myName,
+      seatIndex: mySeatIndex,
+      seatClaimedAt: mySeatClaimedAt,
+      mic: Boolean(micStream),
+      cam: Boolean(camStream)
+    });
+  }
+
   channel
     .on("presence", { event: "sync" }, () => {
-      const state = channel.presenceState();
-      const count = Object.keys(state).length;
-      document.getElementById("onlineCount").textContent = `● ${Math.max(1, count)}`;
+      rebuildSeatsFromPresence();
+    })
+    .on("broadcast", { event: "request_state" }, () => {
+      // Any existing peer with active game/seatMode shares current state with newcomers
+      if (tonkState.active || tonkState.players.length > 0 || seatCount !== 10) {
+        broadcastState();
+      }
     })
     .on("broadcast", { event: "room_sync" }, ({ payload }) => {
-      if (payload.seats) seats = payload.seats;
-      if (payload.seatCount) seatCount = payload.seatCount;
-      if (payload.tonkState) {
-        // Preserve local selection indices safely
+      if (typeof payload.seatCount === "number" && payload.seatCount !== seatCount) {
+        seatCount = payload.seatCount;
+        document.getElementById("btn5Seats").classList.toggle("active", seatCount === 5);
+        document.getElementById("btn10Seats").classList.toggle("active", seatCount === 10);
+        renderSeats();
+      }
+      if (payload.tonkState && (payload.tonkState.updatedAt || 0) >= (tonkState.updatedAt || 0)) {
         const prevSel = tonkState.selectedIndices;
         tonkState = payload.tonkState;
         tonkState.selectedIndices = prevSel;
+        if (activeDrawer === "tonk") renderTonk();
       }
-      renderSeats();
-      if (activeDrawer === "tonk") renderTonk();
     })
     .on("broadcast", { event: "chat" }, ({ payload }) => {
       appendChat(payload.user, payload.text, payload.sys);
     })
     .subscribe(async (status) => {
       if (status === "SUBSCRIBED") {
-        await channel.track({ userId: myId, name: myName });
+        await syncMyPresence();
+        // Ask active room peers for current seatMode & game state right after joining/refreshing
+        channel.send({ type: "broadcast", event: "request_state", payload: { from: myId } });
         broadcastChat(myName, `joined Room ${ROOM_ID}`, true);
       }
     });
 
   function broadcastState() {
+    tonkState.updatedAt = Date.now();
     const cleanTonk = { ...tonkState, selectedIndices: [] };
     channel.send({
       type: "broadcast",
       event: "room_sync",
-      payload: { seats, seatCount, tonkState: cleanTonk }
+      payload: { seatCount, tonkState: cleanTonk }
     });
   }
 
@@ -500,9 +562,8 @@
     broadcastState();
   }
 
-  function tapSeat(idx) {
+  async function tapSeat(idx) {
     const target = seats[idx];
-    // Host Seat #1 lock check
     if (idx === 0 && target.userId && target.userId !== myId) {
       alert("Seat #1 is locked by the Room Host.");
       return;
@@ -511,34 +572,29 @@
       alert(`Seat #${idx + 1} is occupied by ${target.name}.`);
       return;
     }
-    // Remove user from any prior seat
+    mySeatIndex = idx;
+    mySeatClaimedAt = Date.now();
+    // Optimistically render immediately while Presence propagates
     seats.forEach(s => {
-      if (s.userId === myId) {
-        s.userId = null; s.name = null; s.mic = false; s.cam = false;
-      }
+      if (s.userId === myId) { s.userId = null; s.name = null; s.mic = false; s.cam = false; }
     });
-    target.userId = myId;
-    target.name = myName;
-    target.mic = Boolean(micStream);
-    target.cam = Boolean(camStream);
+    seats[idx] = {
+      index: idx, userId: myId, name: myName, mic: Boolean(micStream), cam: Boolean(camStream)
+    };
     renderSeats();
-    broadcastState();
+    await syncMyPresence();
     broadcastChat(myName, `took Seat #${idx + 1}`, true);
   }
 
-  function leaveSeat() {
-    let left = false;
+  async function leaveSeat() {
+    if (mySeatIndex === -1) return;
+    mySeatIndex = -1;
     seats.forEach(s => {
-      if (s.userId === myId) {
-        s.userId = null; s.name = null; s.mic = false; s.cam = false;
-        left = true;
-      }
+      if (s.userId === myId) { s.userId = null; s.name = null; s.mic = false; s.cam = false; }
     });
-    if (left) {
-      renderSeats();
-      broadcastState();
-      broadcastChat(myName, "stepped down from stage", true);
-    }
+    renderSeats();
+    await syncMyPresence();
+    broadcastChat(myName, "stepped down from stage", true);
   }
 
   function renderSeats() {
@@ -581,7 +637,7 @@
     }
   }
 
-  // --- IMPROVED MIC & CAM HANDLERS ---
+  // --- MIC & CAM HANDLERS ---
   async function toggleMic() {
     const btn = document.getElementById("micBtn");
     if (!micStream) {
@@ -592,7 +648,7 @@
         });
         btn.classList.add("active");
         setupSpeakingMeter(micStream);
-        updateMySeatMedia();
+        await updateMySeatMedia();
         broadcastChat(myName, "turned on Live Mic 🎤", true);
       } catch (err) {
         if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
@@ -610,7 +666,7 @@
       micStream = null;
       isSpeaking = false;
       btn.classList.remove("active");
-      updateMySeatMedia();
+      await updateMySeatMedia();
     }
   }
 
@@ -646,7 +702,7 @@
           audio: false
         });
         btn.classList.add("active");
-        updateMySeatMedia();
+        await updateMySeatMedia();
         broadcastChat(myName, "turned on Live Cam 📹", true);
       } catch (err) {
         alert(`Camera unavailable (${err.name}): ${err.message}`);
@@ -655,19 +711,17 @@
       camStream.getTracks().forEach(t => t.stop());
       camStream = null;
       btn.classList.remove("active");
-      updateMySeatMedia();
+      await updateMySeatMedia();
     }
   }
 
-  function updateMySeatMedia() {
-    seats.forEach(s => {
-      if (s.userId === myId) {
-        s.mic = Boolean(micStream);
-        s.cam = Boolean(camStream);
-      }
-    });
+  async function updateMySeatMedia() {
+    if (mySeatIndex >= 0 && seats[mySeatIndex]) {
+      seats[mySeatIndex].mic = Boolean(micStream);
+      seats[mySeatIndex].cam = Boolean(camStream);
+    }
     renderSeats();
-    broadcastState();
+    await syncMyPresence();
   }
 
   // --- AUTHENTIC TONK ACTIONS ---
@@ -689,7 +743,7 @@
       document.getElementById("gameDrawerTitle").textContent = "♠️ 2v2 Spades Table";
       document.getElementById("gameContent").innerHTML = `
         <div style="font-size:11px;color:#cbd5e1;text-align:center;padding:12px;">
-          2v2 Spades table ready for 4 seated players. Switch to <b>Play Tonk</b> to play the full rebuilt Tonk engine!
+          2v2 Spades table ready for 4 seated players. Switch to <b>Play Tonk</b> to play the rebuilt Tonk engine!
         </div>`;
     }
   }
@@ -743,7 +797,6 @@
     tonkState.active = true;
     tonkState.phase = "START_TURN";
 
-    // Check Instant 49 or 50 Tonk on deal!
     const instantWinners = tonkState.players.filter(p => {
       const pts = handPoints(p.hand);
       return pts === 49 || pts === 50;
@@ -807,7 +860,6 @@
       return;
     }
 
-    // Remove chosen cards from hand (descending index)
     [...tonkState.selectedIndices].sort((a, b) => b - a).forEach(i => cur.hand.splice(i, 1));
     tonkState.selectedIndices = [];
     tonkState.spreads.push({
@@ -853,7 +905,6 @@
       spread.cards.sort((a, b) => a.order - b.order);
     }
 
-    // Apply house rule: hitting a spread locks other players from dropping on their next turn
     tonkState.players.forEach(p => {
       if (p.id !== cur.id) p.lockDropTurns = 1;
     });
