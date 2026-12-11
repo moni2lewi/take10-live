@@ -147,7 +147,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 14px 14px 8px;
+      padding: 14px 14px 6px;
       z-index: 20;
       background: linear-gradient(180deg, rgba(0,0,0,0.65) 0%, transparent 100%);
     }
@@ -155,12 +155,12 @@
     .logo-group {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
     }
 
     .logo-title {
       font-weight: 900;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       letter-spacing: -0.3px;
     }
 
@@ -178,9 +178,9 @@
       gap: 5px;
       background: rgba(0, 0, 0, 0.5);
       border: 1px solid var(--border-light);
-      padding: 4px 9px;
+      padding: 4px 8px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
     }
 
@@ -196,22 +196,23 @@
       background: rgba(255, 209, 102, 0.16);
       border: 1px solid var(--gold);
       color: var(--gold);
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 800;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
 
     .sub-controls {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 4px 14px 10px;
+      padding: 4px 14px 8px;
       z-index: 20;
+      gap: 6px;
     }
 
     .mode-switch {
@@ -226,9 +227,9 @@
       background: transparent;
       border: none;
       color: #bbb;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 4px 8px;
       border-radius: 999px;
       cursor: pointer;
     }
@@ -238,19 +239,95 @@
       color: #fff;
     }
 
+    .tip-jar-btn {
+      background: linear-gradient(90deg, #00d64f, #0070e0);
+      border: none;
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 3px 10px rgba(0, 214, 79, 0.3);
+    }
+
     .coin-pill {
       background: rgba(0, 0, 0, 0.5);
       border: 1px solid rgba(255, 209, 102, 0.4);
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 800;
       color: var(--gold);
     }
 
+    /* Live Mini-Game Banner on Stage */
+    .active-game-card {
+      margin: 0 14px 6px;
+      background: rgba(15, 10, 32, 0.9);
+      border: 1.5px solid var(--gold);
+      border-radius: 16px;
+      padding: 10px 12px;
+      z-index: 25;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .game-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .game-question {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+
+    .trivia-options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .trivia-opt-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid var(--border-light);
+      color: #fff;
+      padding: 7px 8px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .trivia-opt-btn.correct { background: rgba(46, 204, 113, 0.35); border-color: #2ecc71; }
+    .trivia-opt-btn.wrong { background: rgba(231, 76, 60, 0.35); border-color: #e74c3c; }
+
+    .spin-wheel-display {
+      text-align: center;
+      padding: 8px;
+      background: rgba(255, 42, 133, 0.16);
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
     .stage-area {
       flex: 1;
-      padding: 6px 14px;
+      padding: 4px 14px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -259,22 +336,22 @@
 
     .seats-grid {
       display: grid;
-      gap: 8px;
+      gap: 7px;
       width: 100%;
     }
 
     .grid-5 { grid-template-columns: repeat(2, 1fr); }
-    .grid-5 .seat-card:first-child { grid-column: span 2; height: 120px; }
+    .grid-5 .seat-card:first-child { grid-column: span 2; height: 104px; }
 
     .grid-10 { grid-template-columns: repeat(3, 1fr); }
-    .grid-10 .seat-card:first-child { grid-column: span 3; height: 92px; }
+    .grid-10 .seat-card:first-child { grid-column: span 3; height: 82px; }
 
     .seat-card {
       position: relative;
       background: var(--card-bg);
       border: 1px solid var(--border-light);
-      border-radius: 16px;
-      height: 96px;
+      border-radius: 15px;
+      height: 86px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -285,7 +362,7 @@
       overflow: hidden;
     }
 
-    .grid-10 .seat-card { height: 78px; }
+    .grid-10 .seat-card { height: 70px; }
     .seat-card:active { transform: scale(0.97); }
 
     .seat-card.occupied {
@@ -300,18 +377,18 @@
 
     .seat-num {
       position: absolute;
-      top: 6px;
-      left: 8px;
-      font-size: 0.65rem;
+      top: 5px;
+      left: 7px;
+      font-size: 0.62rem;
       font-weight: 800;
       color: rgba(255, 255, 255, 0.55);
     }
 
-    .seat-avatar { font-size: 1.65rem; margin-bottom: 3px; }
-    .grid-10 .seat-avatar { font-size: 1.35rem; }
+    .seat-avatar { font-size: 1.5rem; margin-bottom: 2px; }
+    .grid-10 .seat-avatar { font-size: 1.25rem; }
 
     .seat-label {
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       color: #eee;
       max-width: 90%;
@@ -321,7 +398,7 @@
     }
 
     .seat-sub {
-      font-size: 0.62rem;
+      font-size: 0.6rem;
       color: #ff85b8;
       font-weight: 700;
     }
@@ -331,7 +408,7 @@
       top: 34%;
       left: 50%;
       transform: translate(-50%, -50%) scale(0.8);
-      background: rgba(15, 10, 30, 0.92);
+      background: rgba(15, 10, 30, 0.94);
       border: 2px solid var(--gold);
       border-radius: 22px;
       padding: 16px 24px;
@@ -349,7 +426,7 @@
     }
 
     .gift-big-emoji {
-      font-size: 3.4rem;
+      font-size: 3.2rem;
       display: block;
       margin-bottom: 6px;
       animation: bounce 0.6s infinite alternate;
@@ -365,7 +442,7 @@
       top: 86px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.85);
+      background: rgba(0, 0, 0, 0.88);
       border: 1px solid var(--gold);
       color: #fff;
       padding: 6px 14px;
@@ -382,17 +459,17 @@
     .toast-banner.show { opacity: 1; }
 
     .bottom-section {
-      padding: 8px 14px 14px;
-      background: linear-gradient(0deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 75%, transparent 100%);
+      padding: 6px 14px 12px;
+      background: linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 75%, transparent 100%);
       z-index: 20;
     }
 
     .chat-box {
-      height: 118px;
+      height: 102px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
       margin-bottom: 8px;
       padding-right: 4px;
       scrollbar-width: none;
@@ -401,11 +478,11 @@
     .chat-box::-webkit-scrollbar { display: none; }
 
     .chat-line {
-      background: rgba(0, 0, 0, 0.46);
+      background: rgba(0, 0, 0, 0.48);
       padding: 5px 10px;
       border-radius: 12px;
-      font-size: 0.78rem;
-      line-height: 1.35;
+      font-size: 0.76rem;
+      line-height: 1.32;
       align-self: flex-start;
       max-width: 92%;
       word-break: break-word;
@@ -416,7 +493,7 @@
 
     .input-row {
       display: flex;
-      gap: 7px;
+      gap: 6px;
       align-items: center;
     }
 
@@ -425,25 +502,31 @@
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid var(--border-light);
       border-radius: 999px;
-      padding: 9px 14px;
+      padding: 9px 12px;
       color: #fff;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       outline: none;
+      min-width: 0;
     }
 
     .icon-btn {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       border: 1px solid var(--border-light);
       background: rgba(255, 255, 255, 0.12);
       color: #fff;
-      font-size: 1.05rem;
+      font-size: 1rem;
       display: flex;
       justify-content: center;
       align-items: center;
       cursor: pointer;
       flex-shrink: 0;
+    }
+
+    .game-btn {
+      background: linear-gradient(135deg, #6a11cb, #2575fc);
+      border: none;
     }
 
     .gift-btn {
@@ -452,12 +535,13 @@
       box-shadow: 0 4px 14px var(--accent-glow);
     }
 
+    /* Drawers */
     .drawer {
       position: absolute;
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(16, 11, 32, 0.97);
+      background: rgba(16, 11, 32, 0.98);
       border-top: 1px solid var(--border-light);
       border-radius: 22px 22px 0 0;
       padding: 16px;
@@ -506,6 +590,40 @@
     .drawer-emoji { font-size: 1.5rem; display: block; margin-bottom: 4px; }
     .drawer-name { font-size: 0.74rem; font-weight: 700; display: block; }
     .drawer-cost { font-size: 0.68rem; color: var(--gold); font-weight: 800; }
+
+    /* Tip Jar Form Styling */
+    .tip-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 0.84rem;
+      margin-bottom: 8px;
+    }
+
+    .tip-link-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-light);
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+
+    .pay-action-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 800;
+      font-size: 0.76rem;
+      cursor: pointer;
+      text-decoration: none;
+      color: #fff;
+    }
   </style>
 </head>
 <body>
@@ -516,7 +634,7 @@
     <div class="overlay-modal" id="ageGate">
       <div class="brand-pill">TAKE10-LIVE • 18+ STAGE</div>
       <h1>Grab a Seat. Run the Room.</h1>
-      <p>Zero downloads. Instant live party stages, crowd-controlled gifts, and 10-seat VIP lounges for adults 18+.</p>
+      <p>Zero downloads. Instant live party stages, Hot-Seat Trivia, crowd-controlled gifts, and 10-seat VIP lounges for adults 18+.</p>
       <input type="text" id="nicknameInput" class="name-input" placeholder="Enter your stage name..." maxlength="16" />
       <button class="btn-primary" onclick="enterStage()">I am 18+ • Enter Room</button>
     </div>
@@ -540,10 +658,22 @@
     <!-- Sub Controls -->
     <div class="sub-controls">
       <div class="mode-switch">
-        <button class="mode-btn active" id="btn5Seats" onclick="changeMaxSeats(5, true)">5 Seats (Starter)</button>
-        <button class="mode-btn" id="btn10Seats" onclick="changeMaxSeats(10, true)">10 Seats (VIP)</button>
+        <button class="mode-btn active" id="btn5Seats" onclick="changeMaxSeats(5, true)">5 Seats</button>
+        <button class="mode-btn" id="btn10Seats" onclick="changeMaxSeats(10, true)">10 Seats</button>
       </div>
+      <button class="tip-jar-btn" onclick="toggleDrawer('tipDrawer')">💸 Tip Host</button>
       <div class="coin-pill">🪙 <span id="coinBalance">1,500</span></div>
+    </div>
+
+    <!-- Live Stage Game Card (Appears when Host launches Trivia or Dare Wheel) -->
+    <div class="active-game-card hidden" id="activeGameCard">
+      <div class="game-card-header">
+        <span id="activeGameTitle">🔥 HOT-SEAT TRIVIA</span>
+        <button onclick="closeStageGame(true)" style="background:none;border:none;color:#aaa;font-weight:800;cursor:pointer;">✕ End</button>
+      </div>
+      <div class="game-question" id="activeGamePrompt">Loading question...</div>
+      <div class="trivia-options" id="triviaOptionsContainer"></div>
+      <div class="spin-wheel-display hidden" id="spinWheelResult"></div>
     </div>
 
     <!-- Toast Notification -->
@@ -565,11 +695,47 @@
     <div class="bottom-section">
       <div class="chat-box" id="chatBox"></div>
       <form class="input-row" onsubmit="handleSendChat(event)">
-        <input type="text" id="chatInput" class="chat-input" placeholder="Say something to the stage..." maxlength="120" />
-        <button type="button" class="icon-btn" onclick="toggleDrawer('bgDrawer')" title="Change Room Background">🎨</button>
-        <button type="button" class="icon-btn gift-btn" onclick="toggleDrawer('giftDrawer')" title="Send Gifts & Sabotages">🎁</button>
+        <input type="text" id="chatInput" class="chat-input" placeholder="Say something..." maxlength="120" />
+        <button type="button" class="icon-btn game-btn" onclick="toggleDrawer('gameDrawer')" title="Stage Games">🎮</button>
+        <button type="button" class="icon-btn" onclick="toggleDrawer('bgDrawer')" title="Room Backgrounds">🎨</button>
+        <button type="button" class="icon-btn gift-btn" onclick="toggleDrawer('giftDrawer')" title="Send Gifts">🎁</button>
         <button type="submit" class="icon-btn" title="Send Message">➤</button>
       </form>
+    </div>
+
+    <!-- Stage Games Drawer -->
+    <div class="drawer" id="gameDrawer">
+      <div class="drawer-header">
+        <span>🎮 Launch Live Stage Game</span>
+        <button class="close-drawer" onclick="toggleDrawer('gameDrawer')">✕</button>
+      </div>
+      <div class="drawer-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="drawer-item" onclick="launchTriviaGame()">
+          <span class="drawer-emoji">🔥</span>
+          <span class="drawer-name">Hot-Seat Trivia</span>
+          <span class="drawer-cost">Live Room Question</span>
+        </div>
+        <div class="drawer-item" onclick="launchDareWheel()">
+          <span class="drawer-emoji">🎡</span>
+          <span class="drawer-name">Spin the Dare Wheel</span>
+          <span class="drawer-cost">18+ Party Challenge</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Host Tip Jar Drawer (Cash App & PayPal) -->
+    <div class="drawer" id="tipDrawer">
+      <div class="drawer-header">
+        <span>💸 Host Direct Tip Jar</span>
+        <button class="close-drawer" onclick="toggleDrawer('tipDrawer')">✕</button>
+      </div>
+      <div id="tipLinksDisplay"></div>
+      <div style="margin-top: 10px; border-top: 1px solid var(--border-light); padding-top: 10px;">
+        <div style="font-size: 0.72rem; color: #bbb; margin-bottom: 6px; font-weight: 700;">Host Setup: Post Your Handles Live to Room</div>
+        <input type="text" id="cashappInput" class="tip-input" placeholder="Cash App tag (e.g. $YourCashtag)" />
+        <input type="text" id="paypalInput" class="tip-input" placeholder="PayPal.me username (e.g. YourName)" />
+        <button class="btn-primary" style="width: 100%; padding: 10px; font-size: 0.85rem;" onclick="saveHostTipHandles()">Post Tip Handles to Room</button>
+      </div>
     </div>
 
     <!-- Background Theme Drawer -->
@@ -662,7 +828,6 @@
     }
     document.getElementById("roomCodeDisplay").textContent = roomCode;
 
-    // Persistent Local User Identity
     let userId = localStorage.getItem("take10_uid");
     if (!userId) {
       userId = "u_" + Math.random().toString(36).substring(2, 8);
@@ -677,15 +842,36 @@
     let currentThemeClass = "theme-neon";
     let coins = 1500;
     let seats = Array(10).fill(null);
+    let hostTipHandles = {
+      cashapp: localStorage.getItem("take10_cashapp") || "",
+      paypal: localStorage.getItem("take10_paypal") || ""
+    };
+
     const avatars = ["😎", "🔥", "🥂", "🎭", "👑", "🪩", "💎", "🐆", "🍸", "⚡"];
     const myAvatar = localStorage.getItem("take10_avatar") || avatars[Math.floor(Math.random() * avatars.length)];
     localStorage.setItem("take10_avatar", myAvatar);
+
+    // Built-in Trivia & Dare Bank
+    const TRIVIA_BANK = [
+      { q: "Which spirit is traditionally used to make a classic Mojito?", opts: ["Tequila", "White Rum", "Vodka", "Gin"], ans: 1 },
+      { q: "In Texas Hold'em Poker, what is the highest possible hand?", opts: ["Four of a Kind", "Full House", "Royal Flush", "Straight Flush"], ans: 2 },
+      { q: "Which city is known as the 'Entertainment Capital of the World'?", opts: ["Miami", "Las Vegas", "Los Angeles", "New York"], ans: 1 },
+      { q: "What year was the very first iPhone released?", opts: ["2005", "2007", "2009", "2010"], ans: 1 },
+      { q: "Which planet in our solar system has the most moons?", opts: ["Jupiter", "Saturn", "Uranus", "Neptune"], ans: 1 }
+    ];
+
+    const DARE_WHEEL = [
+      "🎤 Freestyle a 10-second shoutout to everyone on stage!",
+      "🥂 Take a sip of your drink & tell your wildest weekend story!",
+      "🔥 Pick any seated guest to answer a Truth question!",
+      "👑 Everyone in chat drop a 👑 if the Host is winning tonight!",
+      "🧊 Hot-Seat Swap: Last person to type 'ME' in chat grabs an open seat!"
+    ];
 
     const roomChannel = supabaseClient.channel(`take10_room_${roomCode}`, {
       config: { presence: { key: userId } }
     });
 
-    // Save authoritative room state to Supabase Postgres so late joiners & reconnects never lose Host seat
     async function persistRoomState() {
       try {
         await supabaseClient.from("room_state").upsert({
@@ -700,7 +886,6 @@
       }
     }
 
-    // Load existing room state from Supabase Postgres on join
     async function loadRoomStateFromDB() {
       try {
         const { data, error } = await supabaseClient
@@ -749,26 +934,36 @@
           playGiftOverlay(payload.sender, payload.giftName, payload.emoji);
           appendChat("🎁", `${payload.sender} sent ${payload.giftName} ${payload.emoji}`, true);
         })
-        .on("broadcast", { event: "request_state" }, () => {
-          const hasAnySeat = seats.some(s => s !== null);
-          if (hasAnySeat || maxSeats !== 5 || currentThemeClass !== "theme-neon") {
-            roomChannel.send({
-              type: "broadcast",
-              event: "full_state_sync",
-              payload: { seats, maxSeats, themeClass: currentThemeClass }
-            });
+        .on("broadcast", { event: "game_sync" }, ({ payload }) => {
+          if (payload.type === "trivia") {
+            renderTriviaCard(payload.item);
+          } else if (payload.type === "wheel") {
+            renderWheelCard(payload.dare);
+          } else if (payload.type === "close") {
+            closeStageGame(false);
           }
+        })
+        .on("broadcast", { event: "tip_sync" }, ({ payload }) => {
+          hostTipHandles = payload;
+          renderTipHandles();
+        })
+        .on("broadcast", { event: "request_state" }, () => {
+          roomChannel.send({
+            type: "broadcast",
+            event: "full_state_sync",
+            payload: { seats, maxSeats, themeClass: currentThemeClass, hostTipHandles }
+          });
         })
         .on("broadcast", { event: "full_state_sync" }, ({ payload }) => {
           if (Array.isArray(payload.seats) && payload.seats.some(s => s !== null)) {
             seats = payload.seats;
             renderSeats();
           }
-          if (payload.maxSeats) {
-            changeMaxSeats(payload.maxSeats, false);
-          }
-          if (payload.themeClass) {
-            selectTheme(payload.themeClass, "", false);
+          if (payload.maxSeats) changeMaxSeats(payload.maxSeats, false);
+          if (payload.themeClass) selectTheme(payload.themeClass, "", false);
+          if (payload.hostTipHandles) {
+            hostTipHandles = payload.hostTipHandles;
+            renderTipHandles();
           }
         })
         .on("presence", { event: "sync" }, () => {
@@ -783,29 +978,6 @@
             broadcastChat("System", `✨ ${userName} joined Room ${roomCode}`, true);
           }
         });
-
-      // Subscribe to Postgres table changes as a rock-solid backup sync
-      supabaseClient
-        .channel(`db_room_${roomCode}`)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "room_state", filter: `room_code=eq.${roomCode}` },
-          (payload) => {
-            const row = payload.new;
-            if (!row) return;
-            if (Array.isArray(row.seats) && row.seats.length === 10) {
-              seats = row.seats;
-              renderSeats();
-            }
-            if (row.max_seats && row.max_seats !== maxSeats) {
-              changeMaxSeats(row.max_seats, false);
-            }
-            if (row.theme_class && row.theme_class !== currentThemeClass) {
-              selectTheme(row.theme_class, "", false);
-            }
-          }
-        )
-        .subscribe();
     }
 
     async function enterStage() {
@@ -816,19 +988,139 @@
 
       await loadRoomStateFromDB();
 
-      // Auto-seat the room creator into Seat #1 (Host) if Seat #1 is currently empty
       if (isRoomCreator && !seats[0]) {
         seats = seats.map(s => (s && s.uid === userId ? null : s));
         seats[0] = { uid: userId, name: userName, avatar: "👑" };
         await persistRoomState();
       } else if (seats[0] && seats[0].uid === userId) {
-        // Restore host display name if they refreshed
         seats[0].name = userName;
         await persistRoomState();
       }
 
+      document.getElementById("cashappInput").value = hostTipHandles.cashapp;
+      document.getElementById("paypalInput").value = hostTipHandles.paypal;
+      renderTipHandles();
       renderSeats();
       setupRealtime();
+    }
+
+    // Built-in Games Logic
+    function launchTriviaGame() {
+      toggleDrawer("gameDrawer");
+      const item = TRIVIA_BANK[Math.floor(Math.random() * TRIVIA_BANK.length)];
+      renderTriviaCard(item);
+      roomChannel.send({ type: "broadcast", event: "game_sync", payload: { type: "trivia", item } });
+      broadcastChat("System", `🔥 Hot-Seat Trivia started! Tap your answer!`, true);
+    }
+
+    function renderTriviaCard(item) {
+      const card = document.getElementById("activeGameCard");
+      const optsBox = document.getElementById("triviaOptionsContainer");
+      const wheelBox = document.getElementById("spinWheelResult");
+
+      document.getElementById("activeGameTitle").textContent = "🔥 HOT-SEAT TRIVIA";
+      document.getElementById("activeGamePrompt").textContent = item.q;
+      wheelBox.classList.add("hidden");
+      optsBox.classList.remove("hidden");
+      optsBox.innerHTML = "";
+
+      item.opts.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "trivia-opt-btn";
+        btn.textContent = optText;
+        btn.onclick = () => {
+          document.querySelectorAll(".trivia-opt-btn").forEach(b => b.disabled = true);
+          if (idx === item.ans) {
+            btn.classList.add("correct");
+            coins += 50;
+            document.getElementById("coinBalance").textContent = coins.toLocaleString();
+            broadcastChat("System", `✅ ${userName} nailed the Trivia (+50 🪙)!`, true);
+          } else {
+            btn.classList.add("wrong");
+            broadcastChat("System", `❌ ${userName} missed the Trivia question!`, true);
+          }
+        };
+        optsBox.appendChild(btn);
+      });
+
+      card.classList.remove("hidden");
+    }
+
+    function launchDareWheel() {
+      toggleDrawer("gameDrawer");
+      const dare = DARE_WHEEL[Math.floor(Math.random() * DARE_WHEEL.length)];
+      renderWheelCard(dare);
+      roomChannel.send({ type: "broadcast", event: "game_sync", payload: { type: "wheel", dare } });
+      broadcastChat("System", `🎡 Dare Wheel landed on: ${dare}`, true);
+    }
+
+    function renderWheelCard(dare) {
+      const card = document.getElementById("activeGameCard");
+      const optsBox = document.getElementById("triviaOptionsContainer");
+      const wheelBox = document.getElementById("spinWheelResult");
+
+      document.getElementById("activeGameTitle").textContent = "🎡 18+ DARE WHEEL";
+      document.getElementById("activeGamePrompt").textContent = "Stage Challenge Active:";
+      optsBox.classList.add("hidden");
+      wheelBox.classList.remove("hidden");
+      wheelBox.textContent = dare;
+      card.classList.remove("hidden");
+    }
+
+    function closeStageGame(shouldBroadcast) {
+      document.getElementById("activeGameCard").classList.add("hidden");
+      if (shouldBroadcast) {
+        roomChannel.send({ type: "broadcast", event: "game_sync", payload: { type: "close" } });
+      }
+    }
+
+    // Host Direct Tip Jar (Cash App & PayPal)
+    function saveHostTipHandles() {
+      const ca = document.getElementById("cashappInput").value.trim();
+      const pp = document.getElementById("paypalInput").value.trim();
+      hostTipHandles = { cashapp: ca, paypal: pp };
+      localStorage.setItem("take10_cashapp", ca);
+      localStorage.setItem("take10_paypal", pp);
+      renderTipHandles();
+      roomChannel.send({ type: "broadcast", event: "tip_sync", payload: hostTipHandles });
+      broadcastChat("System", `💸 Host updated the room's Cash App / PayPal Tip Jar!`, true);
+      showToast("Tip handles posted to room!");
+    }
+
+    function renderTipHandles() {
+      const box = document.getElementById("tipLinksDisplay");
+      box.innerHTML = "";
+      const cleanCa = hostTipHandles.cashapp.replace(/^\$/, "");
+      const cleanPp = hostTipHandles.paypal.replace(/^https?:\/\/(www\.)?paypal\.me\//i, "");
+
+      if (!cleanCa && !cleanPp) {
+        box.innerHTML = `<div style="font-size:0.8rem;color:#aaa;text-align:center;padding:8px;">Host hasn't posted Cash App or PayPal handles yet.</div>`;
+        return;
+      }
+
+      if (cleanCa) {
+        box.innerHTML += `
+          <div class="tip-link-card">
+            <div>
+              <div style="font-size:0.72rem;color:#00d64f;font-weight:800;">CASH APP</div>
+              <div style="font-size:0.9rem;font-weight:800;">$${escapeHtml(cleanCa)}</div>
+            </div>
+            <a href="https://cash.app/$${encodeURIComponent(cleanCa)}" target="_blank" rel="noopener" class="pay-action-btn" style="background:#00d64f;color:#000;">Tip on Cash App</a>
+          </div>
+        `;
+      }
+
+      if (cleanPp) {
+        box.innerHTML += `
+          <div class="tip-link-card">
+            <div>
+              <div style="font-size:0.72rem;color:#4da8ff;font-weight:800;">PAYPAL.ME</div>
+              <div style="font-size:0.9rem;font-weight:800;">@${escapeHtml(cleanPp)}</div>
+            </div>
+            <a href="https://paypal.me/${encodeURIComponent(cleanPp)}" target="_blank" rel="noopener" class="pay-action-btn" style="background:#0070e0;">Tip on PayPal</a>
+          </div>
+        `;
+      }
     }
 
     function renderSeats() {
@@ -881,11 +1173,7 @@
       }
 
       renderSeats();
-      roomChannel.send({
-        type: "broadcast",
-        event: "seat_sync",
-        payload: { seats }
-      });
+      roomChannel.send({ type: "broadcast", event: "seat_sync", payload: { seats } });
       await persistRoomState();
     }
 
@@ -895,11 +1183,7 @@
       document.getElementById("btn10Seats").classList.toggle("active", count === 10);
       renderSeats();
       if (shouldBroadcast) {
-        roomChannel.send({
-          type: "broadcast",
-          event: "mode_sync",
-          payload: { maxSeats: count }
-        });
+        roomChannel.send({ type: "broadcast", event: "mode_sync", payload: { maxSeats: count } });
         broadcastChat("System", `🔓 Stage switched to ${count}-Seat Mode`, true);
         await persistRoomState();
       }
@@ -911,11 +1195,7 @@
       stage.className = `stage-wrapper ${themeClass}`;
       if (shouldBroadcast) {
         toggleDrawer("bgDrawer");
-        roomChannel.send({
-          type: "broadcast",
-          event: "theme_sync",
-          payload: { themeClass, themeName }
-        });
+        roomChannel.send({ type: "broadcast", event: "theme_sync", payload: { themeClass, themeName } });
         broadcastChat("System", `🎨 Background changed to ${themeName}`, true);
         await persistRoomState();
       }
@@ -932,11 +1212,7 @@
 
     function broadcastChat(user, text, isSystem) {
       appendChat(user, text, isSystem);
-      roomChannel.send({
-        type: "broadcast",
-        event: "chat_sync",
-        payload: { user, text, isSystem }
-      });
+      roomChannel.send({ type: "broadcast", event: "chat_sync", payload: { user, text, isSystem } });
     }
 
     function appendChat(user, text, isSystem) {
@@ -963,12 +1239,7 @@
 
       playGiftOverlay(userName, giftName, emoji);
       appendChat("🎁", `${userName} sent ${giftName} ${emoji}`, true);
-
-      roomChannel.send({
-        type: "broadcast",
-        event: "gift_sync",
-        payload: { sender: userName, giftName, emoji }
-      });
+      roomChannel.send({ type: "broadcast", event: "gift_sync", payload: { sender: userName, giftName, emoji } });
     }
 
     let giftTimer = null;
@@ -991,9 +1262,7 @@
 
     function copyInviteLink() {
       const url = window.location.href;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(url);
-      }
+      if (navigator.clipboard) navigator.clipboard.writeText(url);
       showToast(`Copied Room ${roomCode} link!`);
     }
 
