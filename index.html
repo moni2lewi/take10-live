@@ -51,7 +51,8 @@
     }
     .brand { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 16px; }
     .badge-18 { background: var(--red); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 999px; font-weight: 700; }
-    .live-count { background: #1e293b; color: var(--green); font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+    .live-count { background: #1e293b; color: var(--green); font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .live-count.offline { color: #fca5a5; background: #450a0a; }
     .room-pill {
       background: #2d1f18;
       border: 1px solid var(--gold);
@@ -362,7 +363,8 @@
 
   let coins = 1500;
   let seatCount = 10;
-  let mySeatIndex = -1; // -1 means standing in audience
+  let mySeatIndex = -1;
+  let mySeatClaimedAt = 0;
   let seats = Array.from({ length: 10 }, (_, i) => ({ index: i, userId: null, name: null, mic: false, cam: false }));
   let micStream = null;
   let camStream = null;
@@ -439,32 +441,50 @@
     return false;
   }
 
-  // --- SUPABASE REALTIME CHANNEL (PRESENCE-BACKED SEATS + BROADCAST) ---
+  // --- SUPABASE REALTIME CHANNEL (DUAL PRESENCE + BROADCAST SYNC) ---
   const channel = sb.channel(`take10_room_${ROOM_ID}`, {
-    config: { presence: { key: myId } }
+    config: {
+      broadcast: { self: true },
+      presence: { key: myId }
+    }
   });
 
-  function rebuildSeatsFromPresence() {
+  function updateOnlineBadge() {
+    const state = channel.presenceState();
+    const presenceCount = Object.keys(state).length;
+    const seatedCount = seats.filter(s => Boolean(s.userId)).length;
+    const total = Math.max(1, presenceCount, seatedCount);
+    const badge = document.getElementById("onlineCount");
+    badge.classList.remove("offline");
+    badge.textContent = `● ${total} Live`;
+  }
+
+  function applyPresenceState() {
     const state = channel.presenceState();
     const onlineKeys = Object.keys(state);
-    document.getElementById("onlineCount").textContent = `● ${Math.max(1, onlineKeys.length)}`;
+    if (!onlineKeys.length) {
+      updateOnlineBadge();
+      return;
+    }
 
-    // Reset seats cleanly and populate from live Presence metadata
-    const freshSeats = Array.from({ length: 10 }, (_, i) => ({
-      index: i, userId: null, name: null, mic: false, cam: false, joinedAt: Infinity
-    }));
-
+    // Merge Presence seats with existing seats (never wipe seats on empty/partial sync)
     onlineKeys.forEach((uid) => {
       const entries = state[uid];
       if (!entries || !entries.length) return;
-      // Pick the latest presence payload for this user
       const meta = entries[entries.length - 1];
       const idx = typeof meta.seatIndex === "number" ? meta.seatIndex : -1;
+
+      // Clear any previous seat held by this uid if they moved or stood up
+      seats.forEach(s => {
+        if (s.userId === uid && s.index !== idx) {
+          s.userId = null; s.name = null; s.mic = false; s.cam = false;
+        }
+      });
+
       if (idx >= 0 && idx < 10) {
-        // Resolve rare race condition by earliest seatClaimedAt timestamp
         const claimedAt = meta.seatClaimedAt || 0;
-        if (!freshSeats[idx].userId || claimedAt < freshSeats[idx].joinedAt) {
-          freshSeats[idx] = {
+        if (!seats[idx].userId || seats[idx].userId === uid || claimedAt < (seats[idx].joinedAt || Infinity)) {
+          seats[idx] = {
             index: idx,
             userId: uid,
             name: meta.name || "Guest",
@@ -476,44 +496,77 @@
       }
     });
 
-    // If someone else holds the seat we thought we had, clear our local seatIndex
-    if (mySeatIndex >= 0 && freshSeats[mySeatIndex].userId !== myId) {
+    if (mySeatIndex >= 0 && seats[mySeatIndex].userId && seats[mySeatIndex].userId !== myId) {
       mySeatIndex = -1;
     }
 
-    seats = freshSeats;
+    updateOnlineBadge();
     renderSeats();
   }
 
-  let mySeatClaimedAt = 0;
-
   async function syncMyPresence() {
-    await channel.track({
-      userId: myId,
-      name: myName,
-      seatIndex: mySeatIndex,
-      seatClaimedAt: mySeatClaimedAt,
-      mic: Boolean(micStream),
-      cam: Boolean(camStream)
-    });
+    try {
+      await channel.track({
+        userId: myId,
+        name: myName,
+        seatIndex: mySeatIndex,
+        seatClaimedAt: mySeatClaimedAt,
+        mic: Boolean(micStream),
+        cam: Boolean(camStream)
+      });
+    } catch (e) {
+      console.warn("Presence track warning:", e);
+    }
   }
 
   channel
     .on("presence", { event: "sync" }, () => {
-      rebuildSeatsFromPresence();
+      applyPresenceState();
     })
-    .on("broadcast", { event: "request_state" }, () => {
-      // Any existing peer with active game/seatMode shares current state with newcomers
-      if (tonkState.active || tonkState.players.length > 0 || seatCount !== 10) {
-        broadcastState();
+    .on("presence", { event: "join" }, () => {
+      applyPresenceState();
+    })
+    .on("presence", { event: "leave" }, ({ key }) => {
+      if (key && key !== myId) {
+        seats.forEach(s => {
+          if (s.userId === key) {
+            s.userId = null; s.name = null; s.mic = false; s.cam = false;
+          }
+        });
+        renderSeats();
       }
+      updateOnlineBadge();
+    })
+    .on("broadcast", { event: "request_state" }, ({ payload }) => {
+      if (payload && payload.from === myId) return;
+      // Share our seated position, seatCount, and Tonk game with newly joined/refreshed peers
+      broadcastState();
     })
     .on("broadcast", { event: "room_sync" }, ({ payload }) => {
+      if (!payload) return;
       if (typeof payload.seatCount === "number" && payload.seatCount !== seatCount) {
         seatCount = payload.seatCount;
         document.getElementById("btn5Seats").classList.toggle("active", seatCount === 5);
         document.getElementById("btn10Seats").classList.toggle("active", seatCount === 10);
-        renderSeats();
+      }
+      // Merge broadcast seats snapshot so seats always sync even if Presence lags
+      if (Array.isArray(payload.seats)) {
+        payload.seats.forEach((incoming, idx) => {
+          if (!incoming || idx >= 10) return;
+          // Never let an incoming empty slot overwrite our own locally claimed seat
+          if (idx === mySeatIndex && mySeatIndex >= 0) return;
+          if (incoming.userId) {
+            // Ensure this user isn't duplicated in another seat
+            seats.forEach(s => {
+              if (s.userId === incoming.userId && s.index !== idx) {
+                s.userId = null; s.name = null; s.mic = false; s.cam = false;
+              }
+            });
+            seats[idx] = { ...incoming, index: idx };
+          } else if (seats[idx].userId && seats[idx].userId === payload.senderId) {
+            seats[idx] = { index: idx, userId: null, name: null, mic: false, cam: false };
+          }
+        });
       }
       if (payload.tonkState && (payload.tonkState.updatedAt || 0) >= (tonkState.updatedAt || 0)) {
         const prevSel = tonkState.selectedIndices;
@@ -521,16 +574,22 @@
         tonkState.selectedIndices = prevSel;
         if (activeDrawer === "tonk") renderTonk();
       }
+      updateOnlineBadge();
+      renderSeats();
     })
     .on("broadcast", { event: "chat" }, ({ payload }) => {
+      if (!payload) return;
       appendChat(payload.user, payload.text, payload.sys);
     })
     .subscribe(async (status) => {
+      const badge = document.getElementById("onlineCount");
       if (status === "SUBSCRIBED") {
         await syncMyPresence();
-        // Ask active room peers for current seatMode & game state right after joining/refreshing
         channel.send({ type: "broadcast", event: "request_state", payload: { from: myId } });
         broadcastChat(myName, `joined Room ${ROOM_ID}`, true);
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        badge.classList.add("offline");
+        badge.textContent = "● Reconnecting";
       }
     });
 
@@ -540,12 +599,16 @@
     channel.send({
       type: "broadcast",
       event: "room_sync",
-      payload: { seatCount, tonkState: cleanTonk }
+      payload: {
+        senderId: myId,
+        seats,
+        seatCount,
+        tonkState: cleanTonk
+      }
     });
   }
 
   function broadcastChat(user, text, sys = false) {
-    appendChat(user, text, sys);
     channel.send({
       type: "broadcast",
       event: "chat",
@@ -574,14 +637,20 @@
     }
     mySeatIndex = idx;
     mySeatClaimedAt = Date.now();
-    // Optimistically render immediately while Presence propagates
     seats.forEach(s => {
       if (s.userId === myId) { s.userId = null; s.name = null; s.mic = false; s.cam = false; }
     });
     seats[idx] = {
-      index: idx, userId: myId, name: myName, mic: Boolean(micStream), cam: Boolean(camStream)
+      index: idx,
+      userId: myId,
+      name: myName,
+      mic: Boolean(micStream),
+      cam: Boolean(camStream),
+      joinedAt: mySeatClaimedAt
     };
+    updateOnlineBadge();
     renderSeats();
+    broadcastState();
     await syncMyPresence();
     broadcastChat(myName, `took Seat #${idx + 1}`, true);
   }
@@ -592,7 +661,9 @@
     seats.forEach(s => {
       if (s.userId === myId) { s.userId = null; s.name = null; s.mic = false; s.cam = false; }
     });
+    updateOnlineBadge();
     renderSeats();
+    broadcastState();
     await syncMyPresence();
     broadcastChat(myName, "stepped down from stage", true);
   }
@@ -721,6 +792,7 @@
       seats[mySeatIndex].cam = Boolean(camStream);
     }
     renderSeats();
+    broadcastState();
     await syncMyPresence();
   }
 
