@@ -3,920 +3,253 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Take10-Live</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>Take10-Live — 18+ Interactive Stage & Games</title>
+  <!-- Working Supabase & PeerJS CDNs -->
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://unpkg.com"></script>
   <style>
     :root {
-      --bg: #0b0d14;
-      --panel: #141824;
-      --card: #1d2233;
-      --border: #2c334a;
-      --accent: #ff2e7e;
-      --cyan: #00e5ff;
+      --bg-dark: #0f111a;
+      --bg-panel: #181b28;
+      --bg-card: #222638;
+      --accent: #ff3b7f;
+      --accent-2: #00e5ff;
       --gold: #ffd166;
-      --green: #06d6a0;
       --text: #f4f6fb;
-      --muted: #949eb8;
+      --muted: #9aa3b8;
+      --success: #06d6a0;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
 
-    #entryModal {
-      position: fixed; inset: 0; background: rgba(7, 9, 14, 0.92);
-      display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px;
-    }
-    .modal-box {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-      padding: 28px; max-width: 400px; width: 100%; text-align: center;
-      box-shadow: 0 12px 40px rgba(0,0,0,0.65);
-    }
-    .modal-box h2 { margin-bottom: 8px; font-size: 1.5rem; }
-    .modal-box h2 span { color: var(--accent); }
-    .modal-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
-    .modal-box input {
-      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
-      background: #0d1018; color: #fff; font-size: 1rem; margin-bottom: 12px; outline: none;
-    }
-    .modal-box input:focus { border-color: var(--cyan); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg-dark); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
 
     header {
-      background: var(--panel); padding: 12px 20px; border-bottom: 1px solid var(--border);
+      background: var(--bg-panel);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 1px solid #2b3047;
+    }
+    .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: 0.5px; }
+    .brand span { color: var(--accent); }
+    .room-status { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.82rem; }
+    .badge { background: #262b40; padding: 5px 10px; border-radius: 999px; color: var(--accent-2); font-weight: 600; }
+    .media-btn {
+      background: #262b40; color: var(--text); border: 1px solid #3a4161;
+      padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .media-btn.off { background: rgba(255, 59, 127, 0.25); border-color: var(--accent); color: #ff85b0; }
+    .media-btn.unlock { background: var(--gold); color: #111; border-color: var(--gold); }
+
+    .stage-tables-bar {
+      background: #141724;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+      border-bottom: 1px solid #2b3047;
+    }
+    .stage-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 700; margin-right: 6px; }
+    .table-btn {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid #323854;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+      white-space: nowrap;
+    }
+    .table-btn:hover { border-color: var(--accent-2); }
+    .table-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    main { flex: 1; display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px; max-width: 1440px; width: 100%; margin: 0 auto; }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+
+    .stage-area { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Seats + Live WebRTC Video */
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .seat-card {
+      background: var(--bg-panel);
+      border: 2px solid #282d44;
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      position: relative;
+      transition: 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .seat-card.hot-seat {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(255, 209, 102, 0.35);
+    }
+    .hot-seat-tag {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--gold);
+      color: #111;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      z-index: 5;
+    }
+    .video-box {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #111420;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 8px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .video-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+    }
+    .video-box video.mirror { transform: scaleX(-1); }
+    .seat-avatar {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: #2c324c;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1.05rem; color: var(--muted);
+    }
+    .seat-name { font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .seat-btn {
+      background: #2c324c; color: var(--text); border: none;
+      padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .seat-btn:hover { background: var(--accent-2); color: #000; }
+    .seat-btn.leave { background: rgba(255, 59, 127, 0.25); color: #ff85b0; }
+
+    /* Game Panel */
+    .game-panel {
+      background: var(--bg-panel);
+      border: 1px solid #2b3047;
+      border-radius: 16px;
+      padding: 20px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #2b3047;
+    }
+    .btn-primary {
+      background: var(--accent); color: #fff; border: none;
+      padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer;
+    }
+    .btn-secondary {
+      background: #2b3047; color: var(--text); border: none;
+      padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Spades Table */
+    .spades-arena { display: flex; flex-direction: column; gap: 14px; }
+    .spades-scoreboard {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      background: #121520; padding: 10px 14px; border-radius: 10px; font-size: 0.88rem;
     }
-    .logo { font-weight: 900; font-size: 1.25rem; letter-spacing: 0.5px; }
-    .logo span { color: var(--accent); }
-    .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      background: var(--card); border: 1px solid var(--border); padding: 5px 12px;
-      border-radius: 999px; font-size: 0.82rem; font-weight: 700; color: var(--green);
+    .spades-felt {
+      background: radial-gradient(circle, #184e36 0%, #0e3021 100%);
+      border: 4px solid #2b3a4a;
+      border-radius: 16px;
+      padding: 16px;
+      min-height: 220px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 10px;
     }
-    .pill.offline { color: var(--gold); }
-    .toggle-btn {
-      background: var(--card); color: var(--muted); border: 1px solid var(--border);
-      padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    .spades-row-mid { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .spades-spot {
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 8px 12px;
+      text-align: center;
+      min-width: 110px;
     }
-    .toggle-btn.active { background: var(--cyan); color: #05080f; border-color: var(--cyan); }
+    .spades-spot.turn { border-color: var(--gold); box-shadow: 0 0 12px rgba(255, 209, 102, 0.4); }
+    .spades-spot-name { font-size: 0.78rem; color: #d5e8df; font-weight: 700; margin-bottom: 4px; }
+    .played-card {
+      display: inline-block; background: #fff; color: #111;
+      font-weight: 800; font-size: 1rem; padding: 6px 10px; border-radius: 6px;
+      min-width: 42px; box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+    }
+    .played-card.red { color: #d90429; }
+    .hand-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
+    .card-btn {
+      background: #fff; color: #111; border: 2px solid #ccc;
+      border-radius: 8px; padding: 8px 10px; font-weight: 800; font-size: 0.95rem;
+      cursor: pointer; transition: 0.15s; min-width: 44px;
+    }
+    .card-btn.red { color: #d90429; }
+    .card-btn:hover:not(:disabled) { transform: translateY(-5px); border-color: var(--gold); }
+    .card-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .bid-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
 
-    .stage-bar {
-      background: #10131e; padding: 10px 20px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; gap: 10px; overflow-x: auto;
+    /* Trivia & Wheel */
+    .trivia-box { max-width: 640px; margin: 0 auto; width: 100%; }
+    .trivia-meta { display: flex; justify-content: space-between; color: var(--gold); font-size: 0.85rem; font-weight: 700; margin-bottom: 10px; }
+    .trivia-q { font-size: 1.2rem; font-weight: 700; margin-bottom: 16px; line-height: 1.4; }
+    .trivia-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .trivia-options { grid-template-columns: 1fr; } }
+    .option-btn {
+      background: var(--bg-card); border: 2px solid #323854; color: var(--text);
+      padding: 12px 14px; border-radius: 10px; text-align: left; font-size: 0.95rem; font-weight: 600; cursor: pointer;
     }
-    .stage-bar-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 800; }
-    .stage-tab {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 10px; font-size: 0.88rem; font-weight: 700;
-      cursor: pointer; white-space: nowrap; transition: 0.15s;
-    }
-    .stage-tab:hover { border-color: var(--cyan); }
-    .stage-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .option-btn.selected { border-color: var(--gold); background: rgba(255, 209, 102, 0.15); }
+    .option-btn.correct { border-color: var(--success); background: rgba(6, 214, 160, 0.2); }
+    .option-btn.wrong { border-color: var(--accent); background: rgba(255, 59, 127, 0.2); }
 
-    main { flex: 1; max-width: 1280px; width: 100%; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
-
-    .seats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-    @media (max-width: 900px) { .seats-grid { grid-template-columns: repeat(2, 1fr); } }
-    .seat {
-      background: var(--panel); border: 2px solid var(--border); border-radius: 14px;
-      padding: 14px 10px; text-align: center; position: relative; transition: 0.2s;
+    .wheel-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .wheel-wrapper { position: relative; width: 240px; height: 240px; }
+    .wheel-pointer {
+      position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+      width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent;
+      border-top: 24px solid var(--gold); z-index: 10;
     }
-    .seat.occupied { border-color: #3a4466; }
-    .seat.mine { border-color: var(--cyan); }
-    .seat.hot-seat { border-color: var(--gold); box-shadow: 0 0 18px rgba(255, 209, 102, 0.35); }
-    .hot-badge {
-      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
-      background: var(--gold); color: #111; font-size: 0.68rem; font-weight: 900;
-      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
-    }
-    .avatar {
-      width: 54px; height: 54px; border-radius: 50%; background: var(--card);
-      margin: 0 auto 8px; display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 1.15rem; overflow: hidden; border: 2px solid var(--border);
-    }
-    .avatar video { width: 100%; height: 100%; object-fit: cover; }
-    .seat-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
-    .seat-icons { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; min-height: 18px; }
-
-    .media-bar {
-      display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
-      background: var(--panel); padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border);
-    }
-    .btn {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer;
-    }
-    .btn:hover:not(:disabled) { border-color: var(--cyan); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn-green { background: var(--green); border-color: var(--green); color: #05140e; }
-
-    #gameDrawer {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-      padding: 20px; display: none;
-    }
-    #gameDrawer.open { display: block; }
-    .drawer-header {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-      padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
-    }
-
-    .cards-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
-    .playing-card {
-      background: #fff; color: #111; border-radius: 8px; padding: 10px 12px;
-      font-weight: 800; font-size: 1rem; min-width: 48px; text-align: center;
-      cursor: pointer; border: 3px solid transparent; user-select: none;
-    }
-    .playing-card.red { color: #d90429; }
-    .playing-card.selected { border-color: var(--gold); transform: translateY(-6px); }
-
-    .trivia-q { font-size: 1.2rem; font-weight: 800; margin: 12px 0 16px; }
-    .trivia-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 600px) { .trivia-grid { grid-template-columns: 1fr; } }
-    .opt-btn {
-      background: var(--card); border: 2px solid var(--border); color: var(--text);
-      padding: 12px 14px; border-radius: 10px; text-align: left; font-weight: 700; cursor: pointer;
-    }
-    .opt-btn.correct { border-color: var(--green); background: rgba(6, 214, 160, 0.2); }
-    .opt-btn.wrong { border-color: var(--accent); background: rgba(255, 46, 126, 0.2); }
-
-    .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    .wheel-box { position: relative; width: 250px; height: 250px; }
-    .pointer {
-      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
-      border-left: 13px solid transparent; border-right: 13px solid transparent;
-      border-top: 22px solid var(--gold); z-index: 5;
-    }
-    #wheelCanvas {
-      width: 100%; height: 100%; border-radius: 50%; border: 5px solid var(--border);
+    canvas#wheelCanvas {
+      width: 100%; height: 100%; border-radius: 50%; border: 6px solid #2e344e;
       transition: transform 4s cubic-bezier(0.15, 0.85, 0.2, 1);
     }
-  </style>
-</head>
-<body>
+    .wheel-result { font-size: 1.1rem; font-weight: 800; color: var(--gold); min-height: 26px; text-align: center; }
 
-  <div id="entryModal">
-    <div class="modal-box">
-      <h2>Welcome to <span>Take10-Live</span></h2>
-      <p>Enter your stage name and room code to join</p>
-      <input id="stageNameInput" type="text" placeholder="Your stage name..." maxlength="20" onkeydown="if(event.key==='Enter') enterRoom()" />
-      <input id="roomCodeInput" type="text" placeholder="Room code (e.g. TAKE10)" maxlength="16" value="TAKE10" onkeydown="if(event.key==='Enter') enterRoom()" />
-      <button class="btn btn-primary" style="width:100%; padding:12px;" onclick="enterRoom()">Enter Stage</button>
-    </div>
-  </div>
-
-  <header>
-    <div class="logo">Take10<span>-Live</span></div>
-    <div class="header-controls">
-      <button id="btn5Seats" class="toggle-btn active" onclick="setSeatCount(5)">5 Seats</button>
-      <button id="btn10Seats" class="toggle-btn" onclick="setSeatCount(10)">10 Seats</button>
-      <span id="roomBadge" class="pill" style="color:var(--gold); cursor:pointer;" title="Click to copy invite link" onclick="copyRoomCode()">Room: TAKE10</span>
-      <span id="myBadge" class="pill" style="color:var(--cyan);">Guest</span>
-      <span id="onlineCount" class="pill offline">● Connecting...</span>
-    </div>
-  </header>
-
-  <div class="stage-bar">
-    <span class="stage-bar-label">Stage Tables:</span>
-    <button class="stage-tab active" data-drawer="none" onclick="openDrawer(null)">🎙️ Stage Only</button>
-    <button class="stage-tab" data-drawer="trivia" onclick="openDrawer('trivia')">🔥 Hot-Seat Trivia</button>
-    <button class="stage-tab" data-drawer="wheel" onclick="openDrawer('wheel')">🎡 Spin the Wheel</button>
-    <button class="stage-tab" data-drawer="tonk" onclick="openDrawer('tonk')">🃏 Tonk</button>
-  </div>
-
-  <main>
-    <div class="seats-grid" id="seatsGrid"></div>
-
-    <div class="media-bar">
-      <button id="btnMic" class="btn" onclick="toggleMic()">🎤 Mic Off</button>
-      <button id="btnCam" class="btn" onclick="toggleCam()">📷 Cam Off</button>
-      <button class="btn" onclick="leaveMySeat()">🚪 Leave Seat</button>
-    </div>
-
-    <div id="gameDrawer"></div>
-  </main>
-
-<script>
-  const SUPABASE_URL = "https://objospoagpzrvivscqlu.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu";
-  const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-
-  const urlParams = new URLSearchParams(window.location.search);
-  let ROOM_ID = (urlParams.get("room") || localStorage.getItem("take10_room") || "TAKE10").toUpperCase();
-  document.getElementById("roomCodeInput").value = ROOM_ID;
-  document.getElementById("roomBadge").textContent = "Room: " + ROOM_ID;
-
-  const myId = "u_" + Math.random().toString(36).substring(2, 9);
-  let myName = localStorage.getItem("take10_name") || "";
-  if (myName) document.getElementById("stageNameInput").value = myName;
-
-  let isChannelSubscribed = false;
-  let channel = null;
-  let seatCount = 5;
-  let mySeatIndex = -1;
-  let mySeatClaimedAt = 0;
-
-  let seats = Array.from({ length: 10 }, (_, index) => ({
-    index: index,
-    userId: null,
-    name: null,
-    mic: false,
-    cam: false,
-    joinedAt: 0
-  }));
-
-  let micStream = null;
-  let camStream = null;
-  let activeDrawer = null;
-
-  const TRIVIA_BANK = [
-    { q: "Which artist released the debut album 'Illmatic' in 1994?", options: ["Nas", "Jay-Z", "Notorious B.I.G.", "Wu-Tang Clan"], answer: 0 },
-    { q: "In Tonk, how many cards is each player dealt at the start?", options: ["7 cards", "5 cards", "10 cards", "13 cards"], answer: 1 },
-    { q: "In standard Spades, what is the highest trump card?", options: ["Ace of Spades", "Big Joker", "2 of Spades", "King of Hearts"], answer: 1 },
-    { q: "Which planet in our solar system has the most moons?", options: ["Jupiter", "Saturn", "Uranus", "Neptune"], answer: 1 },
-    { q: "What does 'HTTP' stand for?", options: ["HyperText Transfer Protocol", "Host Terminal Transfer Path", "High Tech Transmission Process", "Hyperlink Text Type Protocol"], answer: 0 }
-  ];
-
-  let triviaState = {
-    updatedAt: 0,
-    hotSeatIdx: 0,
-    qIdx: 0,
-    selected: null,
-    revealed: false,
-    scores: {}
-  };
-
-  const WHEEL_SLICES = [
-    { label: "Truth 🔥", color: "#ff2e7e" },
-    { label: "Dare ⚡", color: "#00b4d8" },
-    { label: "Sing 10s 🎤", color: "#9b5de5" },
-    { label: "Take a Sip 🥤", color: "#f15bb5" },
-    { label: "Pick Next Spin 👉", color: "#00bbf9" },
-    { label: "Hot Seat! 💺", color: "#ffd166" },
-    { label: "Freestyle 🎶", color: "#06d6a0" },
-    { label: "Safe Pass 🛡️", color: "#ff9f1c" }
-  ];
-
-  let wheelState = {
-    updatedAt: 0,
-    rotation: 0,
-    spinning: false,
-    resultText: "Tap Spin Wheel to start!"
-  };
-
-  let tonkState = {
-    active: false,
-    updatedAt: 0,
-    players: [],
-    deck: [],
-    discard: [],
-    spreads: [],
-    turnIdx: 0,
-    phase: "WAITING",
-    selectedIndices: [],
-    statusMsg: "Join the Tonk table (2-4 players) to deal 5 cards each!"
-  };
-
-  function createDeck() {
-    const suits = ["♠", "♥", "♦", "♣"];
-    const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
-    const deck = [];
-    for (let sIdx = 0; sIdx < suits.length; sIdx++) {
-      const s = suits[sIdx];
-      for (let i = 0; i < ranks.length; i++) {
-        const r = ranks[i];
-        const pts = r === "A" ? 1 : (["J", "Q", "K"].includes(r) ? 10 : parseInt(r, 10));
-        deck.push({ suit: s, rank: r, order: i + 1, pts: pts, id: r + s });
-      }
+    /* Sidebar Feed */
+    aside {
+      background: var(--bg-panel); border: 1px solid #2b3047; border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; height: 580px;
     }
-    for (let i = deck.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = deck[i];
-      deck[i] = deck[j];
-      deck[j] = tmp;
-    }
-    return deck;
-  }
-
-  function handPoints(hand) {
-    return hand.reduce((sum, c) => sum + c.pts, 0);
-  }
-
-  function updateOnlineBadge() {
-    const badge = document.getElementById("onlineCount");
-    if (!channel || !isChannelSubscribed) {
-      badge.classList.add("offline");
-      badge.textContent = "● Connecting...";
-      return;
-    }
-    const state = channel.presenceState();
-    const presenceCount = Object.keys(state).length;
-    const seatedCount = seats.filter(s => Boolean(s.userId)).length;
-    const total = Math.max(1, presenceCount, seatedCount);
-    badge.classList.remove("offline");
-    badge.textContent = "● " + total + " Live";
-  }
-
-  function applyPresenceState() {
-    if (!channel) return;
-    const state = channel.presenceState();
-    Object.keys(state).forEach((uid) => {
-      const entries = state[uid];
-      if (!entries || !entries.length || uid === myId) return;
-      const meta = entries[entries.length - 1];
-      const idx = typeof meta.seatIndex === "number" ? meta.seatIndex : -1;
-
-      seats.forEach(s => {
-        if (s.userId === uid && s.index !== idx) {
-          s.userId = null; s.name = null; s.mic = false; s.cam = false;
-        }
-      });
-
-      if (idx >= 0 && idx < 10) {
-        const claimedAt = meta.seatClaimedAt || 0;
-        if (!seats[idx].userId || seats[idx].userId === uid || claimedAt < (seats[idx].joinedAt || Infinity)) {
-          seats[idx] = {
-            index: idx,
-            userId: uid,
-            name: meta.name || "Guest",
-            mic: Boolean(meta.mic),
-            cam: Boolean(meta.cam),
-            joinedAt: claimedAt
-          };
-        }
-      }
-    });
-    updateOnlineBadge();
-    renderSeats();
-  }
-
-  async function syncMyPresence() {
-    if (!channel || !isChannelSubscribed) return;
-    try {
-      await channel.track({
-        userId: myId,
-        name: myName || "Guest",
-        seatIndex: mySeatIndex,
-        seatClaimedAt: mySeatClaimedAt,
-        mic: Boolean(micStream),
-        cam: Boolean(camStream)
-      });
-    } catch (e) {
-      console.warn("Presence track error:", e);
-    }
-  }
-
-  function broadcastSeatAction() {
-    if (!channel || !isChannelSubscribed) return;
-    channel.send({
-      type: "broadcast",
-      event: "seat_update",
-      payload: {
-        userId: myId,
-        name: myName || "Guest",
-        seatIndex: mySeatIndex,
-        seatClaimedAt: mySeatClaimedAt,
-        mic: Boolean(micStream),
-        cam: Boolean(camStream)
-      }
-    });
-  }
-
-  function broadcastState() {
-    if (!channel || !isChannelSubscribed) return;
-    channel.send({
-      type: "broadcast",
-      event: "room_sync",
-      payload: {
-        seatCount: seatCount,
-        seats: seats,
-        activeDrawer: activeDrawer,
-        tonkState: tonkState,
-        triviaState: triviaState,
-        wheelState: wheelState
-      }
-    });
-  }
-
-  function connectRoomChannel(roomCode) {
-    if (!sb) {
-      document.getElementById("onlineCount").textContent = "● Offline (SDK missing)";
-      return;
-    }
-    if (channel) {
-      sb.removeChannel(channel);
-      isChannelSubscribed = false;
-    }
-    channel = sb.channel("take10_room_" + roomCode, {
-      config: {
-        broadcast: { self: false },
-        presence: { key: myId }
-      }
-    });
-
-    channel
-      .on("presence", { event: "sync" }, () => applyPresenceState())
-      .on("presence", { event: "join" }, () => {
-        applyPresenceState();
-        broadcastSeatAction();
-      })
-      .on("presence", { event: "leave" }, ({ key }) => {
-        if (key && key !== myId) {
-          seats.forEach(s => {
-            if (s.userId === key) {
-              s.userId = null; s.name = null; s.mic = false; s.cam = false;
-            }
-          });
-          renderSeats();
-        }
-        updateOnlineBadge();
-      })
-      .on("broadcast", { event: "seat_update" }, ({ payload }) => {
-        if (!payload || !payload.userId || payload.userId === myId) return;
-        const { userId, name, seatIndex, seatClaimedAt, mic, cam } = payload;
-        seats.forEach(s => {
-          if (s.userId === userId && s.index !== seatIndex) {
-            s.userId = null; s.name = null; s.mic = false; s.cam = false;
-          }
-        });
-        if (typeof seatIndex === "number" && seatIndex >= 0 && seatIndex < 10) {
-          if (mySeatIndex === seatIndex && mySeatClaimedAt <= (seatClaimedAt || Infinity)) {
-            broadcastSeatAction();
-            return;
-          }
-          if (mySeatIndex === seatIndex && (seatClaimedAt || 0) < mySeatClaimedAt) {
-            mySeatIndex = -1;
-          }
-          seats[seatIndex] = {
-            index: seatIndex,
-            userId: userId,
-            name: name || "Guest",
-            mic: Boolean(mic),
-            cam: Boolean(cam),
-            joinedAt: seatClaimedAt || Date.now()
-          };
-        }
-        updateOnlineBadge();
-        renderSeats();
-      })
-      .on("broadcast", { event: "request_state" }, ({ payload }) => {
-        if (payload && payload.from === myId) return;
-        broadcastSeatAction();
-        broadcastState();
-      })
-      .on("broadcast", { event: "room_sync" }, ({ payload }) => {
-        if (!payload) return;
-        if (typeof payload.seatCount === "number" && payload.seatCount !== seatCount) {
-          seatCount = payload.seatCount;
-          document.getElementById("btn5Seats").classList.toggle("active", seatCount === 5);
-          document.getElementById("btn10Seats").classList.toggle("active", seatCount === 10);
-        }
-        if (Array.isArray(payload.seats)) {
-          payload.seats.forEach((incoming, idx) => {
-            if (!incoming || idx >= 10 || idx === mySeatIndex) return;
-            if (incoming.userId && incoming.userId !== myId) {
-              seats.forEach(s => {
-                if (s.userId === incoming.userId && s.index !== idx) {
-                  s.userId = null; s.name = null; s.mic = false; s.cam = false;
-                }
-              });
-              seats[idx] = Object.assign({}, incoming, { index: idx });
-            }
-          });
-        }
-        if (payload.activeDrawer !== undefined && payload.activeDrawer !== activeDrawer) {
-          syncDrawerUI(payload.activeDrawer);
-        }
-        if (payload.tonkState && (payload.tonkState.updatedAt || 0) >= (tonkState.updatedAt || 0)) {
-          const prevSel = tonkState.selectedIndices;
-          tonkState = payload.tonkState;
-          tonkState.selectedIndices = prevSel;
-          if (activeDrawer === "tonk") renderTonk();
-        }
-        if (payload.triviaState && (payload.triviaState.updatedAt || 0) >= (triviaState.updatedAt || 0)) {
-          triviaState = payload.triviaState;
-          if (activeDrawer === "trivia") renderTrivia();
-        }
-        if (payload.wheelState && (payload.wheelState.updatedAt || 0) >= (wheelState.updatedAt || 0)) {
-          wheelState = payload.wheelState;
-          if (activeDrawer === "wheel") renderWheel();
-        }
-        updateOnlineBadge();
-        renderSeats();
-      });
-
-    channel.subscribe((status) => {
-      if (status === "SUBSCRIBED") {
-        isChannelSubscribed = true;
-        updateOnlineBadge();
-        syncMyPresence();
-        channel.send({ type: "broadcast", event: "request_state", payload: { from: myId } });
-      }
-    });
-  }
-
-  function enterRoom() {
-    const nameVal = document.getElementById("stageNameInput").value.trim();
-    const roomVal = document.getElementById("roomCodeInput").value.trim().toUpperCase();
-    myName = nameVal || ("Guest_" + myId.slice(-4).toUpperCase());
-    ROOM_ID = roomVal || "TAKE10";
-    localStorage.setItem("take10_name", myName);
-    localStorage.setItem("take10_room", ROOM_ID);
-    document.getElementById("myBadge").textContent = myName;
-    document.getElementById("roomBadge").textContent = "Room: " + ROOM_ID;
-    document.getElementById("entryModal").style.display = "none";
-    connectRoomChannel(ROOM_ID);
-    renderSeats();
-  }
-
-  function copyRoomCode() {
-    const shareUrl = window.location.origin + window.location.pathname + "?room=" + ROOM_ID;
-    if (navigator.clipboard) navigator.clipboard.writeText(shareUrl);
-    const badge = document.getElementById("roomBadge");
-    badge.textContent = "Copied Link!";
-    setTimeout(() => { badge.textContent = "Room: " + ROOM_ID; }, 1800);
-  }
-
-  function setSeatCount(count) {
-    seatCount = count;
-    document.getElementById("btn5Seats").classList.toggle("active", seatCount === 5);
-    document.getElementById("btn10Seats").classList.toggle("active", seatCount === 10);
-    renderSeats();
-    broadcastState();
-  }
-
-  function claimSeat(idx) {
-    if (seats[idx].userId && seats[idx].userId !== myId) return;
-    if (mySeatIndex >= 0 && mySeatIndex < 10) {
-      seats[mySeatIndex] = { index: mySeatIndex, userId: null, name: null, mic: false, cam: false, joinedAt: 0 };
-    }
-    mySeatIndex = idx;
-    mySeatClaimedAt = Date.now();
-    seats[idx] = {
-      index: idx,
-      userId: myId,
-      name: myName || "Guest",
-      mic: Boolean(micStream),
-      cam: Boolean(camStream),
-      joinedAt: mySeatClaimedAt
-    };
-    renderSeats();
-    syncMyPresence();
-    broadcastSeatAction();
-  }
-
-  function leaveMySeat() {
-    if (mySeatIndex < 0) return;
-    seats[mySeatIndex] = { index: mySeatIndex, userId: null, name: null, mic: false, cam: false, joinedAt: 0 };
-    mySeatIndex = -1;
-    mySeatClaimedAt = 0;
-    renderSeats();
-    syncMyPresence();
-    broadcastSeatAction();
-  }
-
-  async function toggleMic() {
-    const btn = document.getElementById("btnMic");
-    if (micStream) {
-      micStream.getTracks().forEach(t => t.stop());
-      micStream = null;
-      btn.textContent = "🎤 Mic Off";
-    } else {
-      try {
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        btn.textContent = "🎙️ Mic Live";
-      } catch (e) {
-        alert("Microphone permission denied or unavailable.");
-      }
-    }
-    if (mySeatIndex >= 0) seats[mySeatIndex].mic = Boolean(micStream);
-    renderSeats();
-    syncMyPresence();
-    broadcastSeatAction();
-  }
-
-  async function toggleCam() {
-    const btn = document.getElementById("btnCam");
-    if (camStream) {
-      camStream.getTracks().forEach(t => t.stop());
-      camStream = null;
-      btn.textContent = "📷 Cam Off";
-    } else {
-      try {
-        camStream = await navigator.mediaDevices.getUserMedia({ video: true });
-        btn.textContent = "📹 Cam Live";
-      } catch (e) {
-        alert("Camera permission denied or unavailable.");
-      }
-    }
-    if (mySeatIndex >= 0) seats[mySeatIndex].cam = Boolean(camStream);
-    renderSeats();
-    syncMyPresence();
-    broadcastSeatAction();
-  }
-
-  function renderSeats() {
-    const grid = document.getElementById("seatsGrid");
-    grid.innerHTML = "";
-    for (let i = 0; i < seatCount; i++) {
-      const s = seats[i];
-      const isMine = s.userId === myId;
-      const isHot = activeDrawer === "trivia" && triviaState.hotSeatIdx === i;
-      const div = document.createElement("div");
-      div.className = "seat" + (s.userId ? " occupied" : "") + (isMine ? " mine" : "") + (isHot ? " hot-seat" : "");
-
-      const avatarId = "av_" + i;
-      const badgeHtml = isHot ? '<div class="hot-badge">🔥 HOT SEAT</div>' : '';
-      const initials = s.name ? s.name.slice(0, 2).toUpperCase() : String(i + 1);
-      const title = s.name || ("Seat " + (i + 1));
-      const icons = s.userId ? ((s.mic ? "🎙️ " : "🔇 ") + (s.cam ? "📹" : "")) : "Open";
-      const seatBtn = !s.userId
-        ? '<button class="btn" onclick="claimSeat(' + i + ')">Take Seat</button>'
-        : (isMine ? '<button class="btn" onclick="leaveMySeat()">Leave</button>' : '');
-      const hotBtn = (activeDrawer === "trivia" && !isHot)
-        ? ' <button class="btn" onclick="setHotSeat(' + i + ')">🔥</button>'
-        : '';
-
-      div.innerHTML =
-        badgeHtml +
-        '<div class="avatar" id="' + avatarId + '">' + initials + '</div>' +
-        '<div class="seat-title">' + title + '</div>' +
-        '<div class="seat-icons">' + icons + '</div>' +
-        seatBtn + hotBtn;
-
-      grid.appendChild(div);
-
-      if (isMine && camStream) {
-        const av = document.getElementById(avatarId);
-        av.innerHTML = "";
-        const vid = document.createElement("video");
-        vid.srcObject = camStream;
-        vid.autoplay = true;
-        vid.muted = true;
-        vid.playsInline = true;
-        av.appendChild(vid);
-      }
-    }
-  }
-
-  function syncDrawerUI(drawer) {
-    activeDrawer = drawer;
-    document.querySelectorAll(".stage-tab").forEach(tab => {
-      const t = tab.dataset.drawer === "none" ? null : tab.dataset.drawer;
-      tab.classList.toggle("active", t === activeDrawer);
-    });
-    const box = document.getElementById("gameDrawer");
-    if (!activeDrawer) {
-      box.classList.remove("open");
-      box.innerHTML = "";
-    } else {
-      box.classList.add("open");
-      if (activeDrawer === "trivia") renderTrivia();
-      if (activeDrawer === "wheel") renderWheel();
-      if (activeDrawer === "tonk") renderTonk();
-    }
-    renderSeats();
-  }
-
-  function openDrawer(drawer) {
-    syncDrawerUI(drawer);
-    broadcastState();
-  }
-
-  function setHotSeat(idx) {
-    triviaState.hotSeatIdx = idx;
-    triviaState.updatedAt = Date.now();
-    renderSeats();
-    renderTrivia();
-    broadcastState();
-  }
-
-  function answerTrivia(optIdx) {
-    if (triviaState.revealed) return;
-    triviaState.selected = optIdx;
-    triviaState.revealed = true;
-    triviaState.updatedAt = Date.now();
-    const qObj = TRIVIA_BANK[triviaState.qIdx];
-    const seatOccupant = seats[triviaState.hotSeatIdx];
-    const targetName = (seatOccupant && seatOccupant.name) ? seatOccupant.name : ("Seat " + (triviaState.hotSeatIdx + 1));
-    if (optIdx === qObj.answer) {
-      triviaState.scores[targetName] = (triviaState.scores[targetName] || 0) + 100;
-    }
-    renderTrivia();
-    broadcastState();
-  }
-
-  function nextTriviaQuestion() {
-    triviaState.qIdx = (triviaState.qIdx + 1) % TRIVIA_BANK.length;
-    triviaState.selected = null;
-    triviaState.revealed = false;
-    let next = (triviaState.hotSeatIdx + 1) % seatCount;
-    for (let i = 0; i < seatCount; i++) {
-      const cand = (triviaState.hotSeatIdx + 1 + i) % seatCount;
-      if (seats[cand] && seats[cand].userId) { next = cand; break; }
-    }
-    triviaState.hotSeatIdx = next;
-    triviaState.updatedAt = Date.now();
-    renderSeats();
-    renderTrivia();
-    broadcastState();
-  }
-
-  function renderTrivia() {
-    const box = document.getElementById("gameDrawer");
-    const qObj = TRIVIA_BANK[triviaState.qIdx];
-    const hotOccupant = seats[triviaState.hotSeatIdx];
-    const hotName = (hotOccupant && hotOccupant.name) ? hotOccupant.name : ("Seat " + (triviaState.hotSeatIdx + 1));
-    const canAnswer = !hotOccupant || !hotOccupant.userId || hotOccupant.userId === myId;
-    const scoreStr = Object.entries(triviaState.scores).map(([k, v]) => k + ": " + v).join(" • ") || "No points yet";
-
-    const optionsHtml = qObj.options.map((opt, i) => {
-      let cls = "opt-btn";
-      if (triviaState.revealed) {
-        if (i === qObj.answer) cls += " correct";
-        else if (i === triviaState.selected) cls += " wrong";
-      }
-      const dis = (triviaState.revealed || !canAnswer) ? "disabled" : "";
-      return '<button class="' + cls + '" ' + dis + ' onclick="answerTrivia(' + i + ')">' + String.fromCharCode(65 + i) + ". " + opt + "</button>";
-    }).join("");
-
-    box.innerHTML =
-      '<div class="drawer-header">' +
-        '<div><h3>🔥 Hot-Seat Trivia</h3><small style="color:var(--muted);">Scores: ' + scoreStr + '</small></div>' +
-        '<button class="btn btn-primary" onclick="nextTriviaQuestion()">Next Question & Rotate Seat ➔</button>' +
-      '</div>' +
-      '<div style="color:var(--gold); font-weight:800; font-size:0.85rem;">IN THE HOT SEAT: ' + hotName + ' • Q' + (triviaState.qIdx + 1) + '/' + TRIVIA_BANK.length + '</div>' +
-      '<div class="trivia-q">' + qObj.q + '</div>' +
-      '<div class="trivia-grid">' + optionsHtml + '</div>';
-  }
-
-  function spinWheel() {
-    if (wheelState.spinning) return;
-    const spins = 5 + Math.floor(Math.random() * 4);
-    const deg = Math.floor(Math.random() * 360);
-    const newRot = wheelState.rotation + spins * 360 + deg;
-    const sliceDeg = 360 / WHEEL_SLICES.length;
-    const norm = (360 - (newRot % 360) + 270) % 360;
-    const winner = WHEEL_SLICES[Math.floor(norm / sliceDeg) % WHEEL_SLICES.length].label;
-
-    wheelState.rotation = newRot;
-    wheelState.spinning = true;
-    wheelState.resultText = (myName || "Guest") + " is spinning...";
-    wheelState.updatedAt = Date.now();
-    renderWheel();
-    broadcastState();
-
-    setTimeout(() => {
-      wheelState.spinning = false;
-      wheelState.resultText = (myName || "Guest") + " landed on: " + winner;
-      wheelState.updatedAt = Date.now();
-      renderWheel();
-      broadcastState();
-    }, 4100);
-  }
-
-  function renderWheel() {
-    const box = document.getElementById("gameDrawer");
-    const dis = wheelState.spinning ? "disabled" : "";
-    const label = wheelState.spinning ? "Spinning..." : "🎡 Spin Wheel";
-
-    box.innerHTML =
-      '<div class="drawer-header">' +
-        '<h3>🎡 Spin the Wheel</h3>' +
-        '<span style="color:var(--muted); font-size:0.85rem;">Synced across all players</span>' +
-      '</div>' +
-      '<div class="wheel-wrap">' +
-        '<div class="wheel-box">' +
-          '<div class="pointer"></div>' +
-          '<canvas id="wheelCanvas" width="250" height="250"></canvas>' +
-        '</div>' +
-        '<div style="font-size:1.15rem; font-weight:800; color:var(--gold);">' + wheelState.resultText + '</div>' +
-        '<button class="btn btn-primary" ' + dis + ' onclick="spinWheel()">' + label + '</button>' +
-      '</div>';
-
-    const canvas = document.getElementById("wheelCanvas");
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    const cx = 125, cy = 125, r = 120;
-    const arc = (2 * Math.PI) / WHEEL_SLICES.length;
-    WHEEL_SLICES.forEach((s, i) => {
-      const start = i * arc;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, r, start, start + arc);
-      ctx.closePath();
-      ctx.fillStyle = s.color;
-      ctx.fill();
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(start + arc / 2);
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#111";
-      ctx.font = "bold 13px sans-serif";
-      ctx.fillText(s.label, r - 12, 5);
-      ctx.restore();
-    });
-    canvas.style.transform = "rotate(" + wheelState.rotation + "deg)";
-  }
-
-  function joinTonk() {
-    if (tonkState.players.some(p => p.id === myId) || tonkState.players.length >= 4) return;
-    tonkState.players.push({ id: myId, name: myName || "Guest", hand: [] });
-    tonkState.updatedAt = Date.now();
-    renderTonk();
-    broadcastState();
-  }
-
-  function dealTonk() {
-    if (tonkState.players.length < 2) return;
-    const deck = createDeck();
-    tonkState.players.forEach(p => { p.hand = deck.splice(0, 5); });
-    tonkState.discard = [deck.pop()];
-    tonkState.deck = deck;
-    tonkState.spreads = [];
-    tonkState.turnIdx = 0;
-    tonkState.phase = "DRAW";
-    tonkState.active = true;
-    tonkState.statusMsg = tonkState.players[0].name + "'s turn to Draw!";
-    tonkState.updatedAt = Date.now();
-    renderTonk();
-    broadcastState();
-  }
-
-  function tonkDraw(fromDiscard) {
-    const cur = tonkState.players[tonkState.turnIdx];
-    if (!cur || cur.id !== myId || tonkState.phase !== "DRAW") return;
-    const card = fromDiscard ? tonkState.discard.pop() : tonkState.deck.pop();
-    if (!card) return;
-    cur.hand.push(card);
-    tonkState.phase = "DISCARD";
-    tonkState.statusMsg = cur.name + " drew a card — select 1 card to discard.";
-    tonkState.updatedAt = Date.now();
-    renderTonk();
-    broadcastState();
-  }
-
-  function toggleTonkCard(idx) {
-    const pos = tonkState.selectedIndices.indexOf(idx);
-    if (pos >= 0) tonkState.selectedIndices.splice(pos, 1);
-    else tonkState.selectedIndices = [idx];
-    renderTonk();
-  }
-
-  function tonkDiscardSelected() {
-    const cur = tonkState.players[tonkState.turnIdx];
-    if (!cur || cur.id !== myId || tonkState.phase !== "DISCARD" || tonkState.selectedIndices.length !== 1) return;
-    const idx = tonkState.selectedIndices[0];
-    const removed = cur.hand.splice(idx, 1);
-    tonkState.discard.push(removed[0]);
-    tonkState.selectedIndices = [];
-    if (cur.hand.length === 0) {
-      tonkState.phase = "WAITING";
-      tonkState.statusMsg = "🏆 " + cur.name + " TONKED OUT and wins!";
-    } else {
-      tonkState.turnIdx = (tonkState.turnIdx + 1) % tonkState.players.length;
-      tonkState.phase = "DRAW";
-      tonkState.statusMsg = tonkState.players[tonkState.turnIdx].name + "'s turn to Draw!";
-    }
-    tonkState.updatedAt = Date.now();
-    renderTonk();
-    broadcastState();
-  }
-
-  function renderTonk() {
-    const box = document.getElementById("gameDrawer");
-    const me = tonkState.players.find(p => p.id === myId);
-    const cur = tonkState.players[tonkState.turnIdx];
-    const isMyTurn = cur && cur.id === myId;
-    const topDiscard = tonkState.discard[tonkState.discard.length - 1];
-
-    const joinBtn = !me ? '<button class="btn btn-green" onclick="joinTonk()">Join Table (' + tonkState.players.length + '/4)</button>' : '';
-    const dealBtn = tonkState.players.length >= 2 ? ' <button class="btn btn-primary" onclick="dealTonk()">Deal Hand</button>' : '';
-    const drawDis = (!isMyTurn || tonkState.phase !== "DRAW") ? "disabled" : "";
-    const discPileDis = (!isMyTurn || tonkState.phase !== "DRAW" || !topDiscard) ? "disabled" : "";
-    const dumpDis = (!isMyTurn || tonkState.phase !== "DISCARD" || tonkState.selectedIndices.length !== 1) ? "disabled" : "";
-
-    let handHtml = '<p style="color:var(--muted);">Players seated at Tonk: ' + (tonkState.players.map(p => p.name).join(", ") || "None yet") + '</p>';
-    if (me) {
-      const cardsHtml = me.hand.map((c, i) => {
-        const isRed = c.suit === "♥" || c.suit === "♦";
-        const isSel = tonkState.selectedIndices.includes(i);
-        return '<div class="playing-card ' + (isRed ? "red " : "") + (isSel ? "selected" : "") + '" onclick="toggleTonkCard(' + i + ')">' + c.id + '</div>';
-      }).join("");
-      handHtml = '<div><strong>Your Hand (' + handPoints(me.hand) + ' pts):</strong><div class="cards-row">' + cardsHtml + '</div></div>';
-    }
-
-    box.innerHTML =
-      '<div class="drawer-header">' +
-        '<div><h3>🃏 Tonk Table</h3><small style="color:var(--gold);">' + tonkState.statusMsg + '</small></div>' +
-        '<div>' + joinBtn + dealBtn + '</div>' +
-      '</div>' +
-      '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">' +
-        '<button class="btn" ' + drawDis + ' onclick="tonkDraw(false)">Draw Deck (' + tonkState.deck.length + ')</button>' +
-        '<button class="btn" ' + discPileDis + ' onclick="tonkDraw(true)">Take Discard (' + (topDiscard ? topDiscard.id : "Empty") + ')</button>' +
-        '<button class="btn btn-primary" ' + dumpDis + ' onclick="tonkDiscardSelected()">Discard Selected</button>' +
-      '</div>' +
-      handHtml;
-  }
-
-  renderSeats();
-</script>
-</body>
-</html>
