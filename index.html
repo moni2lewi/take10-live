@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Take10-Live — 18+ Interactive Stage & Games</title>
-  <!-- Working Supabase & PeerJS CDNs -->
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://unpkg.com"></script>
+  <title>Take10-Live | 18+ Interactive Stage</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
       --bg-dark: #0f111a;
-      --bg-panel: #181b28;
+      --bg-panel: rgba(24, 27, 40, 0.92);
       --bg-card: #222638;
       --accent: #ff3b7f;
       --accent-2: #00e5ff;
@@ -21,11 +20,42 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: var(--bg-dark); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    body {
+      background: var(--bg-dark);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.5s ease;
+    }
+
+    body.theme-neon { background: radial-gradient(circle at top, #28104e 0%, #0f111a 75%); }
+    body.theme-velvet { background: radial-gradient(circle at top, #4a0e2e 0%, #120912 75%); }
+    body.theme-afterhours { background: radial-gradient(circle at top, #0c2442 0%, #070b14 75%); }
+    body.theme-penthouse { background: radial-gradient(circle at top, #3b2d12 0%, #0e0d0a 75%); }
+    body.theme-silver { background: radial-gradient(circle at top, #2a3142 0%, #10131a 75%); }
+
+    #ageGate {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(8, 10, 18, 0.96);
+      backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .gate-card {
+      background: #181b28; border: 1px solid #323854; border-radius: 20px;
+      padding: 32px; max-width: 440px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+    }
+    .gate-pill {
+      display: inline-block; background: rgba(255, 59, 127, 0.18); color: var(--accent);
+      font-weight: 800; font-size: 0.78rem; padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+    }
+    .gate-card h1 { font-size: 1.7rem; margin-bottom: 10px; }
+    .gate-card p { color: var(--muted); font-size: 0.95rem; line-height: 1.5; margin-bottom: 22px; }
 
     header {
       background: var(--bg-panel);
-      padding: 12px 20px;
+      padding: 10px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -33,61 +63,79 @@
       gap: 10px;
       border-bottom: 1px solid #2b3047;
     }
-    .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: 0.5px; }
+    .brand { font-weight: 800; font-size: 1.15rem; letter-spacing: 0.5px; display: flex; align-items: center; gap: 8px; }
     .brand span { color: var(--accent); }
-    .room-status { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.82rem; }
-    .badge { background: #262b40; padding: 5px 10px; border-radius: 999px; color: var(--accent-2); font-weight: 600; }
+    .room-status { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.8rem; }
+    .badge { background: #262b40; padding: 5px 10px; border-radius: 999px; color: var(--accent-2); font-weight: 600; cursor: pointer; }
+    .badge.gold { color: var(--gold); }
     .media-btn {
       background: #262b40; color: var(--text); border: 1px solid #3a4161;
-      padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      padding: 5px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
     }
     .media-btn.off { background: rgba(255, 59, 127, 0.25); border-color: var(--accent); color: #ff85b0; }
     .media-btn.unlock { background: var(--gold); color: #111; border-color: var(--gold); }
 
     .stage-tables-bar {
-      background: #141724;
-      padding: 10px 20px;
+      background: rgba(20, 23, 36, 0.95);
+      padding: 10px 18px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 10px;
-      overflow-x: auto;
       border-bottom: 1px solid #2b3047;
     }
-    .stage-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 700; margin-right: 6px; }
+    .bar-group { display: flex; align-items: center; gap: 8px; overflow-x: auto; }
+    .stage-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 700; }
     .table-btn {
-      background: var(--bg-card);
-      color: var(--text);
-      border: 1px solid #323854;
-      padding: 8px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.9rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: 0.2s;
-      white-space: nowrap;
+      background: var(--bg-card); color: var(--text); border: 1px solid #323854;
+      padding: 7px 12px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+      display: flex; align-items: center; gap: 5px; transition: 0.2s; white-space: nowrap;
     }
     .table-btn:hover { border-color: var(--accent-2); }
     .table-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-    main { flex: 1; display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px; max-width: 1440px; width: 100%; margin: 0 auto; }
+    .drawer-bar {
+      background: #161926;
+      border-bottom: 1px solid #2b3047;
+      padding: 10px 18px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .drawer-bar.open { display: flex; }
+    .chip-btn {
+      background: #23283d; color: var(--text); border: 1px solid #363d5c;
+      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .chip-btn:hover { border-color: var(--gold); }
+
+    #giftBanner {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(90deg, #ff3b7f, #8338ec);
+      color: #fff; padding: 10px 22px; border-radius: 999px;
+      font-weight: 800; font-size: 0.95rem; z-index: 500;
+      box-shadow: 0 10px 30px rgba(255, 59, 127, 0.45);
+      display: none; align-items: center; gap: 8px;
+    }
+
+    main { flex: 1; display: grid; grid-template-columns: 1fr 330px; gap: 16px; padding: 16px; max-width: 1460px; width: 100%; margin: 0 auto; }
     @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
 
     .stage-area { display: flex; flex-direction: column; gap: 16px; }
 
-    /* Seats + Live WebRTC Video */
     .seats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(5, 1fr);
       gap: 10px;
     }
+    @media (max-width: 820px) { .seats-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
     .seat-card {
       background: var(--bg-panel);
       border: 2px solid #282d44;
       border-radius: 12px;
-      padding: 10px;
+      padding: 8px;
       text-align: center;
       position: relative;
       transition: 0.2s;
@@ -95,77 +143,46 @@
       flex-direction: column;
       align-items: center;
     }
-    .seat-card.hot-seat {
-      border-color: var(--gold);
-      box-shadow: 0 0 18px rgba(255, 209, 102, 0.35);
-    }
+    .seat-card.hot-seat { border-color: var(--gold); box-shadow: 0 0 16px rgba(255, 209, 102, 0.35); }
+    .seat-card.frozen { border-color: #00e5ff; box-shadow: 0 0 18px rgba(0, 229, 255, 0.5); }
     .hot-seat-tag {
-      position: absolute;
-      top: -10px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--gold);
-      color: #111;
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 999px;
-      white-space: nowrap;
-      z-index: 5;
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      background: var(--gold); color: #111; font-size: 0.65rem; font-weight: 800;
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap; z-index: 5;
     }
     .video-box {
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      background: #111420;
-      border-radius: 8px;
-      overflow: hidden;
-      margin-bottom: 8px;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      width: 100%; aspect-ratio: 4 / 3; background: #111420;
+      border-radius: 8px; overflow: hidden; margin-bottom: 6px;
+      display: flex; align-items: center; justify-content: center;
     }
-    .video-box video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      background: #000;
-    }
+    .video-box video { width: 100%; height: 100%; object-fit: cover; background: #000; }
     .video-box video.mirror { transform: scaleX(-1); }
     .seat-avatar {
-      width: 44px; height: 44px; border-radius: 50%;
-      background: #2c324c;
+      width: 40px; height: 40px; border-radius: 50%; background: #2c324c;
       display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 1.05rem; color: var(--muted);
+      font-weight: 700; font-size: 0.95rem; color: var(--muted);
     }
-    .seat-name { font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .seat-name { font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .seat-btn {
       background: #2c324c; color: var(--text); border: none;
-      padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+      padding: 4px 10px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
     }
     .seat-btn:hover { background: var(--accent-2); color: #000; }
     .seat-btn.leave { background: rgba(255, 59, 127, 0.25); color: #ff85b0; }
 
-    /* Game Panel */
     .game-panel {
       background: var(--bg-panel);
       border: 1px solid #2b3047;
       border-radius: 16px;
-      padding: 20px;
+      padding: 18px;
       min-height: 360px;
       display: flex;
       flex-direction: column;
       justify-content: center;
     }
     .game-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #2b3047;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #2b3047;
     }
     .btn-primary {
       background: var(--accent); color: #fff; border: none;
@@ -177,66 +194,54 @@
     }
     .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Spades Table */
-    .spades-arena { display: flex; flex-direction: column; gap: 14px; }
+    .spades-arena { display: flex; flex-direction: column; gap: 12px; }
     .spades-scoreboard {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
-      background: #121520; padding: 10px 14px; border-radius: 10px; font-size: 0.88rem;
+      background: #121520; padding: 10px 14px; border-radius: 10px; font-size: 0.85rem;
     }
     .spades-felt {
       background: radial-gradient(circle, #184e36 0%, #0e3021 100%);
-      border: 4px solid #2b3a4a;
-      border-radius: 16px;
-      padding: 16px;
-      min-height: 220px;
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      gap: 10px;
+      border: 4px solid #2b3a4a; border-radius: 16px; padding: 14px;
+      min-height: 210px; display: grid; grid-template-rows: auto 1fr auto; gap: 8px;
     }
     .spades-row-mid { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .spades-spot {
-      background: rgba(0,0,0,0.35);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 10px;
-      padding: 8px 12px;
-      text-align: center;
-      min-width: 110px;
+      background: rgba(0,0,0,0.38); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px; padding: 8px 12px; text-align: center; min-width: 115px;
     }
-    .spades-spot.turn { border-color: var(--gold); box-shadow: 0 0 12px rgba(255, 209, 102, 0.4); }
-    .spades-spot-name { font-size: 0.78rem; color: #d5e8df; font-weight: 700; margin-bottom: 4px; }
+    .spades-spot.turn { border-color: var(--gold); box-shadow: 0 0 12px rgba(255, 209, 102, 0.45); }
+    .spades-spot-name { font-size: 0.76rem; color: #d5e8df; font-weight: 700; margin-bottom: 4px; }
     .played-card {
       display: inline-block; background: #fff; color: #111;
-      font-weight: 800; font-size: 1rem; padding: 6px 10px; border-radius: 6px;
-      min-width: 42px; box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+      font-weight: 800; font-size: 0.95rem; padding: 5px 9px; border-radius: 6px; min-width: 40px;
     }
     .played-card.red { color: #d90429; }
-    .hand-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
+    .hand-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 6px; }
     .card-btn {
       background: #fff; color: #111; border: 2px solid #ccc;
-      border-radius: 8px; padding: 8px 10px; font-weight: 800; font-size: 0.95rem;
-      cursor: pointer; transition: 0.15s; min-width: 44px;
+      border-radius: 8px; padding: 7px 9px; font-weight: 800; font-size: 0.9rem;
+      cursor: pointer; transition: 0.15s; min-width: 42px;
     }
     .card-btn.red { color: #d90429; }
     .card-btn:hover:not(:disabled) { transform: translateY(-5px); border-color: var(--gold); }
     .card-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .bid-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
 
-    /* Trivia & Wheel */
     .trivia-box { max-width: 640px; margin: 0 auto; width: 100%; }
     .trivia-meta { display: flex; justify-content: space-between; color: var(--gold); font-size: 0.85rem; font-weight: 700; margin-bottom: 10px; }
-    .trivia-q { font-size: 1.2rem; font-weight: 700; margin-bottom: 16px; line-height: 1.4; }
+    .trivia-q { font-size: 1.15rem; font-weight: 700; margin-bottom: 14px; line-height: 1.4; }
     .trivia-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     @media (max-width: 600px) { .trivia-options { grid-template-columns: 1fr; } }
     .option-btn {
       background: var(--bg-card); border: 2px solid #323854; color: var(--text);
-      padding: 12px 14px; border-radius: 10px; text-align: left; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+      padding: 11px 14px; border-radius: 10px; text-align: left; font-size: 0.92rem; font-weight: 600; cursor: pointer;
     }
     .option-btn.selected { border-color: var(--gold); background: rgba(255, 209, 102, 0.15); }
     .option-btn.correct { border-color: var(--success); background: rgba(6, 214, 160, 0.2); }
     .option-btn.wrong { border-color: var(--accent); background: rgba(255, 59, 127, 0.2); }
 
-    .wheel-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-    .wheel-wrapper { position: relative; width: 240px; height: 240px; }
+    .wheel-stage { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .wheel-wrapper { position: relative; width: 230px; height: 230px; }
     .wheel-pointer {
       position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
       width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent;
@@ -246,10 +251,873 @@
       width: 100%; height: 100%; border-radius: 50%; border: 6px solid #2e344e;
       transition: transform 4s cubic-bezier(0.15, 0.85, 0.2, 1);
     }
-    .wheel-result { font-size: 1.1rem; font-weight: 800; color: var(--gold); min-height: 26px; text-align: center; }
+    .wheel-result { font-size: 1.05rem; font-weight: 800; color: var(--gold); min-height: 24px; text-align: center; }
 
-    /* Sidebar Feed */
     aside {
       background: var(--bg-panel); border: 1px solid #2b3047; border-radius: 16px;
-      padding: 16px; display: flex; flex-direction: column; height: 580px;
+      padding: 14px; display: flex; flex-direction: column; height: 590px;
     }
+    .log-feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 10px 0; font-size: 0.84rem; }
+    .log-item { background: var(--bg-card); padding: 8px 10px; border-radius: 8px; line-height: 1.35; }
+    .log-item strong { color: var(--accent-2); }
+  </style>
+</head>
+<body class="theme-neon">
+
+  <div id="ageGate">
+    <div class="gate-card">
+      <div class="gate-pill">TAKE10-LIVE • 18+ STAGE</div>
+      <h1>Grab a Seat. Run the Room.</h1>
+      <p>Zero downloads. Instant live party stages, crowd-controlled gifts, and 10-seat VIP lounges for adults 18+.</p>
+      <button class="btn-primary" style="width:100%; padding:13px; font-size:1rem;" onclick="enterRoom()">I am 18+ • Enter Room</button>
+    </div>
+  </div>
+
+  <div id="giftBanner"></div>
+
+  <header>
+    <div class="brand">Take10<span>-Live</span> <span style="font-size:0.72rem; background:#262b40; padding:2px 7px; border-radius:6px;">18+</span></div>
+    <div class="room-status">
+      <span class="badge" onclick="copyInviteLink()" title="Click to copy invite link">Room: <strong id="roomCodeDisplay">----</strong> 📋</span>
+      <span id="coinDisplay" class="badge gold">🪙 1,500</span>
+      <button id="micBtn" class="media-btn" onclick="toggleMic()">🎤 Mic On</button>
+      <button id="camBtn" class="media-btn" onclick="toggleCam()">📷 Cam On</button>
+      <button id="unlockAudioBtn" class="media-btn unlock" onclick="unlockAllAudio()">🔊 Unmute Room Audio</button>
+      <span id="userLabel" class="badge">Guest</span>
+      <span id="syncStatus" class="badge">Connecting...</span>
+    </div>
+  </header>
+
+  <div class="stage-tables-bar">
+    <div class="bar-group">
+      <span class="stage-label">Tables:</span>
+      <button class="table-btn" data-table="none" onclick="selectTable('none')">🎙️ Stage</button>
+      <button class="table-btn active" data-table="spades" onclick="selectTable('spades')">♠️ Spades</button>
+      <button class="table-btn" data-table="trivia" onclick="selectTable('trivia')">🔥 Trivia</button>
+      <button class="table-btn" data-table="wheel" onclick="selectTable('wheel')">🎡 Wheel</button>
+      <button class="table-btn" data-table="tonk" onclick="selectTable('tonk')">🃏 Tonk</button>
+    </div>
+    <div class="bar-group">
+      <button id="seatModeBtn" class="table-btn" onclick="toggleSeatCapacity()">💺 5 Seats (Starter)</button>
+      <button class="table-btn" onclick="toggleDrawer('bgDrawer')">🎨 Themes</button>
+      <button class="table-btn" onclick="toggleDrawer('giftDrawer')">🎁 Gifts &amp; Sabotages</button>
+    </div>
+  </div>
+
+  <div id="bgDrawer" class="drawer-bar">
+    <span class="stage-label">Room Background Library:</span>
+    <button class="chip-btn" onclick="setRoomTheme('theme-neon', 'Neon Lounge')">💜 Neon Lounge</button>
+    <button class="chip-btn" onclick="setRoomTheme('theme-velvet', 'Velvet VIP')">🍷 Velvet VIP</button>
+    <button class="chip-btn" onclick="setRoomTheme('theme-afterhours', 'Afterhours')">🌆 Afterhours</button>
+    <button class="chip-btn" onclick="setRoomTheme('theme-penthouse', 'Penthouse')">🌃 Penthouse</button>
+    <button class="chip-btn" onclick="setRoomTheme('theme-silver', 'Silver Club')">🪩 Silver Club</button>
+    <button class="chip-btn" onclick="toggleDrawer('bgDrawer')">✕</button>
+  </div>
+
+  <div id="giftDrawer" class="drawer-bar">
+    <span class="stage-label">Gifts &amp; Sabotages:</span>
+    <button class="chip-btn" onclick="sendGift('🍾 VIP Champagne!', 100, 'champagne')">🍾 Champagne 100 🪙</button>
+    <button class="chip-btn" onclick="sendGift('👑 VIP Crown!', 250, 'crown')">👑 VIP Crown 250 🪙</button>
+    <button class="chip-btn" onclick="sendGift('🧊 Freeze Seat!', 150, 'freeze')">🧊 Freeze Seat 150 🪙</button>
+    <button class="chip-btn" onclick="sendGift('📯 Airhorn Blast!', 50, 'airhorn')">📯 Airhorn 50 🪙</button>
+    <button class="chip-btn" onclick="sendGift('🚨 Hot Siren!', 200, 'siren')">🚨 Hot Siren 200 🪙</button>
+    <button class="chip-btn" onclick="sendGift('🚀 Rocket VIP!', 500, 'rocket')">🚀 Rocket VIP 500 🪙</button>
+    <button class="chip-btn" onclick="toggleDrawer('giftDrawer')">✕</button>
+  </div>
+
+  <main>
+    <div class="stage-area">
+      <div class="seats-grid" id="seatsGrid"></div>
+      <div class="game-panel" id="gamePanel"></div>
+    </div>
+
+    <aside>
+      <h3>Live Room Feed</h3>
+      <div class="log-feed" id="logFeed"></div>
+      <div style="display:flex; gap:6px; margin-bottom:8px;">
+        <input id="chatInput" type="text" placeholder="Say something to the room..." onkeydown="if(event.key==='Enter') sendChat()" style="flex:1; padding:8px; border-radius:8px; border:1px solid #323854; background:#121520; color:#fff;" />
+        <button class="btn-primary" onclick="sendChat()">➤</button>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <input id="nameInput" type="text" placeholder="Change display name..." onkeydown="if(event.key==='Enter') updateUsername()" style="flex:1; padding:8px; border-radius:8px; border:1px solid #323854; background:#121520; color:#fff;" />
+        <button class="btn-secondary" onclick="updateUsername()">Set</button>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // ==========================================
+    // 1. SUPABASE CONFIG (PRE-CONFIGURED)
+    // ==========================================
+    const SUPABASE_URL = "https://objospoagpzrvivscqlu.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const ROOM_ID = urlParams.get("room") || Math.random().toString(36).substring(2, 6).toUpperCase();
+    if (!urlParams.get("room")) {
+      window.history.replaceState({}, "", "?room=" + ROOM_ID);
+    }
+    document.getElementById("roomCodeDisplay").textContent = ROOM_ID;
+
+    const myId = "user_" + Math.random().toString(36).substring(2, 8);
+    let myName = "Guest_" + myId.slice(-4).toUpperCase();
+    let myCoins = 1500;
+    document.getElementById("userLabel").textContent = myName;
+
+    function enterRoom() {
+      document.getElementById("ageGate").style.display = "none";
+      unlockAllAudio();
+    }
+
+    function copyInviteLink() {
+      navigator.clipboard.writeText(window.location.href).catch(() => {});
+      addLog("System", "Invite link copied! Share this URL so friends join the same room.");
+    }
+
+    function toggleDrawer(id) {
+      const el = document.getElementById(id);
+      const isOpen = el.classList.contains("open");
+      document.querySelectorAll(".drawer-bar").forEach(d => d.classList.remove("open"));
+      if (!isOpen) el.classList.add("open");
+    }
+
+    // ==========================================
+    // 2. WEBRTC AUDIO & VIDEO (PEERJS)
+    // ==========================================
+    let peer = null;
+    let myPeerId = null;
+    let localStream = null;
+    let micEnabled = true;
+    let camEnabled = true;
+    const remoteStreams = {};
+    const activeCalls = {};
+
+    async function ensureLocalMedia() {
+      if (localStream) return localStream;
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        addLog("System", "Camera & microphone live.");
+        renderSeats();
+        connectToSeatedPeers();
+        return localStream;
+      } catch (err) {
+        addLog("Warning", "Camera/Mic blocked (" + err.message + ").");
+        return null;
+      }
+    }
+
+    function initPeer() {
+      if (typeof Peer === "undefined") return;
+      peer = new Peer(myId + "_" + Math.floor(Math.random() * 900 + 100), { debug: 1 });
+
+      peer.on("open", (id) => {
+        myPeerId = id;
+        const mySeat = roomState.seats.find(s => s.userId === myId);
+        if (mySeat) {
+          mySeat.peerId = myPeerId;
+          broadcastState();
+        }
+        connectToSeatedPeers();
+      });
+
+      peer.on("call", async (call) => {
+        const stream = await ensureLocalMedia();
+        call.answer(stream || undefined);
+        handleCallStream(call);
+      });
+    }
+
+    function handleCallStream(call) {
+      activeCalls[call.peer] = call;
+      call.on("stream", (remoteStream) => {
+        remoteStreams[call.peer] = remoteStream;
+        renderSeats();
+      });
+      call.on("close", () => {
+        delete remoteStreams[call.peer];
+        delete activeCalls[call.peer];
+        renderSeats();
+      });
+    }
+
+    function connectToSeatedPeers() {
+      if (!peer || !myPeerId) return;
+      roomState.seats.forEach(seat => {
+        if (seat.peerId && seat.peerId !== myPeerId && !activeCalls[seat.peerId]) {
+          if (myPeerId < seat.peerId && localStream) {
+            const call = peer.call(seat.peerId, localStream);
+            if (call) handleCallStream(call);
+          }
+        }
+      });
+    }
+
+    function toggleMic() {
+      if (!localStream) return ensureLocalMedia();
+      micEnabled = !micEnabled;
+      localStream.getAudioTracks().forEach(t => t.enabled = micEnabled);
+      const btn = document.getElementById("micBtn");
+      btn.textContent = micEnabled ? "🎤 Mic On" : "🔇 Mic Muted";
+      btn.classList.toggle("off", !micEnabled);
+    }
+
+    function toggleCam() {
+      if (!localStream) return ensureLocalMedia();
+      camEnabled = !camEnabled;
+      localStream.getVideoTracks().forEach(t => t.enabled = camEnabled);
+      const btn = document.getElementById("camBtn");
+      btn.textContent = camEnabled ? "📷 Cam On" : "🚫 Cam Off";
+      btn.classList.toggle("off", !camEnabled);
+    }
+
+    function unlockAllAudio() {
+      document.querySelectorAll("video").forEach(v => {
+        if (!v.classList.contains("mirror")) {
+          v.muted = false;
+          v.play().catch(() => {});
+        }
+      });
+      const btn = document.getElementById("unlockAudioBtn");
+      btn.textContent = "🔊 Room Audio Active";
+      btn.classList.remove("unlock");
+    }
+
+    // ==========================================
+    // 3. SHARED ROOM & GAME STATE
+    // ==========================================
+    let roomState = {
+      theme: "theme-neon",
+      seatCapacity: 5,
+      activeTable: "spades",
+      hotSeatIndex: 0,
+      frozenSeatIndex: -1,
+      seats: Array.from({ length: 10 }, (_, i) => ({
+        index: i, userId: null, name: null, peerId: null
+      })),
+      trivia: { qIndex: 0, selectedOption: null, revealed: false, score: 0 },
+      wheel: { rotation: 0, spinning: false, lastPrize: "Click Spin to start!" },
+      spades: {
+        phase: "lobby",
+        players: [null, null, null, null],
+        hands: [[], [], [], []],
+        bids: [null, null, null, null],
+        tricksWon: [0, 0, 0, 0],
+        currentTrick: [null, null, null, null],
+        turnIndex: 0,
+        leadSuit: null,
+        spadesBroken: false,
+        teamScores: [0, 0],
+        statusText: "Click 'Sit Here' or 'Deal Cards' to start 4-Player Spades."
+      }
+    };
+
+    const TRIVIA_BANK = [
+      { q: "Which artist released the debut album 'Illmatic' in 1994?", options: ["Nas", "Jay-Z", "Notorious B.I.G.", "Wu-Tang Clan"], answer: 0 },
+      { q: "In standard Spades, what is the highest trump card?", options: ["Ace of Spades", "Big Joker", "2 of Spades", "King of Hearts"], answer: 1 },
+      { q: "What does 'HTTP' stand for?", options: ["HyperText Transfer Protocol", "High Tech Transmission Process", "Host Terminal Transfer Path", "Hyperlink Text Type Protocol"], answer: 0 },
+      { q: "In Tonk, how many cards is each player dealt at the start?", options: ["7 cards", "5 cards", "10 cards", "13 cards"], answer: 1 }
+    ];
+
+    const WHEEL_WEDGES = ["+500 Coins", "Pass Hot-Seat", "Truth or Dare", "Double Points", "Pick Next Song", "Skip Turn", "VIP Crown", "Spin Again"];
+    const WHEEL_COLORS = ["#ff3b7f", "#00b4d8", "#ffd166", "#06d6a0", "#8338ec", "#fb5607", "#3a86ff", "#ef476f"];
+
+    // ==========================================
+    // 4. SUPABASE REALTIME SYNC
+    // ==========================================
+    let supabaseClient = null;
+    let roomChannel = null;
+
+    function initSupabase() {
+      const statusEl = document.getElementById("syncStatus");
+      if (!SUPABASE_URL.startsWith("http") || typeof window.supabase === "undefined") {
+        statusEl.textContent = "Local Mode (Add Supabase Key)";
+        return;
+      }
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      roomChannel = supabaseClient.channel("room:" + ROOM_ID, {
+        config: { broadcast: { self: false } }
+      });
+
+      roomChannel
+        .on("broadcast", { event: "state_sync" }, ({ payload }) => {
+          roomState = payload;
+          connectToSeatedPeers();
+          renderAll();
+        })
+        .on("broadcast", { event: "chat_msg" }, ({ payload }) => {
+          addLog(payload.sender, payload.text);
+        })
+        .on("broadcast", { event: "gift_event" }, ({ payload }) => {
+          triggerGiftVisual(payload.label, payload.sender, payload.type);
+        })
+        .on("broadcast", { event: "request_state" }, () => {
+          if (roomState.seats.some(s => s.userId === myId)) broadcastState();
+        })
+        .subscribe((status) => {
+          if (status === "SUBSCRIBED") {
+            statusEl.textContent = "Live Synced";
+            roomChannel.send({ type: "broadcast", event: "request_state", payload: {} });
+          }
+        });
+    }
+
+    function broadcastState() {
+      renderAll();
+      if (roomChannel) {
+        roomChannel.send({ type: "broadcast", event: "state_sync", payload: roomState });
+      }
+    }
+
+    function addLog(sender, text) {
+      const feed = document.getElementById("logFeed");
+      const div = document.createElement("div");
+      div.className = "log-item";
+      div.innerHTML = `<strong>${sender}:</strong> ${text}`;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function sendChat() {
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      addLog(myName, text);
+      if (roomChannel) {
+        roomChannel.send({ type: "broadcast", event: "chat_msg", payload: { sender: myName, text } });
+      }
+    }
+
+    function updateUsername() {
+      const val = document.getElementById("nameInput").value.trim();
+      if (!val) return;
+      myName = val;
+      document.getElementById("userLabel").textContent = myName;
+      document.getElementById("nameInput").value = "";
+      roomState.seats.forEach(s => { if (s.userId === myId) s.name = myName; });
+      roomState.spades.players.forEach(p => { if (p && p.userId === myId) p.name = myName; });
+      broadcastState();
+    }
+
+    // ==========================================
+    // 5. THEMES & GIFTS / STAGE SABOTAGES
+    // ==========================================
+    function setRoomTheme(themeClass, label) {
+      roomState.theme = themeClass;
+      addLog("Stage", `${myName} switched room theme to ${label}.`);
+      broadcastState();
+    }
+
+    function toggleSeatCapacity() {
+      roomState.seatCapacity = roomState.seatCapacity === 5 ? 10 : 5;
+      broadcastState();
+    }
+
+    function playSynthEffect(type) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = type === "airhorn" || type === "siren" ? "sawtooth" : "triangle";
+        osc.frequency.setValueAtTime(type === "airhorn" ? 220 : 520, ctx.currentTime);
+        if (type === "siren") osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.4);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+      } catch (e) {}
+    }
+
+    function triggerGiftVisual(label, sender, type) {
+      playSynthEffect(type);
+      const banner = document.getElementById("giftBanner");
+      banner.textContent = `${label} — Sent by ${sender}`;
+      banner.style.display = "flex";
+      addLog("Gift", `${sender} sent ${label}`);
+      setTimeout(() => { banner.style.display = "none"; }, 3200);
+    }
+
+    function sendGift(label, cost, type) {
+      if (myCoins < cost) {
+        addLog("System", "Not enough coins for " + label);
+        return;
+      }
+      myCoins -= cost;
+      document.getElementById("coinDisplay").textContent = `🪙 ${myCoins.toLocaleString()}`;
+      if (type === "freeze") {
+        roomState.frozenSeatIndex = roomState.hotSeatIndex;
+        broadcastState();
+        setTimeout(() => { roomState.frozenSeatIndex = -1; broadcastState(); }, 6000);
+      }
+      triggerGiftVisual(label, myName, type);
+      if (roomChannel) {
+        roomChannel.send({ type: "broadcast", event: "gift_event", payload: { label, sender: myName, type } });
+      }
+    }
+
+    // ==========================================
+    // 6. STAGE SEATS RENDERING
+    // ==========================================
+    async function toggleSeat(idx) {
+      const seat = roomState.seats[idx];
+      if (seat.userId === myId) {
+        seat.userId = null; seat.name = null; seat.peerId = null;
+        addLog("Stage", `${myName} left Seat ${idx + 1}.`);
+        broadcastState();
+        return;
+      }
+      if (seat.userId) return;
+
+      roomState.seats.forEach(s => {
+        if (s.userId === myId) { s.userId = null; s.name = null; s.peerId = null; }
+      });
+
+      await ensureLocalMedia();
+      seat.userId = myId;
+      seat.name = myName;
+      seat.peerId = myPeerId;
+      addLog("Stage", `${myName} took Seat ${idx + 1}.`);
+      broadcastState();
+      connectToSeatedPeers();
+    }
+
+    function renderSeats() {
+      const grid = document.getElementById("seatsGrid");
+      grid.innerHTML = "";
+      const visibleSeats = roomState.seats.slice(0, roomState.seatCapacity);
+      visibleSeats.forEach((seat, idx) => {
+        const isHot = roomState.hotSeatIndex === idx;
+        const isFrozen = roomState.frozenSeatIndex === idx;
+        const isMe = seat.userId === myId;
+        const card = document.createElement("div");
+        card.className = "seat-card" + (isHot ? " hot-seat" : "") + (isFrozen ? " frozen" : "");
+
+        let mediaHtml = `<div class="seat-avatar">${seat.name ? seat.name[0].toUpperCase() : idx + 1}</div>`;
+        if (isMe && localStream) {
+          mediaHtml = `<video class="mirror" autoplay playsinline muted></video>`;
+        } else if (seat.peerId && remoteStreams[seat.peerId]) {
+          mediaHtml = `<video autoplay playsinline></video>`;
+        }
+
+        card.innerHTML = `
+          ${isHot ? `<span class="hot-seat-tag">${isFrozen ? "🧊 FROZEN" : "🔥 HOT SEAT"}</span>` : ""}
+          <div class="video-box">${mediaHtml}</div>
+          <div class="seat-name">${seat.name || "Seat " + (idx + 1)}</div>
+          <button class="seat-btn ${isMe ? "leave" : ""}" onclick="toggleSeat(${idx})" ${seat.userId && !isMe ? "disabled" : ""}>
+            ${isMe ? "Leave" : (seat.userId ? "Taken" : "Grab Seat")}
+          </button>
+        `;
+        grid.appendChild(card);
+
+        if (isMe && localStream) {
+          const v = card.querySelector("video");
+          if (v && v.srcObject !== localStream) v.srcObject = localStream;
+        } else if (seat.peerId && remoteStreams[seat.peerId]) {
+          const v = card.querySelector("video");
+          if (v && v.srcObject !== remoteStreams[seat.peerId]) {
+            v.srcObject = remoteStreams[seat.peerId];
+            v.play().catch(() => {});
+          }
+        }
+      });
+    }
+
+    // ==========================================
+    // 7. STAGE TABLES & SPADES ENGINE
+    // ==========================================
+    function selectTable(tableName) {
+      roomState.activeTable = tableName;
+      broadcastState();
+    }
+
+    const SUITS = ["♠", "♥", "♦", "♣"];
+    const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"];
+
+    function buildSpadesDeck() {
+      const deck = [];
+      for (const suit of SUITS) {
+        for (let r = 0; r < RANKS.length; r++) {
+          if (suit === "♦" && RANKS[r] === "2") {
+            deck.push({ suit: "♠", rank: "LJ", val: 15, label: "🃏LJ", red: false });
+          } else if (suit === "♣" && RANKS[r] === "2") {
+            deck.push({ suit: "♠", rank: "BJ", val: 16, label: "🃏BJ", red: true });
+          } else {
+            deck.push({
+              suit, rank: RANKS[r], val: r + 2,
+              label: RANKS[r] + suit, red: suit === "♥" || suit === "♦"
+            });
+          }
+        }
+      }
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function joinSpadesSeat(posIdx) {
+      const sp = roomState.spades;
+      if (sp.players[posIdx]) return;
+      sp.players = sp.players.map(p => (p && p.userId === myId ? null : p));
+      sp.players[posIdx] = { userId: myId, name: myName };
+      addLog("Spades", `${myName} joined Spades Seat ${posIdx + 1}.`);
+      broadcastState();
+    }
+
+    function dealSpadesHand() {
+      const sp = roomState.spades;
+      const labels = ["South", "West (Bot)", "North (Partner)", "East (Bot)"];
+      for (let i = 0; i < 4; i++) {
+        if (!sp.players[i]) sp.players[i] = { userId: "bot_" + i, name: labels[i], isBot: true };
+      }
+      const deck = buildSpadesDeck();
+      const suitOrder = { "♠": 0, "♥": 1, "♣": 2, "♦": 3 };
+      for (let i = 0; i < 4; i++) {
+        sp.hands[i] = deck.slice(i * 13, (i + 1) * 13).sort((a, b) => {
+          if (suitOrder[a.suit] !== suitOrder[b.suit]) return suitOrder[a.suit] - suitOrder[b.suit];
+          return b.val - a.val;
+        });
+      }
+      sp.bids = [null, null, null, null];
+      sp.tricksWon = [0, 0, 0, 0];
+      sp.currentTrick = [null, null, null, null];
+      sp.leadSuit = null;
+      sp.spadesBroken = false;
+      sp.phase = "bidding";
+      sp.turnIndex = 0;
+      sp.statusText = `Bidding Phase: ${sp.players[0].name}'s turn to bid.`;
+      broadcastState();
+      runBotTurnsIfNeeded();
+    }
+
+    function placeSpadesBid(bidVal) {
+      const sp = roomState.spades;
+      if (sp.phase !== "bidding") return;
+      const p = sp.players[sp.turnIndex];
+      if (!p || (p.userId !== myId && !p.isBot)) return;
+
+      sp.bids[sp.turnIndex] = bidVal;
+      addLog("Spades", `${p.name} bid ${bidVal}.`);
+      sp.turnIndex = (sp.turnIndex + 1) % 4;
+
+      if (sp.bids.every(b => b !== null)) {
+        sp.phase = "playing";
+        sp.turnIndex = 0;
+        sp.statusText = `Play Phase: ${sp.players[0].name} leads.`;
+      } else {
+        sp.statusText = `Bidding Phase: ${sp.players[sp.turnIndex].name}'s turn to bid.`;
+      }
+      broadcastState();
+      runBotTurnsIfNeeded();
+    }
+
+    function isLegalSpadesCard(hand, card, leadSuit, spadesBroken) {
+      if (!leadSuit) {
+        if (card.suit === "♠" && !spadesBroken) {
+          return !hand.some(c => c.suit !== "♠");
+        }
+        return true;
+      }
+      if (hand.some(c => c.suit === leadSuit)) return card.suit === leadSuit;
+      return true;
+    }
+
+    function playSpadesCard(cardIndex) {
+      const sp = roomState.spades;
+      if (sp.phase !== "playing") return;
+      const pIdx = sp.turnIndex;
+      const p = sp.players[pIdx];
+      if (!p || (p.userId !== myId && !p.isBot)) return;
+
+      const hand = sp.hands[pIdx];
+      const card = hand[cardIndex];
+      if (!card || !isLegalSpadesCard(hand, card, sp.leadSuit, sp.spadesBroken)) return;
+
+      if (!sp.leadSuit) sp.leadSuit = card.suit;
+      if (card.suit === "♠") sp.spadesBroken = true;
+
+      sp.currentTrick[pIdx] = card;
+      hand.splice(cardIndex, 1);
+
+      if (sp.currentTrick.every(c => c !== null)) {
+        let winIdx = 0;
+        let bestCard = sp.currentTrick[0];
+        for (let i = 1; i < 4; i++) {
+          const c = sp.currentTrick[i];
+          const cIsSpade = c.suit === "♠";
+          const bestIsSpade = bestCard.suit === "♠";
+          if (cIsSpade && !bestIsSpade) {
+            winIdx = i; bestCard = c;
+          } else if (c.suit === bestCard.suit && c.val > bestCard.val) {
+            winIdx = i; bestCard = c;
+          }
+        }
+        sp.tricksWon[winIdx]++;
+        sp.statusText = `${sp.players[winIdx].name} won the trick with ${bestCard.label}!`;
+        broadcastState();
+
+        setTimeout(() => {
+          sp.currentTrick = [null, null, null, null];
+          sp.leadSuit = null;
+          sp.turnIndex = winIdx;
+
+          if (sp.hands[0].length === 0) {
+            const t1Bid = sp.bids[0] + sp.bids[2];
+            const t1Won = sp.tricksWon[0] + sp.tricksWon[2];
+            const t2Bid = sp.bids[1] + sp.bids[3];
+            const t2Won = sp.tricksWon[1] + sp.tricksWon[3];
+
+            sp.teamScores[0] += t1Won >= t1Bid ? t1Bid * 10 + (t1Won - t1Bid) : -t1Bid * 10;
+            sp.teamScores[1] += t2Won >= t2Bid ? t2Bid * 10 + (t2Won - t2Bid) : -t2Bid * 10;
+            sp.phase = "handOver";
+            sp.statusText = `Hand Complete! Team 1: ${sp.teamScores[0]} | Team 2: ${sp.teamScores[1]}`;
+            broadcastState();
+          } else {
+            sp.statusText = `${sp.players[winIdx].name}'s lead.`;
+            broadcastState();
+            runBotTurnsIfNeeded();
+          }
+        }, 1100);
+      } else {
+        sp.turnIndex = (sp.turnIndex + 1) % 4;
+        sp.statusText = `${sp.players[sp.turnIndex].name}'s turn.`;
+        broadcastState();
+        runBotTurnsIfNeeded();
+      }
+    }
+
+    function runBotTurnsIfNeeded() {
+      const sp = roomState.spades;
+      const curr = sp.players[sp.turnIndex];
+      if (!curr || !curr.isBot) return;
+
+      setTimeout(() => {
+        if (sp.phase === "bidding" && sp.players[sp.turnIndex]?.isBot) {
+          const spadesCount = sp.hands[sp.turnIndex].filter(c => c.suit === "♠" || c.val >= 13).length;
+          placeSpadesBid(Math.max(1, Math.min(5, Math.round(spadesCount * 0.7))));
+        } else if (sp.phase === "playing" && sp.players[sp.turnIndex]?.isBot && !sp.currentTrick[sp.turnIndex]) {
+          const hand = sp.hands[sp.turnIndex];
+          const legalIdx = hand.findIndex(c => isLegalSpadesCard(hand, c, sp.leadSuit, sp.spadesBroken));
+          if (legalIdx !== -1) playSpadesCard(legalIdx);
+        }
+      }, 650);
+    }
+
+    function renderSpadesPanel(panel) {
+      const sp = roomState.spades;
+      const mySeatPos = sp.players.findIndex(p => p && p.userId === myId);
+      const activeHand = mySeatPos !== -1 ? sp.hands[mySeatPos] : [];
+      const isMyTurn = mySeatPos !== -1 && sp.turnIndex === mySeatPos;
+
+      const spotHtml = (idx, label) => {
+        const p = sp.players[idx];
+        const card = sp.currentTrick[idx];
+        const isTurn = (sp.phase === "bidding" || sp.phase === "playing") && sp.turnIndex === idx;
+        return `
+          <div class="spades-spot ${isTurn ? "turn" : ""}">
+            <div class="spades-spot-name">
+              ${p ? `${p.name} (Bid: ${sp.bids[idx] ?? "-"} | Won: ${sp.tricksWon[idx]})` : label}
+            </div>
+            ${p
+              ? (card ? `<span class="played-card ${card.red ? "red" : ""}">${card.label}</span>` : `<span style="color:#9ec5b5; font-size:0.78rem;">Ready</span>`)
+              : `<button class="seat-btn" onclick="joinSpadesSeat(${idx})">Sit Here</button>`}
+          </div>
+        `;
+      };
+
+      panel.innerHTML = `
+        <div class="game-header">
+          <div>
+            <h3>♠️ 4-Player Spades</h3>
+            <div style="font-size:0.83rem; color:var(--gold); margin-top:2px;">${sp.statusText}</div>
+          </div>
+          <button class="btn-primary" onclick="dealSpadesHand()">${sp.phase === "lobby" ? "Deal Cards" : "New Hand"}</button>
+        </div>
+
+        <div class="spades-arena">
+          <div class="spades-scoreboard">
+            <span><strong>Team 1 (S &amp; N):</strong> ${sp.teamScores[0]} pts</span>
+            <span><strong>Team 2 (W &amp; E):</strong> ${sp.teamScores[1]} pts</span>
+            <span><strong>Trump:</strong> ♠ Spades ${sp.spadesBroken ? "(Broken)" : "(Unbroken)"}</span>
+          </div>
+
+          <div class="spades-felt">
+            <div style="display:flex; justify-content:center;">${spotHtml(2, "North (Team 1)")}</div>
+            <div class="spades-row-mid">
+              ${spotHtml(1, "West (Team 2)")}
+              <div style="color:rgba(255,255,255,0.45); font-size:0.78rem; font-weight:700;">${sp.leadSuit ? "Lead: " + sp.leadSuit : "Trick Area"}</div>
+              ${spotHtml(3, "East (Team 2)")}
+            </div>
+            <div style="display:flex; justify-content:center;">${spotHtml(0, "South (Team 1)")}</div>
+          </div>
+
+          ${sp.phase === "bidding" && isMyTurn ? `
+            <div class="bid-bar">
+              <strong style="margin-right:6px;">Your Bid:</strong>
+              ${[0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(b => `<button class="btn-secondary" style="padding:5px 9px;" onclick="placeSpadesBid(${b})">${b === 0 ? "Nil" : b}</button>`).join("")}
+            </div>
+          ` : ""}
+
+          ${mySeatPos !== -1 && activeHand.length > 0 ? `
+            <div>
+              <div style="font-size:0.78rem; color:var(--muted); text-align:center; margin-bottom:4px;">
+                Your Hand ${isMyTurn && sp.phase === "playing" ? "— Click a card to play" : ""}
+              </div>
+              <div class="hand-row">
+                ${activeHand.map((c, idx) => {
+                  const legal = isMyTurn && sp.phase === "playing" && isLegalSpadesCard(activeHand, c, sp.leadSuit, sp.spadesBroken);
+                  return `<button class="card-btn ${c.red ? "red" : ""}" onclick="playSpadesCard(${idx})" ${!legal ? "disabled" : ""}>${c.label}</button>`;
+                }).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function answerTrivia(optIdx) {
+      roomState.trivia.selectedOption = optIdx;
+      roomState.trivia.revealed = true;
+      if (optIdx === TRIVIA_BANK[roomState.trivia.qIndex].answer) roomState.trivia.score += 100;
+      broadcastState();
+    }
+
+    function nextTrivia() {
+      roomState.trivia.qIndex = (roomState.trivia.qIndex + 1) % TRIVIA_BANK.length;
+      roomState.trivia.selectedOption = null;
+      roomState.trivia.revealed = false;
+      roomState.hotSeatIndex = (roomState.hotSeatIndex + 1) % roomState.seatCapacity;
+      broadcastState();
+    }
+
+    function spinWheel() {
+      if (roomState.wheel.spinning) return;
+      roomState.wheel.spinning = true;
+      roomState.wheel.rotation += 1440 + Math.floor(Math.random() * 360);
+      broadcastState();
+
+      setTimeout(() => {
+        const deg = roomState.wheel.rotation % 360;
+        const slice = 360 / WHEEL_WEDGES.length;
+        const idx = Math.floor(((360 - deg) % 360) / slice);
+        roomState.wheel.spinning = false;
+        roomState.wheel.lastPrize = "Landed on: " + WHEEL_WEDGES[idx];
+        addLog("Wheel", `${myName} spun: ${WHEEL_WEDGES[idx]}!`);
+        broadcastState();
+      }, 4100);
+    }
+
+    function drawWheelCanvas() {
+      const canvas = document.getElementById("wheelCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const arc = (2 * Math.PI) / WHEEL_WEDGES.length;
+      ctx.clearRect(0, 0, 230, 230);
+      WHEEL_WEDGES.forEach((label, i) => {
+        const angle = i * arc - Math.PI / 2;
+        ctx.beginPath();
+        ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+        ctx.moveTo(115, 115);
+        ctx.arc(115, 115, 112, angle, angle + arc);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(115, 115);
+        ctx.rotate(angle + arc / 2);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText(label, 38, 4);
+        ctx.restore();
+      });
+      canvas.style.transform = `rotate(${roomState.wheel.rotation}deg)`;
+    }
+
+    function renderGamePanel() {
+      const panel = document.getElementById("gamePanel");
+      document.querySelectorAll(".table-btn[data-table]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.table === roomState.activeTable);
+      });
+
+      if (roomState.activeTable === "spades") return renderSpadesPanel(panel);
+
+      if (roomState.activeTable === "trivia") {
+        const qObj = TRIVIA_BANK[roomState.trivia.qIndex];
+        panel.innerHTML = `
+          <div class="game-header">
+            <h3>🔥 Hot-Seat Trivia</h3>
+            <button class="btn-primary" onclick="nextTrivia()">Next Question &amp; Rotate Seat</button>
+          </div>
+          <div class="trivia-box">
+            <div class="trivia-meta">
+              <span>Question ${roomState.trivia.qIndex + 1} / ${TRIVIA_BANK.length}</span>
+              <span>Room Score: ${roomState.trivia.score}</span>
+            </div>
+            <div class="trivia-q">${qObj.q}</div>
+            <div class="trivia-options">
+              ${qObj.options.map((opt, idx) => {
+                let cls = "option-btn";
+                if (roomState.trivia.revealed) {
+                  if (idx === qObj.answer) cls += " correct";
+                  else if (idx === roomState.trivia.selectedOption) cls += " wrong";
+                }
+                return `<button class="${cls}" onclick="answerTrivia(${idx})" ${roomState.trivia.revealed ? "disabled" : ""}>${opt}</button>`;
+              }).join("")}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (roomState.activeTable === "wheel") {
+        panel.innerHTML = `
+          <div class="game-header">
+            <h3>🎡 Spin the Wheel</h3>
+            <button class="btn-primary" onclick="spinWheel()" ${roomState.wheel.spinning ? "disabled" : ""}>Spin Now</button>
+          </div>
+          <div class="wheel-stage">
+            <div class="wheel-wrapper">
+              <div class="wheel-pointer"></div>
+              <canvas id="wheelCanvas" width="230" height="230"></canvas>
+            </div>
+            <div class="wheel-result">${roomState.wheel.lastPrize}</div>
+          </div>
+        `;
+        drawWheelCanvas();
+        return;
+      }
+
+      if (roomState.activeTable === "tonk") {
+        panel.innerHTML = `
+          <div class="game-header"><h3>🃏 Tonk Table</h3><button class="btn-primary" onclick="selectTable('spades')">Play Spades</button></div>
+          <p style="color:var(--muted); text-align:center;">Tonk stage table active. Grab a seat above to turn on your mic &amp; camera while playing.</p>
+        `;
+        return;
+      }
+
+      panel.innerHTML = `
+        <div style="text-align:center; max-width:460px; margin:0 auto;">
+          <h3 style="margin-bottom:8px;">🎙️ Live Party Stage</h3>
+          <p style="color:var(--muted); font-size:0.92rem; line-height:1.5;">
+            Click <strong>Grab Seat</strong> above to turn on your camera and mic, send <strong>Gifts &amp; Sabotages</strong>, or launch <strong>♠️ Spades</strong>, <strong>🔥 Trivia</strong>, or <strong>🎡 Wheel</strong>.
+          </p>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      document.body.className = roomState.theme || "theme-neon";
+      document.getElementById("seatModeBtn").textContent =
+        roomState.seatCapacity === 5 ? "💺 5 Seats (Starter)" : "👑 10 Seats (VIP)";
+      renderSeats();
+      renderGamePanel();
+    }
+
+    // Boot
+    initPeer();
+    initSupabase();
+    renderAll();
+  </script>
+</body>
+</html>
