@@ -3,265 +3,211 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Take10-Live — Stage Tables (Trivia & Wheel)</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>Take10-Live</title>
+  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
-      --bg-dark: #0f111a;
-      --bg-panel: #181b28;
-      --bg-card: #222638;
-      --accent: #ff3b7f;
-      --accent-2: #00e5ff;
+      --bg: #0b0d14;
+      --panel: #141824;
+      --card: #1d2233;
+      --border: #2c334a;
+      --accent: #ff2e7e;
+      --cyan: #00e5ff;
       --gold: #ffd166;
+      --green: #06d6a0;
       --text: #f4f6fb;
-      --muted: #9aa3b8;
-      --success: #06d6a0;
+      --muted: #949eb8;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: var(--bg-dark); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
 
-    /* Top Bar */
-    header {
-      background: var(--bg-panel);
-      padding: 12px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #2b3047;
+    /* Name Entry Modal */
+    #entryModal {
+      position: fixed; inset: 0; background: rgba(7, 9, 14, 0.92);
+      display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px;
     }
-    .brand { font-weight: 800; font-size: 1.2rem; letter-spacing: 0.5px; }
-    .brand span { color: var(--accent); }
-    .room-status { display: flex; gap: 10px; align-items: center; font-size: 0.85rem; }
-    .badge { background: #262b40; padding: 4px 10px; border-radius: 999px; color: var(--accent-2); font-weight: 600; }
+    .modal-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 28px; max-width: 400px; width: 100%; text-align: center;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.65);
+    }
+    .modal-box h2 { margin-bottom: 8px; font-size: 1.5rem; }
+    .modal-box h2 span { color: var(--accent); }
+    .modal-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; }
+    .modal-box input {
+      width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0d1018; color: #fff; font-size: 1rem; margin-bottom: 14px; outline: none;
+    }
+    .modal-box input:focus { border-color: var(--cyan); }
+
+    /* Top Header */
+    header {
+      background: var(--panel); padding: 12px 20px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+    }
+    .logo { font-weight: 900; font-size: 1.25rem; letter-spacing: 0.5px; }
+    .logo span { color: var(--accent); }
+    .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      background: var(--card); border: 1px solid var(--border); padding: 5px 12px;
+      border-radius: 999px; font-size: 0.82rem; font-weight: 700; color: var(--green);
+    }
+    .pill.offline { color: var(--gold); }
+    .toggle-btn {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .toggle-btn.active { background: var(--cyan); color: #05080f; border-color: var(--cyan); }
 
     /* Stage Tables Bar */
-    .stage-tables-bar {
-      background: #141724;
-      padding: 10px 20px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      overflow-x: auto;
-      border-bottom: 1px solid #2b3047;
+    .stage-bar {
+      background: #10131e; padding: 10px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px; overflow-x: auto;
     }
-    .stage-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 700; margin-right: 6px; }
-    .table-btn {
-      background: var(--bg-card);
-      color: var(--text);
-      border: 1px solid #323854;
-      padding: 8px 14px;
-      border-radius: 10px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.9rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: 0.2s;
-      white-space: nowrap;
+    .stage-bar-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 800; }
+    .stage-tab {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 10px; font-size: 0.88rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap; transition: 0.15s;
     }
-    .table-btn:hover { border-color: var(--accent-2); }
-    .table-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .stage-tab:hover { border-color: var(--cyan); }
+    .stage-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
-    /* Main Stage Area */
-    main { flex: 1; display: grid; grid-template-columns: 1fr 340px; gap: 16px; padding: 16px; max-width: 1400px; width: 100%; margin: 0 auto; }
-    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-
-    .stage-area { display: flex; flex-direction: column; gap: 16px; }
+    /* Main Layout */
+    main { flex: 1; max-width: 1280px; width: 100%; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 
     /* Seats Grid */
-    .seats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px;
+    .seats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    @media (max-width: 900px) { .seats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .seat {
+      background: var(--panel); border: 2px solid var(--border); border-radius: 14px;
+      padding: 14px 10px; text-align: center; position: relative; transition: 0.2s;
     }
-    .seat-card {
-      background: var(--bg-panel);
-      border: 2px solid #282d44;
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
-      position: relative;
-      transition: 0.2s;
+    .seat.occupied { border-color: #3a4466; }
+    .seat.mine { border-color: var(--cyan); }
+    .seat.hot-seat { border-color: var(--gold); box-shadow: 0 0 18px rgba(255, 209, 102, 0.35); }
+    .hot-badge {
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      background: var(--gold); color: #111; font-size: 0.68rem; font-weight: 900;
+      padding: 2px 8px; border-radius: 999px; white-space: nowrap;
     }
-    .seat-card.hot-seat {
-      border-color: var(--gold);
-      box-shadow: 0 0 18px rgba(255, 209, 102, 0.35);
+    .avatar {
+      width: 54px; height: 54px; border-radius: 50%; background: var(--card);
+      margin: 0 auto 8px; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1.15rem; overflow: hidden; border: 2px solid var(--border);
     }
-    .hot-seat-tag {
-      position: absolute;
-      top: -10px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--gold);
-      color: #111;
-      font-size: 0.7rem;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    .seat-avatar {
-      width: 48px; height: 48px; border-radius: 50%;
-      background: #2c324c; margin: 0 auto 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 1.1rem;
-    }
-    .seat-name { font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; }
-    .seat-btn {
-      background: #2c324c; color: var(--text); border: none;
-      padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; cursor: pointer;
-    }
-    .seat-btn:hover { background: var(--accent-2); color: #000; }
+    .avatar video { width: 100%; height: 100%; object-fit: cover; }
+    .seat-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 4px; }
+    .seat-icons { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; min-height: 18px; }
 
-    /* Active Game Table Panel */
-    .game-panel {
-      background: var(--bg-panel);
-      border: 1px solid #2b3047;
-      border-radius: 16px;
-      padding: 20px;
-      min-height: 320px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+    /* Media Controls */
+    .media-bar {
+      display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+      background: var(--panel); padding: 10px 16px; border-radius: 12px; border: 1px solid var(--border);
     }
-    .game-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #2b3047;
+    .btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer;
     }
-    .btn-primary {
-      background: var(--accent); color: #fff; border: none;
-      padding: 9px 16px; border-radius: 8px; font-weight: 700; cursor: pointer;
-    }
-    .btn-secondary {
-      background: #2b3047; color: var(--text); border: none;
-      padding: 9px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;
-    }
-    .btn-primary:disabled, .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { border-color: var(--cyan); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-green { background: var(--green); border-color: var(--green); color: #05140e; }
 
-    /* Hot-Seat Trivia UI */
-    .trivia-box { max-width: 640px; margin: 0 auto; width: 100%; }
-    .trivia-meta { display: flex; justify-content: space-between; color: var(--gold); font-size: 0.85rem; font-weight: 700; margin-bottom: 10px; }
-    .trivia-q { font-size: 1.25rem; font-weight: 700; margin-bottom: 16px; line-height: 1.4; }
-    .trivia-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 600px) { .trivia-options { grid-template-columns: 1fr; } }
-    .option-btn {
-      background: var(--bg-card);
-      border: 2px solid #323854;
-      color: var(--text);
-      padding: 12px 14px;
-      border-radius: 10px;
-      text-align: left;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s;
+    /* Game Drawer */
+    #gameDrawer {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; display: none;
     }
-    .option-btn:hover:not(:disabled) { border-color: var(--accent-2); }
-    .option-btn.selected { border-color: var(--gold); background: rgba(255, 209, 102, 0.15); }
-    .option-btn.correct { border-color: var(--success); background: rgba(6, 214, 160, 0.2); }
-    .option-btn.wrong { border-color: var(--accent); background: rgba(255, 59, 127, 0.2); }
+    #gameDrawer.open { display: block; }
+    .drawer-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
 
-    /* Spin the Wheel UI */
-    .wheel-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-    .wheel-wrapper { position: relative; width: 260px; height: 260px; }
-    .wheel-pointer {
-      position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
-      width: 0; height: 0;
-      border-left: 14px solid transparent;
-      border-right: 14px solid transparent;
-      border-top: 24px solid var(--gold);
-      z-index: 10;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+    /* Tonk Cards */
+    .cards-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+    .playing-card {
+      background: #fff; color: #111; border-radius: 8px; padding: 10px 12px;
+      font-weight: 800; font-size: 1rem; min-width: 48px; text-align: center;
+      cursor: pointer; border: 3px solid transparent; user-select: none;
     }
-    canvas#wheelCanvas {
-      width: 100%; height: 100%; border-radius: 50%;
-      border: 6px solid #2e344e;
-      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+    .playing-card.red { color: #d90429; }
+    .playing-card.selected { border-color: var(--gold); transform: translateY(-6px); }
+
+    /* Hot-Seat Trivia */
+    .trivia-q { font-size: 1.2rem; font-weight: 800; margin: 12px 0 16px; }
+    .trivia-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .trivia-grid { grid-template-columns: 1fr; } }
+    .opt-btn {
+      background: var(--card); border: 2px solid var(--border); color: var(--text);
+      padding: 12px 14px; border-radius: 10px; text-align: left; font-weight: 700; cursor: pointer;
+    }
+    .opt-btn.correct { border-color: var(--green); background: rgba(6, 214, 160, 0.2); }
+    .opt-btn.wrong { border-color: var(--accent); background: rgba(255, 46, 126, 0.2); }
+
+    /* Spin the Wheel */
+    .wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .wheel-box { position: relative; width: 250px; height: 250px; }
+    .pointer {
+      position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+      border-left: 13px solid transparent; border-right: 13px solid transparent;
+      border-top: 22px solid var(--gold); z-index: 5;
+    }
+    #wheelCanvas {
+      width: 100%; height: 100%; border-radius: 50%; border: 5px solid var(--border);
       transition: transform 4s cubic-bezier(0.15, 0.85, 0.2, 1);
     }
-    .wheel-result {
-      font-size: 1.15rem; font-weight: 800; color: var(--gold);
-      min-height: 28px; text-align: center;
-    }
-
-    /* Sidebar Log / Chat */
-    aside {
-      background: var(--bg-panel);
-      border: 1px solid #2b3047;
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      height: 540px;
-    }
-    .log-feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; font-size: 0.85rem; }
-    .log-item { background: var(--bg-card); padding: 8px 10px; border-radius: 8px; line-height: 1.35; }
-    .log-item strong { color: var(--accent-2); }
   </style>
 </head>
 <body>
 
+  <!-- NAME ENTRY MODAL -->
+  <div id="entryModal">
+    <div class="modal-box">
+      <h2>Welcome to <span>Take10-Live</span></h2>
+      <p>Enter your stage name to join the live room</p>
+      <input id="stageNameInput" type="text" placeholder="Your stage name..." maxlength="20" onkeydown="if(event.key==='Enter') enterRoom()" />
+      <button class="btn btn-primary" style="width:100%; padding:12px;" onclick="enterRoom()">Enter Stage</button>
+    </div>
+  </div>
+
   <header>
-    <div class="brand">Take10<span>-Live</span></div>
-    <div class="room-status">
-      <span id="userLabel" class="badge">Guest</span>
-      <span id="syncStatus" class="badge">Connecting...</span>
+    <div class="logo">Take10<span>-Live</span></div>
+    <div class="header-controls">
+      <button id="btn5Seats" class="toggle-btn active" onclick="setSeatCount(5)">5 Seats</button>
+      <button id="btn10Seats" class="toggle-btn" onclick="setSeatCount(10)">10 Seats</button>
+      <span id="myBadge" class="pill" style="color:var(--cyan);">Guest</span>
+      <span id="onlineCount" class="pill offline">● Connecting...</span>
     </div>
   </header>
 
   <!-- STAGE TABLES BAR -->
-  <div class="stage-tables-bar">
-    <span class="stage-label">Stage Tables:</span>
-    <button class="table-btn active" data-table="none" onclick="selectTable('none')">🎙️ Stage Only</button>
-    <button class="table-btn" data-table="trivia" onclick="selectTable('trivia')">🔥 Hot-Seat Trivia</button>
-    <button class="table-btn" data-table="wheel" onclick="selectTable('wheel')">🎡 Spin the Wheel</button>
-    <button class="table-btn" data-table="spades" onclick="selectTable('spades')">♠️ Spades</button>
-    <button class="table-btn" data-table="tonk" onclick="selectTable('tonk')">🃏 Tonk</button>
+  <div class="stage-bar">
+    <span class="stage-bar-label">Stage Tables:</span>
+    <button class="stage-tab active" data-drawer="none" onclick="openDrawer(null)">🎙️ Stage Only</button>
+    <button class="stage-tab" data-drawer="trivia" onclick="openDrawer('trivia')">🔥 Hot-Seat Trivia</button>
+    <button class="stage-tab" data-drawer="wheel" onclick="openDrawer('wheel')">🎡 Spin the Wheel</button>
+    <button class="stage-tab" data-drawer="tonk" onclick="openDrawer('tonk')">🃏 Tonk</button>
   </div>
 
   <main>
-    <div class="stage-area">
-      <!-- 5-Seat Stage Preview -->
-      <div class="seats-grid" id="seatsGrid"></div>
+    <div class="seats-grid" id="seatsGrid"></div>
 
-      <!-- Dynamic Table Container -->
-      <div class="game-panel" id="gamePanel"></div>
+    <div class="media-bar">
+      <button id="btnMic" class="btn" onclick="toggleMic()">🎤 Mic Off</button>
+      <button id="btnCam" class="btn" onclick="toggleCam()">📷 Cam Off</button>
+      <button class="btn" onclick="leaveMySeat()">🚪 Leave Seat</button>
     </div>
 
-    <aside>
-      <h3>Live Room Feed</h3>
-      <div class="log-feed" id="logFeed"></div>
-      <div style="display:flex; gap:6px;">
-        <input id="nameInput" type="text" placeholder="Change display name..." style="flex:1; padding:8px; border-radius:8px; border:1px solid #323854; background:#121520; color:#fff;" />
-        <button class="btn-secondary" onclick="updateUsername()">Set</button>
-      </div>
-    </aside>
+    <div id="gameDrawer"></div>
   </main>
 
-  <script>
-    // ==========================================
-    // 1. SUPABASE CONFIGURATION
-    // ==========================================
-    const SUPABASE_URL = "https://objospoagpzrvivscqlu.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu";
-    const ROOM_ID = "take10-main-room";
+<script>
+  const SUPABASE_URL = "https://supabase.co";
+  const SUPABASE_KEY = "sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu";
+  const ROOM_ID = "main";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let supabaseClient = null;
-    let roomChannel = null;
-
-    // Local Player Identity
-    const myId = "user_" + Math.random().toString(36).substring(2, 8);
-    let myName = "Player_" + myId.slice(-4).toUpperCase();
-    document.getElementById("userLabel").textContent = myName;
-
-    // ==========================================
-    // 2. SHARED ROOM & GAME STATE
-    // ==========================================
-    const TRIVIA_BANK = [
-      { q: "Which artist released the debut album 'Illmatic' in 1994?", options: ["Nas", "Jay-Z", "Notorious B.I.G.", "Wu-Tang Clan"], answer: 0 },
-      { q: "In standard Spades, what is the highest trump card?", options: ["Ace of Spades", "Big Joker", "2 of Spades", "King of Hearts"], answer: 1 },
+  const myId = "u_" + Math.random().toString(36).substring(2, 9);
+  let myName = localStorage.getItem("take10_name") || "";
