@@ -33,7 +33,6 @@
       overflow: hidden;
     }
 
-    /* 9:16 Mobile Stage Container */
     .stage-wrapper {
       position: relative;
       width: 100%;
@@ -159,7 +158,7 @@
     .logo-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
     .logo-title {
@@ -182,9 +181,9 @@
       gap: 5px;
       background: rgba(0, 0, 0, 0.5);
       border: 1px solid var(--border-light);
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
     }
 
@@ -269,23 +268,11 @@
       width: 100%;
     }
 
-    .grid-5 {
-      grid-template-columns: repeat(2, 1fr);
-    }
+    .grid-5 { grid-template-columns: repeat(2, 1fr); }
+    .grid-5 .seat-card:first-child { grid-column: span 2; height: 120px; }
 
-    .grid-5 .seat-card:first-child {
-      grid-column: span 2;
-      height: 120px;
-    }
-
-    .grid-10 {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    .grid-10 .seat-card:first-child {
-      grid-column: span 3;
-      height: 92px;
-    }
+    .grid-10 { grid-template-columns: repeat(3, 1fr); }
+    .grid-10 .seat-card:first-child { grid-column: span 3; height: 92px; }
 
     .seat-card {
       position: relative;
@@ -304,7 +291,6 @@
     }
 
     .grid-10 .seat-card { height: 78px; }
-
     .seat-card:active { transform: scale(0.97); }
 
     .seat-card.occupied {
@@ -326,11 +312,7 @@
       color: rgba(255, 255, 255, 0.55);
     }
 
-    .seat-avatar {
-      font-size: 1.65rem;
-      margin-bottom: 3px;
-    }
-
+    .seat-avatar { font-size: 1.65rem; margin-bottom: 3px; }
     .grid-10 .seat-avatar { font-size: 1.35rem; }
 
     .seat-label {
@@ -355,7 +337,7 @@
       top: 34%;
       left: 50%;
       transform: translate(-50%, -50%) scale(0.8);
-      background: rgba(15, 10, 30, 0.9);
+      background: rgba(15, 10, 30, 0.92);
       border: 2px solid var(--gold);
       border-radius: 22px;
       padding: 16px 24px;
@@ -390,7 +372,7 @@
       top: 86px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.82);
+      background: rgba(0, 0, 0, 0.85);
       border: 1px solid var(--gold);
       color: #fff;
       padding: 6px 14px;
@@ -437,16 +419,8 @@
       word-break: break-word;
     }
 
-    .chat-user {
-      font-weight: 800;
-      color: #ff85b8;
-      margin-right: 5px;
-    }
-
-    .chat-system {
-      color: var(--gold);
-      font-style: italic;
-    }
+    .chat-user { font-weight: 800; color: #ff85b8; margin-right: 5px; }
+    .chat-system { color: var(--gold); font-style: italic; }
 
     .input-row {
       display: flex;
@@ -486,7 +460,7 @@
       box-shadow: 0 4px 14px var(--accent-glow);
     }
 
-    /* Drawers (Backgrounds & Gifts) */
+    /* Drawers */
     .drawer {
       position: absolute;
       bottom: 0;
@@ -538,7 +512,6 @@
     }
 
     .drawer-item:active { transform: scale(0.95); }
-
     .drawer-emoji { font-size: 1.5rem; display: block; margin-bottom: 4px; }
     .drawer-name { font-size: 0.74rem; font-weight: 700; display: block; }
     .drawer-cost { font-size: 0.68rem; color: var(--gold); font-weight: 800; }
@@ -710,8 +683,9 @@
 
     // Room State
     let maxSeats = 5;
+    let currentThemeClass = "theme-neon";
     let coins = 1500;
-    let seats = Array(10).fill(null); // [{ uid, name, avatar }]
+    let seats = Array(10).fill(null);
     const avatars = ["😎", "🔥", "🥂", "🎭", "👑", "🪩", "💎", "🐆", "🍸", "⚡"];
     const myAvatar = avatars[Math.floor(Math.random() * avatars.length)];
 
@@ -739,6 +713,29 @@
           playGiftOverlay(payload.sender, payload.giftName, payload.emoji);
           appendChat("🎁", `${payload.sender} sent ${payload.giftName} ${payload.emoji}`, true);
         })
+        .on("broadcast", { event: "request_state" }, () => {
+          // Existing users share current seats, theme, and mode with late joiners
+          const hasAnySeat = seats.some(s => s !== null);
+          if (hasAnySeat || maxSeats !== 5 || currentThemeClass !== "theme-neon") {
+            roomChannel.send({
+              type: "broadcast",
+              event: "full_state_sync",
+              payload: { seats, maxSeats, themeClass: currentThemeClass }
+            });
+          }
+        })
+        .on("broadcast", { event: "full_state_sync" }, ({ payload }) => {
+          if (payload.seats) {
+            seats = payload.seats;
+            renderSeats();
+          }
+          if (payload.maxSeats) {
+            changeMaxSeats(payload.maxSeats, false);
+          }
+          if (payload.themeClass) {
+            selectTheme(payload.themeClass, "", false);
+          }
+        })
         .on("presence", { event: "sync" }, () => {
           const state = roomChannel.presenceState();
           const count = Object.keys(state).length;
@@ -747,6 +744,8 @@
         .subscribe(async (status) => {
           if (status === "SUBSCRIBED") {
             await roomChannel.track({ uid: userId, name: userName, joinedAt: Date.now() });
+            // Ask anyone already in the room for the current state
+            roomChannel.send({ type: "broadcast", event: "request_state", payload: {} });
             broadcastChat("System", `✨ ${userName} joined Room ${roomCode}`, true);
           }
         });
@@ -761,7 +760,6 @@
       setupRealtime();
     }
 
-    // Seat Rendering & Click Handling
     function renderSeats() {
       const grid = document.getElementById("seatsGrid");
       grid.className = `seats-grid ${maxSeats === 10 ? "grid-10" : "grid-5"}`;
@@ -796,11 +794,9 @@
     function handleSeatClick(index) {
       const current = seats[index];
       if (current && current.uid === userId) {
-        // Leave own seat
         seats[index] = null;
         broadcastChat("System", `${userName} stepped off Seat #${index + 1}`, true);
       } else if (!current) {
-        // Remove user from any other seat first so one user = one seat
         seats = seats.map(s => (s && s.uid === userId ? null : s));
         seats[index] = { uid: userId, name: userName, avatar: myAvatar };
         broadcastChat("System", `🎙️ ${userName} grabbed Seat #${index + 1}!`, true);
@@ -833,6 +829,7 @@
     }
 
     function selectTheme(themeClass, themeName, shouldBroadcast) {
+      currentThemeClass = themeClass;
       const stage = document.getElementById("stageWrapper");
       stage.className = `stage-wrapper ${themeClass}`;
       if (shouldBroadcast) {
@@ -846,7 +843,6 @@
       }
     }
 
-    // Chat
     function handleSendChat(e) {
       e.preventDefault();
       const input = document.getElementById("chatInput");
@@ -878,7 +874,6 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    // Gifts & Overlays
     function sendGift(giftName, emoji, cost) {
       if (coins < cost) {
         showToast("Not enough coins!");
@@ -909,7 +904,6 @@
       giftTimer = setTimeout(() => overlay.classList.remove("show"), 2800);
     }
 
-    // Drawers & Utilities
     function toggleDrawer(id) {
       const target = document.getElementById(id);
       const isOpen = target.classList.contains("open");
