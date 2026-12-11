@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Take10-Live</title>
-  <script src="https://jsdelivr.net"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0b0d14;
@@ -167,7 +167,7 @@
     <div class="header-controls">
       <button id="btn5Seats" class="toggle-btn active" onclick="setSeatCount(5)">5 Seats</button>
       <button id="btn10Seats" class="toggle-btn" onclick="setSeatCount(10)">10 Seats</button>
-      <span id="roomBadge" class="pill" style="color:var(--gold); cursor:pointer;" title="Click to copy room code" onclick="copyRoomCode()">Room: TAKE10</span>
+      <span id="roomBadge" class="pill" style="color:var(--gold); cursor:pointer;" title="Click to copy invite link" onclick="copyRoomCode()">Room: TAKE10</span>
       <span id="myBadge" class="pill" style="color:var(--cyan);">Guest</span>
       <span id="onlineCount" class="pill offline">● Connecting...</span>
     </div>
@@ -194,8 +194,729 @@
   </main>
 
 <script>
-  const SUPABASE_URL = "https://supabase.co";
+  const SUPABASE_URL = "https://objospoagpzrvivscqlu.supabase.co";
   const SUPABASE_KEY = "sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu";
   const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
   const urlParams = new URLSearchParams(window.location.search);
+  let ROOM_ID = (urlParams.get("room") || localStorage.getItem("take10_room") || "TAKE10").toUpperCase();
+  document.getElementById("roomCodeInput").value = ROOM_ID;
+  document.getElementById("roomBadge").textContent = "Room: " + ROOM_ID;
+
+  const myId = "u_" + Math.random().toString(36).substring(2, 9);
+  let myName = localStorage.getItem("take10_name") || "";
+  if (myName) document.getElementById("stageNameInput").value = myName;
+
+  let isChannelSubscribed = false;
+  let channel = null;
+  let seatCount = 5;
+  let mySeatIndex = -1;
+  let mySeatClaimedAt = 0;
+
+  let seats = Array.from({ length: 10 }, (_, index) => ({
+    index: index,
+    userId: null,
+    name: null,
+    mic: false,
+    cam: false,
+    joinedAt: 0
+  }));
+
+  let micStream = null;
+  let camStream = null;
+  let activeDrawer = null;
+
+  const TRIVIA_BANK = [
+    { q: "Which artist released the debut album 'Illmatic' in 1994?", options: ["Nas", "Jay-Z", "Notorious B.I.G.", "Wu-Tang Clan"], answer: 0 },
+    { q: "In Tonk, how many cards is each player dealt at the start?", options: ["7 cards", "5 cards", "10 cards", "13 cards"], answer: 1 },
+    { q: "In standard Spades, what is the highest trump card?", options: ["Ace of Spades", "Big Joker", "2 of Spades", "King of Hearts"], answer: 1 },
+    { q: "Which planet in our solar system has the most moons?", options: ["Jupiter", "Saturn", "Uranus", "Neptune"], answer: 1 },
+    { q: "What does 'HTTP' stand for?", options: ["HyperText Transfer Protocol", "Host Terminal Transfer Path", "High Tech Transmission Process", "Hyperlink Text Type Protocol"], answer: 0 }
+  ];
+
+  let triviaState = {
+    updatedAt: 0,
+    hotSeatIdx: 0,
+    qIdx: 0,
+    selected: null,
+    revealed: false,
+    scores: {}
+  };
+
+  const WHEEL_SLICES = [
+    { label: "Truth 🔥", color: "#ff2e7e" },
+    { label: "Dare ⚡", color: "#00b4d8" },
+    { label: "Sing 10s 🎤", color: "#9b5de5" },
+    { label: "Take a Sip 🥤", color: "#f15bb5" },
+    { label: "Pick Next Spin 👉", color: "#00bbf9" },
+    { label: "Hot Seat! 💺", color: "#ffd166" },
+    { label: "Freestyle 🎶", color: "#06d6a0" },
+    { label: "Safe Pass 🛡️", color: "#ff9f1c" }
+  ];
+
+  let wheelState = {
+    updatedAt: 0,
+    rotation: 0,
+    spinning: false,
+    resultText: "Tap Spin Wheel to start!"
+  };
+
+  let tonkState = {
+    active: false,
+    updatedAt: 0,
+    players: [],
+    deck: [],
+    discard: [],
+    spreads: [],
+    turnIdx: 0,
+    phase: "WAITING",
+    selectedIndices: [],
+    statusMsg: "Join the Tonk table (2-4 players) to deal 5 cards each!"
+  };
+
+  function createDeck() {
+    const suits = ["♠", "♥", "♦", "♣"];
+    const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+    const deck = [];
+    for (let sIdx = 0; sIdx < suits.length; sIdx++) {
+      const s = suits[sIdx];
+      for (let i = 0; i < ranks.length; i++) {
+        const r = ranks[i];
+        const pts = r === "A" ? 1 : (["J", "Q", "K"].includes(r) ? 10 : parseInt(r, 10));
+        deck.push({ suit: s, rank: r, order: i + 1, pts: pts, id: r + s });
+      }
+    }
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = deck[i];
+      deck[i] = deck[j];
+      deck[j] = tmp;
+    }
+    return deck;
+  }
+
+  function handPoints(hand) {
+    return hand.reduce((sum, c) => sum + c.pts, 0);
+  }
+
+  function updateOnlineBadge() {
+    const badge = document.getElementById("onlineCount");
+    if (!channel || !isChannelSubscribed) {
+      badge.classList.add("offline");
+      badge.textContent = "● Connecting...";
+      return;
+    }
+    const state = channel.presenceState();
+    const presenceCount = Object.keys(state).length;
+    const seatedCount = seats.filter(s => Boolean(s.userId)).length;
+    const total = Math.max(1, presenceCount, seatedCount);
+    badge.classList.remove("offline");
+    badge.textContent = "● " + total + " Live";
+  }
+
+  function applyPresenceState() {
+    if (!channel) return;
+    const state = channel.presenceState();
+    Object.keys(state).forEach((uid) => {
+      const entries = state[uid];
+      if (!entries || !entries.length || uid === myId) return;
+      const meta = entries[entries.length - 1];
+      const idx = typeof meta.seatIndex === "number" ? meta.seatIndex : -1;
+
+      seats.forEach(s => {
+        if (s.userId === uid && s.index !== idx) {
+          s.userId = null; s.name = null; s.mic = false; s.cam = false;
+        }
+      });
+
+      if (idx >= 0 && idx < 10) {
+        const claimedAt = meta.seatClaimedAt || 0;
+        if (!seats[idx].userId || seats[idx].userId === uid || claimedAt < (seats[idx].joinedAt || Infinity)) {
+          seats[idx] = {
+            index: idx,
+            userId: uid,
+            name: meta.name || "Guest",
+            mic: Boolean(meta.mic),
+            cam: Boolean(meta.cam),
+            joinedAt: claimedAt
+          };
+        }
+      }
+    });
+    updateOnlineBadge();
+    renderSeats();
+  }
+
+  async function syncMyPresence() {
+    if (!channel || !isChannelSubscribed) return;
+    try {
+      await channel.track({
+        userId: myId,
+        name: myName || "Guest",
+        seatIndex: mySeatIndex,
+        seatClaimedAt: mySeatClaimedAt,
+        mic: Boolean(micStream),
+        cam: Boolean(camStream)
+      });
+    } catch (e) {
+      console.warn("Presence track error:", e);
+    }
+  }
+
+  function broadcastSeatAction() {
+    if (!channel || !isChannelSubscribed) return;
+    channel.send({
+      type: "broadcast",
+      event: "seat_update",
+      payload: {
+        userId: myId,
+        name: myName || "Guest",
+        seatIndex: mySeatIndex,
+        seatClaimedAt: mySeatClaimedAt,
+        mic: Boolean(micStream),
+        cam: Boolean(camStream)
+      }
+    });
+  }
+
+  function broadcastState() {
+    if (!channel || !isChannelSubscribed) return;
+    channel.send({
+      type: "broadcast",
+      event: "room_sync",
+      payload: {
+        seatCount: seatCount,
+        seats: seats,
+        activeDrawer: activeDrawer,
+        tonkState: tonkState,
+        triviaState: triviaState,
+        wheelState: wheelState
+      }
+    });
+  }
+
+  function connectRoomChannel(roomCode) {
+    if (!sb) {
+      document.getElementById("onlineCount").textContent = "● Offline (SDK missing)";
+      return;
+    }
+    if (channel) {
+      sb.removeChannel(channel);
+      isChannelSubscribed = false;
+    }
+    channel = sb.channel("take10_room_" + roomCode, {
+      config: {
+        broadcast: { self: false },
+        presence: { key: myId }
+      }
+    });
+
+    channel
+      .on("presence", { event: "sync" }, () => applyPresenceState())
+      .on("presence", { event: "join" }, () => {
+        applyPresenceState();
+        broadcastSeatAction();
+      })
+      .on("presence", { event: "leave" }, ({ key }) => {
+        if (key && key !== myId) {
+          seats.forEach(s => {
+            if (s.userId === key) {
+              s.userId = null; s.name = null; s.mic = false; s.cam = false;
+            }
+          });
+          renderSeats();
+        }
+        updateOnlineBadge();
+      })
+      .on("broadcast", { event: "seat_update" }, ({ payload }) => {
+        if (!payload || !payload.userId || payload.userId === myId) return;
+        const { userId, name, seatIndex, seatClaimedAt, mic, cam } = payload;
+        seats.forEach(s => {
+          if (s.userId === userId && s.index !== seatIndex) {
+            s.userId = null; s.name = null; s.mic = false; s.cam = false;
+          }
+        });
+        if (typeof seatIndex === "number" && seatIndex >= 0 && seatIndex < 10) {
+          if (mySeatIndex === seatIndex && mySeatClaimedAt <= (seatClaimedAt || Infinity)) {
+            broadcastSeatAction();
+            return;
+          }
+          if (mySeatIndex === seatIndex && (seatClaimedAt || 0) < mySeatClaimedAt) {
+            mySeatIndex = -1;
+          }
+          seats[seatIndex] = {
+            index: seatIndex,
+            userId: userId,
+            name: name || "Guest",
+            mic: Boolean(mic),
+            cam: Boolean(cam),
+            joinedAt: seatClaimedAt || Date.now()
+          };
+        }
+        updateOnlineBadge();
+        renderSeats();
+      })
+      .on("broadcast", { event: "request_state" }, ({ payload }) => {
+        if (payload && payload.from === myId) return;
+        broadcastSeatAction();
+        broadcastState();
+      })
+      .on("broadcast", { event: "room_sync" }, ({ payload }) => {
+        if (!payload) return;
+        if (typeof payload.seatCount === "number" && payload.seatCount !== seatCount) {
+          seatCount = payload.seatCount;
+          document.getElementById("btn5Seats").classList.toggle("active", seatCount === 5);
+          document.getElementById("btn10Seats").classList.toggle("active", seatCount === 10);
+        }
+        if (Array.isArray(payload.seats)) {
+          payload.seats.forEach((incoming, idx) => {
+            if (!incoming || idx >= 10 || idx === mySeatIndex) return;
+            if (incoming.userId && incoming.userId !== myId) {
+              seats.forEach(s => {
+                if (s.userId === incoming.userId && s.index !== idx) {
+                  s.userId = null; s.name = null; s.mic = false; s.cam = false;
+                }
+              });
+              seats[idx] = Object.assign({}, incoming, { index: idx });
+            }
+          });
+        }
+        if (payload.activeDrawer !== undefined && payload.activeDrawer !== activeDrawer) {
+          syncDrawerUI(payload.activeDrawer);
+        }
+        if (payload.tonkState && (payload.tonkState.updatedAt || 0) >= (tonkState.updatedAt || 0)) {
+          const prevSel = tonkState.selectedIndices;
+          tonkState = payload.tonkState;
+          tonkState.selectedIndices = prevSel;
+          if (activeDrawer === "tonk") renderTonk();
+        }
+        if (payload.triviaState && (payload.triviaState.updatedAt || 0) >= (triviaState.updatedAt || 0)) {
+          triviaState = payload.triviaState;
+          if (activeDrawer === "trivia") renderTrivia();
+        }
+        if (payload.wheelState && (payload.wheelState.updatedAt || 0) >= (wheelState.updatedAt || 0)) {
+          wheelState = payload.wheelState;
+          if (activeDrawer === "wheel") renderWheel();
+        }
+        updateOnlineBadge();
+        renderSeats();
+      });
+
+    channel.subscribe((status) => {
+      if (status === "SUBSCRIBED") {
+        isChannelSubscribed = true;
+        updateOnlineBadge();
+        syncMyPresence();
+        channel.send({ type: "broadcast", event: "request_state", payload: { from: myId } });
+      }
+    });
+  }
+
+  function enterRoom() {
+    const nameVal = document.getElementById("stageNameInput").value.trim();
+    const roomVal = document.getElementById("roomCodeInput").value.trim().toUpperCase();
+    myName = nameVal || ("Guest_" + myId.slice(-4).toUpperCase());
+    ROOM_ID = roomVal || "TAKE10";
+    localStorage.setItem("take10_name", myName);
+    localStorage.setItem("take10_room", ROOM_ID);
+    document.getElementById("myBadge").textContent = myName;
+    document.getElementById("roomBadge").textContent = "Room: " + ROOM_ID;
+    document.getElementById("entryModal").style.display = "none";
+    connectRoomChannel(ROOM_ID);
+    renderSeats();
+  }
+
+  function copyRoomCode() {
+    const shareUrl = window.location.origin + window.location.pathname + "?room=" + ROOM_ID;
+    if (navigator.clipboard) navigator.clipboard.writeText(shareUrl);
+    const badge = document.getElementById("roomBadge");
+    badge.textContent = "Copied Link!";
+    setTimeout(() => { badge.textContent = "Room: " + ROOM_ID; }, 1800);
+  }
+
+  function setSeatCount(count) {
+    seatCount = count;
+    document.getElementById("btn5Seats").classList.toggle("active", seatCount === 5);
+    document.getElementById("btn10Seats").classList.toggle("active", seatCount === 10);
+    renderSeats();
+    broadcastState();
+  }
+
+  function claimSeat(idx) {
+    if (seats[idx].userId && seats[idx].userId !== myId) return;
+    if (mySeatIndex >= 0 && mySeatIndex < 10) {
+      seats[mySeatIndex] = { index: mySeatIndex, userId: null, name: null, mic: false, cam: false, joinedAt: 0 };
+    }
+    mySeatIndex = idx;
+    mySeatClaimedAt = Date.now();
+    seats[idx] = {
+      index: idx,
+      userId: myId,
+      name: myName || "Guest",
+      mic: Boolean(micStream),
+      cam: Boolean(camStream),
+      joinedAt: mySeatClaimedAt
+    };
+    renderSeats();
+    syncMyPresence();
+    broadcastSeatAction();
+  }
+
+  function leaveMySeat() {
+    if (mySeatIndex < 0) return;
+    seats[mySeatIndex] = { index: mySeatIndex, userId: null, name: null, mic: false, cam: false, joinedAt: 0 };
+    mySeatIndex = -1;
+    mySeatClaimedAt = 0;
+    renderSeats();
+    syncMyPresence();
+    broadcastSeatAction();
+  }
+
+  async function toggleMic() {
+    const btn = document.getElementById("btnMic");
+    if (micStream) {
+      micStream.getTracks().forEach(t => t.stop());
+      micStream = null;
+      btn.textContent = "🎤 Mic Off";
+    } else {
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        btn.textContent = "🎙️ Mic Live";
+      } catch (e) {
+        alert("Microphone permission denied or unavailable.");
+      }
+    }
+    if (mySeatIndex >= 0) seats[mySeatIndex].mic = Boolean(micStream);
+    renderSeats();
+    syncMyPresence();
+    broadcastSeatAction();
+  }
+
+  async function toggleCam() {
+    const btn = document.getElementById("btnCam");
+    if (camStream) {
+      camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+      btn.textContent = "📷 Cam Off";
+    } else {
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        btn.textContent = "📹 Cam Live";
+      } catch (e) {
+        alert("Camera permission denied or unavailable.");
+      }
+    }
+    if (mySeatIndex >= 0) seats[mySeatIndex].cam = Boolean(camStream);
+    renderSeats();
+    syncMyPresence();
+    broadcastSeatAction();
+  }
+
+  function renderSeats() {
+    const grid = document.getElementById("seatsGrid");
+    grid.innerHTML = "";
+    for (let i = 0; i < seatCount; i++) {
+      const s = seats[i];
+      const isMine = s.userId === myId;
+      const isHot = activeDrawer === "trivia" && triviaState.hotSeatIdx === i;
+      const div = document.createElement("div");
+      div.className = "seat" + (s.userId ? " occupied" : "") + (isMine ? " mine" : "") + (isHot ? " hot-seat" : "");
+
+      const avatarId = "av_" + i;
+      const badgeHtml = isHot ? '<div class="hot-badge">🔥 HOT SEAT</div>' : '';
+      const initials = s.name ? s.name.slice(0, 2).toUpperCase() : String(i + 1);
+      const title = s.name || ("Seat " + (i + 1));
+      const icons = s.userId ? ((s.mic ? "🎙️ " : "🔇 ") + (s.cam ? "📹" : "")) : "Open";
+      const seatBtn = !s.userId
+        ? '<button class="btn" onclick="claimSeat(' + i + ')">Take Seat</button>'
+        : (isMine ? '<button class="btn" onclick="leaveMySeat()">Leave</button>' : '');
+      const hotBtn = (activeDrawer === "trivia" && !isHot)
+        ? ' <button class="btn" onclick="setHotSeat(' + i + ')">🔥</button>'
+        : '';
+
+      div.innerHTML =
+        badgeHtml +
+        '<div class="avatar" id="' + avatarId + '">' + initials + '</div>' +
+        '<div class="seat-title">' + title + '</div>' +
+        '<div class="seat-icons">' + icons + '</div>' +
+        seatBtn + hotBtn;
+
+      grid.appendChild(div);
+
+      if (isMine && camStream) {
+        const av = document.getElementById(avatarId);
+        av.innerHTML = "";
+        const vid = document.createElement("video");
+        vid.srcObject = camStream;
+        vid.autoplay = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        av.appendChild(vid);
+      }
+    }
+  }
+
+  function syncDrawerUI(drawer) {
+    activeDrawer = drawer;
+    document.querySelectorAll(".stage-tab").forEach(tab => {
+      const t = tab.dataset.drawer === "none" ? null : tab.dataset.drawer;
+      tab.classList.toggle("active", t === activeDrawer);
+    });
+    const box = document.getElementById("gameDrawer");
+    if (!activeDrawer) {
+      box.classList.remove("open");
+      box.innerHTML = "";
+    } else {
+      box.classList.add("open");
+      if (activeDrawer === "trivia") renderTrivia();
+      if (activeDrawer === "wheel") renderWheel();
+      if (activeDrawer === "tonk") renderTonk();
+    }
+    renderSeats();
+  }
+
+  function openDrawer(drawer) {
+    syncDrawerUI(drawer);
+    broadcastState();
+  }
+
+  function setHotSeat(idx) {
+    triviaState.hotSeatIdx = idx;
+    triviaState.updatedAt = Date.now();
+    renderSeats();
+    renderTrivia();
+    broadcastState();
+  }
+
+  function answerTrivia(optIdx) {
+    if (triviaState.revealed) return;
+    triviaState.selected = optIdx;
+    triviaState.revealed = true;
+    triviaState.updatedAt = Date.now();
+    const qObj = TRIVIA_BANK[triviaState.qIdx];
+    const seatOccupant = seats[triviaState.hotSeatIdx];
+    const targetName = (seatOccupant && seatOccupant.name) ? seatOccupant.name : ("Seat " + (triviaState.hotSeatIdx + 1));
+    if (optIdx === qObj.answer) {
+      triviaState.scores[targetName] = (triviaState.scores[targetName] || 0) + 100;
+    }
+    renderTrivia();
+    broadcastState();
+  }
+
+  function nextTriviaQuestion() {
+    triviaState.qIdx = (triviaState.qIdx + 1) % TRIVIA_BANK.length;
+    triviaState.selected = null;
+    triviaState.revealed = false;
+    let next = (triviaState.hotSeatIdx + 1) % seatCount;
+    for (let i = 0; i < seatCount; i++) {
+      const cand = (triviaState.hotSeatIdx + 1 + i) % seatCount;
+      if (seats[cand] && seats[cand].userId) { next = cand; break; }
+    }
+    triviaState.hotSeatIdx = next;
+    triviaState.updatedAt = Date.now();
+    renderSeats();
+    renderTrivia();
+    broadcastState();
+  }
+
+  function renderTrivia() {
+    const box = document.getElementById("gameDrawer");
+    const qObj = TRIVIA_BANK[triviaState.qIdx];
+    const hotOccupant = seats[triviaState.hotSeatIdx];
+    const hotName = (hotOccupant && hotOccupant.name) ? hotOccupant.name : ("Seat " + (triviaState.hotSeatIdx + 1));
+    const canAnswer = !hotOccupant || !hotOccupant.userId || hotOccupant.userId === myId;
+    const scoreStr = Object.entries(triviaState.scores).map(([k, v]) => k + ": " + v).join(" • ") || "No points yet";
+
+    const optionsHtml = qObj.options.map((opt, i) => {
+      let cls = "opt-btn";
+      if (triviaState.revealed) {
+        if (i === qObj.answer) cls += " correct";
+        else if (i === triviaState.selected) cls += " wrong";
+      }
+      const dis = (triviaState.revealed || !canAnswer) ? "disabled" : "";
+      return '<button class="' + cls + '" ' + dis + ' onclick="answerTrivia(' + i + ')">' + String.fromCharCode(65 + i) + ". " + opt + "</button>";
+    }).join("");
+
+    box.innerHTML =
+      '<div class="drawer-header">' +
+        '<div><h3>🔥 Hot-Seat Trivia</h3><small style="color:var(--muted);">Scores: ' + scoreStr + '</small></div>' +
+        '<button class="btn btn-primary" onclick="nextTriviaQuestion()">Next Question & Rotate Seat ➔</button>' +
+      '</div>' +
+      '<div style="color:var(--gold); font-weight:800; font-size:0.85rem;">IN THE HOT SEAT: ' + hotName + ' • Q' + (triviaState.qIdx + 1) + '/' + TRIVIA_BANK.length + '</div>' +
+      '<div class="trivia-q">' + qObj.q + '</div>' +
+      '<div class="trivia-grid">' + optionsHtml + '</div>';
+  }
+
+  function spinWheel() {
+    if (wheelState.spinning) return;
+    const spins = 5 + Math.floor(Math.random() * 4);
+    const deg = Math.floor(Math.random() * 360);
+    const newRot = wheelState.rotation + spins * 360 + deg;
+    const sliceDeg = 360 / WHEEL_SLICES.length;
+    const norm = (360 - (newRot % 360) + 270) % 360;
+    const winner = WHEEL_SLICES[Math.floor(norm / sliceDeg) % WHEEL_SLICES.length].label;
+
+    wheelState.rotation = newRot;
+    wheelState.spinning = true;
+    wheelState.resultText = (myName || "Guest") + " is spinning...";
+    wheelState.updatedAt = Date.now();
+    renderWheel();
+    broadcastState();
+
+    setTimeout(() => {
+      wheelState.spinning = false;
+      wheelState.resultText = (myName || "Guest") + " landed on: " + winner;
+      wheelState.updatedAt = Date.now();
+      renderWheel();
+      broadcastState();
+    }, 4100);
+  }
+
+  function renderWheel() {
+    const box = document.getElementById("gameDrawer");
+    const dis = wheelState.spinning ? "disabled" : "";
+    const label = wheelState.spinning ? "Spinning..." : "🎡 Spin Wheel";
+
+    box.innerHTML =
+      '<div class="drawer-header">' +
+        '<h3>🎡 Spin the Wheel</h3>' +
+        '<span style="color:var(--muted); font-size:0.85rem;">Synced across all players</span>' +
+      '</div>' +
+      '<div class="wheel-wrap">' +
+        '<div class="wheel-box">' +
+          '<div class="pointer"></div>' +
+          '<canvas id="wheelCanvas" width="250" height="250"></canvas>' +
+        '</div>' +
+        '<div style="font-size:1.15rem; font-weight:800; color:var(--gold);">' + wheelState.resultText + '</div>' +
+        '<button class="btn btn-primary" ' + dis + ' onclick="spinWheel()">' + label + '</button>' +
+      '</div>';
+
+    const canvas = document.getElementById("wheelCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const cx = 125, cy = 125, r = 120;
+    const arc = (2 * Math.PI) / WHEEL_SLICES.length;
+    WHEEL_SLICES.forEach((s, i) => {
+      const start = i * arc;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, start, start + arc);
+      ctx.closePath();
+      ctx.fillStyle = s.color;
+      ctx.fill();
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(start + arc / 2);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#111";
+      ctx.font = "bold 13px sans-serif";
+      ctx.fillText(s.label, r - 12, 5);
+      ctx.restore();
+    });
+    canvas.style.transform = "rotate(" + wheelState.rotation + "deg)";
+  }
+
+  function joinTonk() {
+    if (tonkState.players.some(p => p.id === myId) || tonkState.players.length >= 4) return;
+    tonkState.players.push({ id: myId, name: myName || "Guest", hand: [] });
+    tonkState.updatedAt = Date.now();
+    renderTonk();
+    broadcastState();
+  }
+
+  function dealTonk() {
+    if (tonkState.players.length < 2) return;
+    const deck = createDeck();
+    tonkState.players.forEach(p => { p.hand = deck.splice(0, 5); });
+    tonkState.discard = [deck.pop()];
+    tonkState.deck = deck;
+    tonkState.spreads = [];
+    tonkState.turnIdx = 0;
+    tonkState.phase = "DRAW";
+    tonkState.active = true;
+    tonkState.statusMsg = tonkState.players[0].name + "'s turn to Draw!";
+    tonkState.updatedAt = Date.now();
+    renderTonk();
+    broadcastState();
+  }
+
+  function tonkDraw(fromDiscard) {
+    const cur = tonkState.players[tonkState.turnIdx];
+    if (!cur || cur.id !== myId || tonkState.phase !== "DRAW") return;
+    const card = fromDiscard ? tonkState.discard.pop() : tonkState.deck.pop();
+    if (!card) return;
+    cur.hand.push(card);
+    tonkState.phase = "DISCARD";
+    tonkState.statusMsg = cur.name + " drew a card — select 1 card to discard.";
+    tonkState.updatedAt = Date.now();
+    renderTonk();
+    broadcastState();
+  }
+
+  function toggleTonkCard(idx) {
+    const pos = tonkState.selectedIndices.indexOf(idx);
+    if (pos >= 0) tonkState.selectedIndices.splice(pos, 1);
+    else tonkState.selectedIndices = [idx];
+    renderTonk();
+  }
+
+  function tonkDiscardSelected() {
+    const cur = tonkState.players[tonkState.turnIdx];
+    if (!cur || cur.id !== myId || tonkState.phase !== "DISCARD" || tonkState.selectedIndices.length !== 1) return;
+    const idx = tonkState.selectedIndices[0];
+    const removed = cur.hand.splice(idx, 1);
+    tonkState.discard.push(removed[0]);
+    tonkState.selectedIndices = [];
+    if (cur.hand.length === 0) {
+      tonkState.phase = "WAITING";
+      tonkState.statusMsg = "🏆 " + cur.name + " TONKED OUT and wins!";
+    } else {
+      tonkState.turnIdx = (tonkState.turnIdx + 1) % tonkState.players.length;
+      tonkState.phase = "DRAW";
+      tonkState.statusMsg = tonkState.players[tonkState.turnIdx].name + "'s turn to Draw!";
+    }
+    tonkState.updatedAt = Date.now();
+    renderTonk();
+    broadcastState();
+  }
+
+  function renderTonk() {
+    const box = document.getElementById("gameDrawer");
+    const me = tonkState.players.find(p => p.id === myId);
+    const cur = tonkState.players[tonkState.turnIdx];
+    const isMyTurn = cur && cur.id === myId;
+    const topDiscard = tonkState.discard[tonkState.discard.length - 1];
+
+    const joinBtn = !me ? '<button class="btn btn-green" onclick="joinTonk()">Join Table (' + tonkState.players.length + '/4)</button>' : '';
+    const dealBtn = tonkState.players.length >= 2 ? ' <button class="btn btn-primary" onclick="dealTonk()">Deal Hand</button>' : '';
+    const drawDis = (!isMyTurn || tonkState.phase !== "DRAW") ? "disabled" : "";
+    const discPileDis = (!isMyTurn || tonkState.phase !== "DRAW" || !topDiscard) ? "disabled" : "";
+    const dumpDis = (!isMyTurn || tonkState.phase !== "DISCARD" || tonkState.selectedIndices.length !== 1) ? "disabled" : "";
+
+    let handHtml = '<p style="color:var(--muted);">Players seated at Tonk: ' + (tonkState.players.map(p => p.name).join(", ") || "None yet") + '</p>';
+    if (me) {
+      const cardsHtml = me.hand.map((c, i) => {
+        const isRed = c.suit === "♥" || c.suit === "♦";
+        const isSel = tonkState.selectedIndices.includes(i);
+        return '<div class="playing-card ' + (isRed ? "red " : "") + (isSel ? "selected" : "") + '" onclick="toggleTonkCard(' + i + ')">' + c.id + '</div>';
+      }).join("");
+      handHtml = '<div><strong>Your Hand (' + handPoints(me.hand) + ' pts):</strong><div class="cards-row">' + cardsHtml + '</div></div>';
+    }
+
+    box.innerHTML =
+      '<div class="drawer-header">' +
+        '<div><h3>🃏 Tonk Table</h3><small style="color:var(--gold);">' + tonkState.statusMsg + '</small></div>' +
+        '<div>' + joinBtn + dealBtn + '</div>' +
+      '</div>' +
+      '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">' +
+        '<button class="btn" ' + drawDis + ' onclick="tonkDraw(false)">Draw Deck (' + tonkState.deck.length + ')</button>' +
+        '<button class="btn" ' + discPileDis + ' onclick="tonkDraw(true)">Take Discard (' + (topDiscard ? topDiscard.id : "Empty") + ')</button>' +
+        '<button class="btn btn-primary" ' + dumpDis + ' onclick="tonkDiscardSelected()">Discard Selected</button>' +
+      '</div>' +
+      handHtml;
+  }
+
+  renderSeats();
+</script>
+</body>
+</html>
