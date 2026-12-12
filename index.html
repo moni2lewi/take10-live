@@ -621,6 +621,21 @@
             <div style="font-size:1.8rem;">👑</div>
             <div style="font-weight:700; margin:4px 0;">Take10 Crown</div>
 <script>
+  (function loadCDNs() {
+  const urls = [
+    'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+    'https://' + 'cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
+  ];
+  urls.forEach(u => {
+    const s = document.createElement('script');
+    s.src = u;
+    s.onload = () => {
+      if (u.includes('supabase') && !roomChannel) initRealtime();
+      if (u.includes('peerjs') && !myPeer) initPeerMedia();
+    };
+    document.head.appendChild(s);
+  });
+})();
 const SUPABASE_URL = window.SUPABASE_URL || 'https://objospoagpzrvivscqlu.supabase.co';
 const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || 'sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu';
 const urlParams = new URLSearchParams(window.location.search);
