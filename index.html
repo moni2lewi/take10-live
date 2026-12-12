@@ -22,7 +22,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background: var(--bg-dark); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+    body { background: var(--bg-dark); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; transition: filter 0.25s; }
 
     /* Top Header */
     header {
@@ -251,52 +251,77 @@
       font-size: 0.85rem;
     }
 
-    @keyframes shakeScreen {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-8px); }
-      75% { transform: translateX(8px); }
+    /* Coin Store & Gift/Sabotage Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.85);
+      backdrop-filter: blur(6px);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
-    .shake-fx { animation: shakeScreen 0.35s ease-in-out 2; }
-  </style>
-</head>
-<body>
+    .modal-backdrop.open { display: flex; }
 
-  <!-- TOP HEADER -->
-  <header>
-    <div class="brand">
-      <div>Take10 <span>-Live</span></div>
-      <span class="badge-18">18+</span>
-    </div>
+    .lounge-modal {
+      background: var(--bg-panel);
+      border: 2px solid var(--border-subtle);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 620px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    }
 
-    <div class="header-controls">
-      <div class="pill" onclick="copyRoomLink()" title="Click to copy Room Invite Link">
-        Room: <strong id="room-code-display" style="color:#ec4899;">NK8Y</strong> 📋
-      </div>
-      <div class="pill active-gold">🪙 <span id="coin-balance">1,500</span></div>
-      <button id="btn-mic" class="pill" onclick="toggleMic()">🎙️ Mic Off</button>
-      <button id="btn-cam" class="pill" onclick="toggleCam()">📷 Cam Off</button>
-      <div id="user-badge" class="pill">Guest</div>
-      <div id="sync-status" class="pill active-green">● Live Synced</div>
-    </div>
-  </header>
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-tabs {
+      display: flex;
+      gap: 8px;
+      padding: 12px 20px 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .modal-tab {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .modal-tab.active {
+      color: #fff;
+      border-bottom-color: var(--accent-pink);
+    }
 
-  <!-- GAME NAVIGATION BAR -->
-  <div class="nav-bar">
-    <div class="tabs">
-      <span style="color:var(--text-muted); font-size:0.8rem; align-self:center; margin-right:4px;">TABLES:</span>
-      <button class="tab-btn active" onclick="switchTab('spades', this)">♠️ Spades</button>
-      <button class="tab-btn" onclick="switchTab('tonk', this)">🃏 Tonk</button>
-      <button class="tab-btn" onclick="switchTab('trivia', this)">💡 Trivia</button>
-      <button class="tab-btn" onclick="switchTab('wheel', this)">🎡 Wheel</button>
-    </div>
-
-    <div class="header-controls">
-      <button class="pill" onclick="triggerGiftOrSabotage('gift')">🎁 Send Gift (50 🪙)</button>
-      <button class="pill" onclick="triggerGiftOrSabotage('sabotage')">😈 Table Sabotage (100 🪙)</button>
-    </div>
-  </div>
-
-  <!-- MAIN WORKSPACE -->
-  <div id="main-workspace" class="main-grid">
-    <div>
-      <!-- 5-SEAT STAGE -->
+    .store-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      padding: 18px 20px;
+    }
+    .store-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      position: relative;
+      transition: 0.15s;
+    }
+    .store-card:hover { border-color: var(--accent-gold); transform: translateY(-3px); }
+    .store-card.popular { border: 2px solid var(--accent-pink); }
+    .store-badge {
+      position: absolute;
+      top: -10px;
+      left: 50%;
