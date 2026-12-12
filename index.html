@@ -351,6 +351,7 @@
       <div class="pill" onclick="copyRoomLink()" title="Click to copy Room Invite Link">
         Room: <strong id="room-code-display" style="color:#ec4899;">NK8Y</strong> 📋
       </div>
+      <button id="btn-seat-mode" class="pill" onclick="toggleStageSize()">🪑 5 Seats</button>
       <div class="pill active-gold" onclick="openLoungeModal('store')" title="Open Coin Store">
         🪙 <span id="coin-balance">1,500</span> <span style="font-size:0.72rem; background:#f59e0b; color:#000; padding:1px 6px; border-radius:10px; font-weight:800;">+ Buy</span>
       </div>
@@ -1461,3 +1462,43 @@ function answerTrivia(isCorrect) {
 function spinLoungeWheel() {
   const prizes = ['👑 Claim the Hot Seat for 10 Minutes!', '🪙 +250 Bonus Coins!', '😈 Free Table Sabotage Token!', '🎤 Freestyle / Roast the Table!', '♠️ Pick the Next Spades Partner!'];
   const pick = prizes[Math.floor(Math.random() * prizes.length)];
+  document.getElementById('wheel-result').textContent = pick;
+  logFeed(`🎡 <strong>${myDisplayName}</strong> spun the Wheel: <em>${pick}</em>`, true);
+}
+
+let maxStageSeats = 5;
+
+function toggleStageSize() {
+  maxStageSeats = (maxStageSeats === 5) ? 10 : 5;
+  while (stageSeats.length < maxStageSeats) stageSeats.push(null);
+  stageSeats = stageSeats.slice(0, maxStageSeats);
+  document.getElementById('btn-seat-mode').textContent = `🪑 ${maxStageSeats} Seats`;
+  renderStage();
+  if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+}
+
+function renderStage() {
+  const grid = document.getElementById('stage-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  for (let i = 0; i < maxStageSeats; i++) {
+    const occ = stageSeats[i];
+    const card = document.createElement('div');
+    card.className = `stage-seat ${i === 0 ? 'hot-seat' : ''}`;
+    card.innerHTML = `
+      ${i === 0 ? '<div class="hot-badge">🔥 HOT SEAT</div>' : ''}
+      <div class="seat-avatar">${occ ? occ.name.slice(0, 2).toUpperCase() : (i + 1)}</div>
+      <div style="font-size:0.82rem; font-weight:700; margin:6px 0;">${occ ? occ.name : 'Seat ' + (i + 1)}</div>
+      <button class="seat-btn" onclick="toggleStageSeat(${i})">${occ?.id === myUserId ? 'Leave Seat' : 'Grab Seat'}</button>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+renderStage();
+renderSpadesUI();
+renderTonkUI();
+initRealtime();
+</script>
+</body>
+</html>
