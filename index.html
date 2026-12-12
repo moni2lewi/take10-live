@@ -1164,11 +1164,6 @@ function renderCardHTML(card, clickable, selected = false) {
   const label = card.id === 'BJ' ? '🃏 Big' : card.id === 'LJ' ? '🃏 Lit' : `${card.label}${card.suit}`;
   return `<div class="playing-card ${isRed ? 'red' : ''} ${clickable ? 'clickable' : ''} ${selected ? 'selected' : ''}">${label}</div>`;
 }
-Use code with caution.
-Once you commit that change and wait ~15 seconds for Vercel to redeploy, do a hard refresh (Ctrl + Shift + R)—the Unexpected end of input error will clear and all buttons will come alive.
-After committing and refreshing, let me know:
-• Are all buttons, seats, Spades, Tonk, and the Coin Store working smoothly now
-• Or if the Console flags any other line we need to patch?
 
 let tonkState = {
   phase: 'WAITING',
