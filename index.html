@@ -1148,6 +1148,28 @@ function renderSpadesUI() {
 
   const handDiv = document.getElementById('my-spades-hand');
   handDiv.innerHTML = '';
+  if (mySeat && spadesState.hands[mySeat]) {
+    const canPlay = spadesState.phase === 'PLAYING' && spadesState.turn === mySeat;
+    spadesState.hands[mySeat].forEach(c => {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = renderCardHTML(c, canPlay);
+      if (canPlay) wrap.onclick = () => playSpadesCard(c.id);
+      handDiv.appendChild(wrap);
+    });
+  }
+}
+
+function renderCardHTML(card, clickable, selected = false) {
+  const isRed = card.suit === '♥' || card.suit === '♦';
+  const label = card.id === 'BJ' ? '🃏 Big' : card.id === 'LJ' ? '🃏 Lit' : `${card.label}${card.suit}`;
+  return `<div class="playing-card ${isRed ? 'red' : ''} ${clickable ? 'clickable' : ''} ${selected ? 'selected' : ''}">${label}</div>`;
+}
+Use code with caution.
+Once you commit that change and wait ~15 seconds for Vercel to redeploy, do a hard refresh (Ctrl + Shift + R)—the Unexpected end of input error will clear and all buttons will come alive.
+After committing and refreshing, let me know:
+• Are all buttons, seats, Spades, Tonk, and the Coin Store working smoothly now
+• Or if the Console flags any other line we need to patch?
+
 let tonkState = {
   phase: 'WAITING',
   players: [null, null, null, null],
