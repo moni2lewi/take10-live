@@ -407,7 +407,8 @@ function submitWelcomeEntry() {
 
 function initRealtime() {
   if (!window.supabase || !SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) return;
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  roomChannel = supabaseClient.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
   roomChannel = sb.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
   roomChannel
     .on('presence', { event: 'sync' }, () => {
