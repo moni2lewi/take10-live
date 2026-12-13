@@ -368,7 +368,7 @@ if (ROOM_CODE) {
 
 const myUserId = 'user_' + Math.random().toString(36).substring(2, 8);
 let myDisplayName = 'Guest_' + myUserId.slice(-4).toUpperCase();
-let myCoins = 1500, isRoomHost = true, roomChannel = null;
+let myCoins = 1500, isRoomHost = !ROOM_CODE, roomChannel = null;
     let supabaseClient = null;
 let myStats = { spades_wins: 0, boston_count: 0, tonk_wins: 0 };
 document.getElementById('user-badge').textContent = myDisplayName;
@@ -413,6 +413,24 @@ function initRealtime() {
   roomChannel = supabaseClient.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
 
   roomChannel
+    .on('presence', { event: 'sync' }, () => {
+      const state = roomChannel.presenceState();
+      let earliestUser = null;
+      Object.values(state).forEach(presences => {
+        presences.forEach(p => {
+          if (!earliestUser || p.joinedAt < earliestUser.joinedAt) {
+            earliestUser = p;
+          }
+        });
+      });
+
+      if (stageSeats[0]) {
+        isRoomHost = (stageSeats[0].id === myUserId);
+      } else if (earliestUser) {
+        isRoomHost = (earliestUser.id === myUserId);
+      }
+      updateHostBadges();
+    })
       .on('broadcast', { event: 'request_sync' }, () => {
       if (isRoomHost) {
         roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
