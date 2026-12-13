@@ -744,8 +744,34 @@
 const SUPABASE_URL = window.SUPABASE_URL || 'https://objospoagpzrvivscqlu.supabase.co';
 const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || 'sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu';
 const urlParams = new URLSearchParams(window.location.search);
-const ROOM_CODE = (urlParams.get('room') || 'NK8Y').toUpperCase();
-document.getElementById('room-code-display').textContent = ROOM_CODE;
+let ROOM_CODE = (urlParams.get('room') || '').toUpperCase();
+if (ROOM_CODE) {
+  document.getElementById('room-code-display').textContent = ROOM_CODE;
+  document.getElementById('welcome-room-input').value = ROOM_CODE;
+}
+
+function submitWelcomeEntry() {
+  const nameVal = document.getElementById('welcome-name-input').value.trim();
+  const roomVal = document.getElementById('welcome-room-input').value.trim().toUpperCase();
+
+  if (nameVal) {
+    myDisplayName = nameVal;
+    document.getElementById('user-badge').textContent = myDisplayName;
+  }
+
+  const finalRoom = roomVal || ROOM_CODE || Math.random().toString(36).substring(2, 6).toUpperCase();
+  document.getElementById('welcome-modal-backdrop').classList.remove('open');
+
+  if (finalRoom !== ROOM_CODE) {
+    ROOM_CODE = finalRoom;
+    document.getElementById('room-code-display').textContent = ROOM_CODE;
+    const newUrl = `${window.location.pathname}?room=${ROOM_CODE}`;
+    window.history.replaceState({}, '', newUrl);
+    if (roomChannel) { roomChannel.unsubscribe(); roomChannel = null; }
+    initRealtime();
+  }
+  logFeed(`🎙️ <strong>${myDisplayName}</strong> joined Room <strong>${ROOM_CODE}</strong>!`, true);
+}
 
 const myUserId = 'user_' + Math.random().toString(36).substring(2, 8);
 let myDisplayName = 'Guest_' + myUserId.slice(-4).toUpperCase();
