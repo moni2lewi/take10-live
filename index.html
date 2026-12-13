@@ -90,7 +90,24 @@
     .splash-card.sandbagged { background: radial-gradient(circle at top, #450a0a, #0b0d14); border: 3px solid #ef4444; box-shadow: 0 0 45px rgba(239, 68, 68, 0.55); }
     #fx-banner { display: none; position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, #ec4899, #8b5cf6); color: #fff; font-weight: 800; padding: 10px 22px; border-radius: 30px; z-index: 9000; }
     @keyframes shakeScreen { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-    .shake-fx { animation: shakeScreen 0.35s ease-in-out 2; }
+    .shake-fx { animation: shakeScreen 0.35s ease-in-out 2; } 
+     @media (max-width: 720px) {
+      .felt-table { min-height: 250px; padding: 10px; }
+      #my-spades-hand, #my-tonk-hand {
+        position: sticky;
+        bottom: 0;
+        background: rgba(11, 13, 20, 0.95);
+        padding: 10px 6px;
+        border-top: 2px solid var(--accent-gold);
+        z-index: 500;
+        margin-top: 8px;
+      }
+      #spades-bidding-bar {
+        position: sticky;
+        bottom: 68px;
+        z-index: 501;
+      }
+    }
   </style>
 </head>
 <body>
@@ -192,8 +209,8 @@
               </div>
             </div>
           </div>
-          <div id="my-spades-hand" style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-top:14px; min-height:58px;"></div>
-        </div> 
+          <div id="my-spades-hand" style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-top:14px; min-height:58px;"></div> 
+                </div> 
               <!-- TONK TAB -->
         <div id="tab-tonk" class="game-panel">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
