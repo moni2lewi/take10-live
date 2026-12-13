@@ -107,7 +107,19 @@
         bottom: 68px;
         z-index: 501;
       }
+     }
+       #spades-splash-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.88);
+      backdrop-filter: blur(8px);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
+    #spades-splash-overlay.open { display: flex; }
   </style>
 </head>
 <body>
@@ -430,7 +442,7 @@ function initRealtime() {
   roomChannel = supabaseClient.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
 
   roomChannel
-    .on('presence', { event: 'sync' }, () => {
+    .on('presence', { event: 'sync' }, () => { 
       const state = roomChannel.presenceState();
       let earliestUser = null;
       Object.values(state).forEach(presences => {
@@ -441,10 +453,8 @@ function initRealtime() {
         });
       });
 
-      if (stageSeats[0]) {
-        isRoomHost = (stageSeats[0].id === myUserId);
-      } else if (earliestUser) {
-        isRoomHost = (earliestUser.id === myUserId);
+       if (earliestUser) {
+        isRoomHost = (earliestUser.id === myUserId || earliestUser.name === myDisplayName);
       }
       updateHostBadges();
     })
@@ -488,7 +498,15 @@ function initRealtime() {
     .on('broadcast', { event: 'tonk_intent' }, ({ payload }) => { if (isRoomHost) hostProcessTonkIntent(payload); })
     .on('broadcast', { event: 'tonk_state' }, ({ payload }) => { if (!isRoomHost) { tonkState = payload; renderTonkUI(); } })
     .on('broadcast', { event: 'spades_splash' }, ({ payload }) => triggerSpadesSplash(payload))
-    .on('broadcast', { event: 'room_fx' }, ({ payload }) => applyCatalogFx(payload))
+    .on('broadcast', { event: 'room_fx' }, ({ payload }) => applyCatalogFx(payload)) 
+    .on('broadcast', { event: 'player_kicked' }, ({ payload }) => {
+      if (payload.targetId === myUserId || payload.targetName === myDisplayName) {
+        alert('🚫 You have been removed and blocked from this room by the Host.');
+        window.location.href = window.location.pathname;
+      } else {
+        logFeed(`🚫 <strong>${payload.targetName}</strong> was kicked & blocked by the Host.`, true);
+      }
+    })
     .on('broadcast', { event: 'request_sync' }, () => {
       if (isRoomHost) {
         roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
@@ -510,6 +528,33 @@ function updateHostBadges() {
     if (b) { b.textContent = isRoomHost ? '👑 Host' : 'Guest'; b.style.background = isRoomHost ? '#f59e0b' : '#374151'; b.style.color = isRoomHost ? '#000' : '#fff'; }
   });
   renderSpadesUI(); renderTonkUI();
+}
+
+let blockedUserIds = new Set();
+
+function hostKickPlayer(targetId, targetName) {
+  if (!isRoomHost || !targetId || targetId === myUserId) return;
+  blockedUserIds.add(targetId);
+
+  if (stageSeats.some(s => s?.id === targetId)) {
+    stageSeats = stageSeats.map(s => (s?.id === targetId ? null : s));
+    renderStage();
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+  }
+
+  let spadesChanged = false;
+  SPADES_ORDER.forEach(seat => {
+    if (spadesState.seats[seat]?.id === targetId) {
+      spadesState.seats[seat] = null;
+      spadesChanged = true;
+    }
+  });
+  if (spadesChanged) syncSpadesState();
+
+  logFeed(`🚫 <strong>${targetName}</strong> was kicked & blocked by the Host.`, true);
+  if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'player_kicked', payload: { targetId, targetName } });
+  }
 }
 
 // Stage + Larger Video Boxes + PeerJS Audio/Video
@@ -618,7 +663,10 @@ function renderStage() {
       ${i === 0 ? '<div class="hot-badge">🔥 HOT SEAT</div>' : ''}
       <div class="seat-avatar ${hasVideo ? 'video-active' : ''}" id="avatar-slot-${i}">${occ ? occ.name.slice(0, 2).toUpperCase() : (i + 1)}</div>
       <div style="font-size:0.82rem; font-weight:700; margin:4px 0;">${occ ? occ.name : 'Seat ' + (i + 1)}</div>
-      <button class="seat-btn" onclick="toggleStageSeat(${i})">${isMe ? 'Leave Seat' : 'Grab Seat'}</button>
+       <div style="display:flex; gap:4px; width:100%;">
+        <button class="seat-btn" onclick="toggleStageSeat(${i})">${isMe ? 'Leave Seat' : 'Grab Seat'}</button>
+        ${(isRoomHost && occ && !isMe) ? `<button class="seat-btn" style="width:auto; background:#7f1d1d; border-color:#ef4444;" onclick="hostKickPlayer('${occ.id}', '${occ.name}')" title="Kick & Block">🚫</button>` : ''}
+      </div>
     `;
     grid.appendChild(card);
     if (occ && stream) {
@@ -997,31 +1045,52 @@ function hostScoreSpadesHand() {
   spadesState.scores.team2 += t2.delta; spadesState.bags.team2 = t2.newBags;
   spadesState.phase = 'HAND_OVER';
 
+  const t1Names = `Team 1 (${spadesState.seats.south.name} & ${spadesState.seats.north.name})`;
+  const t2Names = `Team 2 (${spadesState.seats.west.name} & ${spadesState.seats.east.name})`;
+
   let splash = null;
-  if (t1.hitBoston) splash = { type: 'boston', team: `Team 1 (${spadesState.seats.south.name} & ${spadesState.seats.north.name})` };
-  else if (t2.hitBoston) splash = { type: 'boston', team: `Team 2 (${spadesState.seats.west.name} & ${spadesState.seats.east.name})` };
-  else if (t1.hitSandbag) splash = { type: 'sandbagged', team: `Team 1 (${spadesState.seats.south.name} & ${spadesState.seats.north.name})` };
-  else if (t2.hitSandbag) splash = { type: 'sandbagged', team: `Team 2 (${spadesState.seats.west.name} & ${spadesState.seats.east.name})` };
+  if (spadesState.scores.team1 >= 500 || spadesState.scores.team2 >= 500) {
+    const winTeam = spadesState.scores.team1 >= 500 ? t1Names : t2Names;
+    const winScore = Math.max(spadesState.scores.team1, spadesState.scores.team2);
+    splash = { type: 'win', team: winTeam, score: winScore };
+    spadesState.statusMsg = `🏆 GAME OVER! ${winTeam} wins (${winScore} pts)! Host click 'Deal Cards' for a rematch.`;
+  } else {
+    if (t1.hitBoston) splash = { type: 'boston', team: t1Names };
+    else if (t2.hitBoston) splash = { type: 'boston', team: t2Names };
+    else if (t1.hitSandbag) splash = { type: 'sandbagged', team: t1Names };
+    else if (t2.hitSandbag) splash = { type: 'sandbagged', team: t2Names };
+    spadesState.statusMsg = `Hand Scored! T1: ${t1.delta >= 0 ? '+' : ''}${t1.delta} | T2: ${t2.delta >= 0 ? '+' : ''}${t2.delta}. Host click 'Deal Cards'.`;
+  }
 
   if (splash) {
     triggerSpadesSplash(splash);
-      if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: splash });
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: splash });
   }
-  spadesState.statusMsg = `Hand Scored! T1: ${t1.delta >= 0 ? '+' : ''}${t1.delta} | T2: ${t2.delta >= 0 ? '+' : ''}${t2.delta}. Host click 'Deal Cards'.`;
   syncSpadesState();
 }
 
-let lastSplashText = '', _splashToggle = false;
+let lastSplashText = '', _splashStep = 0;
 function previewNextSplash() {
-  _splashToggle = !_splashToggle;
+  _splashStep = (_splashStep + 1) % 3;
   const t1 = `Team 1 (${spadesState.seats.south?.name || 'South'} & ${spadesState.seats.north?.name || 'North'})`;
   const t2 = `Team 2 (${spadesState.seats.west?.name || 'West'} & ${spadesState.seats.east?.name || 'East'})`;
-  triggerSpadesSplash({ type: _splashToggle ? 'boston' : 'sandbagged', team: _splashToggle ? t1 : t2 });
+  if (_splashStep === 1) triggerSpadesSplash({ type: 'boston', team: t1 });
+  else if (_splashStep === 2) triggerSpadesSplash({ type: 'sandbagged', team: t2 });
+  else triggerSpadesSplash({ type: 'win', team: t1, score: 514 });
 }
 
-function triggerSpadesSplash({ type, team }) {
+function triggerSpadesSplash({ type, team, score }) {
   const ov = document.getElementById('spades-splash-overlay'), card = document.getElementById('spades-splash-card');
-  if (type === 'boston') {
+  if (type === 'win') {
+    card.className = 'splash-card boston';
+    document.getElementById('splash-emoji').textContent = '🏆🎉';
+    document.getElementById('splash-title').textContent = 'TABLE CHAMPIONS!';
+    document.getElementById('splash-title').style.color = '#6ee7b7';
+    document.getElementById('splash-subtitle').textContent = `VICTORY WITH ${score || 500}+ POINTS!`;
+    document.getElementById('splash-desc').textContent = `${team} just conquered the table! Step up and challenge the champs on Take10 -Live.`;
+    lastSplashText = `🏆🎉 WE JUST WON THE TABLE ON TAKE10-LIVE! Think you can take our seat? ${window.location.href}`;
+    logFeed(`🏆 <strong>VICTORY!</strong> ${team} won the match!`, true);
+  } else if (type === 'boston') {
     card.className = 'splash-card boston';
     document.getElementById('splash-emoji').textContent = '👑♠️';
     document.getElementById('splash-title').textContent = 'BOSTON!';
@@ -1029,6 +1098,7 @@ function triggerSpadesSplash({ type, team }) {
     document.getElementById('splash-subtitle').textContent = '13 / 13 BOOK SWEEP!';
     document.getElementById('splash-desc').textContent = `${team} swept all 13 books! Bow down to the new Spades royalty on Take10 -Live.`;
     lastSplashText = `👑♠️ WE JUST RAN A 13-BOOK BOSTON ON TAKE10-LIVE! Pull up: ${window.location.href}`;
+    logFeed(`👑 <strong>BOSTON!</strong> ${team} swept all 13 tricks!`, true);
   } else {
     card.className = 'splash-card sandbagged';
     document.getElementById('splash-emoji').textContent = '🎒💥';
@@ -1037,7 +1107,10 @@ function triggerSpadesSplash({ type, team }) {
     document.getElementById('splash-subtitle').textContent = '10 BAGS = -100 PENALTY!';
     document.getElementById('splash-desc').textContent = `${team} busted the 10-bag limit and caught a -100 penalty!`;
     lastSplashText = `🎒💥 SOMEBODY GOT SANDBAGGED FOR -100 ON TAKE10-LIVE! Pull up: ${window.location.href}`;
+    logFeed(`🎒 <strong>SANDBAGGED!</strong> ${team} hit 10 bags (-100 pts)!`, true);
   }
+  ov.classList.add('open');
+}
   ov.classList.add('open');
 }
 function closeSpadesSplash() { document.getElementById('spades-splash-overlay').classList.remove('open'); }
@@ -1163,7 +1236,9 @@ function hostDealTonk() {
   tonkState.discard = [deck.pop()]; tonkState.stock = deck; tonkState.turnIdx = active[0]; tonkState.phase = 'DRAW';
   for (let i of active) {
     const pts = calcTonkPoints(tonkState.players[i].hand);
-    if (pts === 49 || pts === 50) { tonkState.players[i].wins += 2; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🔥 NATURAL TONK (${pts} pts)! ${tonkState.players[i].name} wins!`; return syncTonkState(); }
+    if (pts === 49 || pts === 50) { tonkState.players[i].wins += 2; tonkState.phase = 'ROUND_OVER'; const winPayload = { type: 'win', team: `${tonkState.players[i].name} (Natural ${pts} Tonk!)`, score: pts };
+triggerSpadesSplash(winPayload);
+if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: winPayload }); tonkState.statusMsg = `🔥 NATURAL TONK (${pts} pts)! ${tonkState.players[i].name} wins!`; return syncTonkState(); }
   }
   tonkState.statusMsg = `Dealt! ${tonkState.players[tonkState.turnIdx].name}'s turn.`;
   syncTonkState(); checkTonkBotTurn();
@@ -1196,6 +1271,9 @@ function hostProcessTonkIntent({ action, senderId, senderName, payload }) {
     let low = dPts, win = curr, caught = false;
     active.forEach(p => { if (p.id !== curr.id && calcTonkPoints(p.hand) <= low) { low = calcTonkPoints(p.hand); win = p; caught = true; } });
     win.wins += caught ? 2 : 1; tonkState.phase = 'ROUND_OVER';
+    const winPayload = { type: 'win', team: `${win.name} (Tonk Round Winner)`, score: 'TONK' };
+triggerSpadesSplash(winPayload);
+if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: winPayload });
     tonkState.statusMsg = caught ? `🚨 CAUGHT! ${curr.name} (${dPts}pts) beaten by ${win.name} (${low}pts)!` : `🔔 CLEAN DROP! ${curr.name} wins (${dPts}pts)!`;
     return syncTonkState();
   }
@@ -1212,20 +1290,26 @@ function hostProcessTonkIntent({ action, senderId, senderName, payload }) {
     if (!isValidTonkSpread(ch)) { tonkState.statusMsg = 'Invalid spread!'; return syncTonkState(); }
     curr.hand = curr.hand.filter(c => !payload.cardIds.includes(c.id));
     tonkState.spreads.push({ ownerId: curr.id, cards: ch.sort((a, b) => a.rank - b.rank) });
-    if (!curr.hand.length) { curr.wins += 1; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🏆 TONK OUT! ${curr.name} wins!`; }
+    if (!curr.hand.length) { curr.wins += 1; tonkState.phase = 'ROUND_OVER'; const winPayload = { type: 'win', team: `${curr.name} (Tonk Out Winner)`, score: 'TONK' };
+triggerSpadesSplash(winPayload);
+if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: winPayload }); tonkState.statusMsg = `🏆 TONK OUT! ${curr.name} wins!`; }
     syncTonkState();
   }
   if (action === 'HIT' && tonkState.phase === 'ACTION') {
     const sp = tonkState.spreads[payload.spreadIdx], ci = curr.hand.findIndex(c => c.id === payload.cardId);
     if (!sp || ci === -1 || !isValidTonkSpread([...sp.cards, curr.hand[ci]])) return;
     sp.cards.push(curr.hand.splice(ci, 1)[0]); sp.cards.sort((a, b) => a.rank - b.rank); curr.dropLockTurns = 2;
-    if (!curr.hand.length) { curr.wins += 1; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🏆 TONK OUT! ${curr.name} wins!`; }
+    if (!curr.hand.length) { curr.wins += 1; tonkState.phase = 'ROUND_OVER'; const winPayload = { type: 'win', team: `${curr.name} (Tonk Out Winner)`, score: 'TONK' };
+triggerSpadesSplash(winPayload);
+if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: winPayload }); tonkState.statusMsg = `🏆 TONK OUT! ${curr.name} wins!`; }
     syncTonkState();
   }
   if (action === 'DISCARD' && tonkState.phase === 'ACTION') {
     const ci = curr.hand.findIndex(c => c.id === payload.cardId); if (ci === -1) return;
     tonkState.discard.push(curr.hand.splice(ci, 1)[0]);
-    if (!curr.hand.length) { curr.wins += 1; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🏆 TONK OUT! ${curr.name} wins!`; return syncTonkState(); }
+    if (!curr.hand.length) { curr.wins += 1; tonkState.phase = 'ROUND_OVER'; const winPayload = { type: 'win', team: `${curr.name} (Tonk Out Winner)`, score: 'TONK' };
+triggerSpadesSplash(winPayload);
+if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: winPayload }); tonkState.statusMsg = `🏆 TONK OUT! ${curr.name} wins!`; return syncTonkState(); }
     if (curr.dropLockTurns > 0) curr.dropLockTurns -= 1;
     for (let s = 1; s <= 4; s++) { const n = (tonkState.turnIdx + s) % 4; if (tonkState.players[n]) { tonkState.turnIdx = n; break; } }
     tonkState.phase = 'DRAW'; tonkState.statusMsg = `${tonkState.players[tonkState.turnIdx].name}'s turn.`;
