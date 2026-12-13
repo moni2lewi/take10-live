@@ -157,7 +157,7 @@
     <div>
       <div id="stage-grid" class="stage-grid"></div>
       <div class="game-container">
-        <!-- SPADES TAB -->
+        <!-- SPADES TAB --> 
         <div id="tab-spades" class="game-panel active">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
             <div>
@@ -170,7 +170,7 @@
                 <span>🃏 Jokers</span>
               </label>
               <button class="btn-secondary" onclick="previewNextSplash()">🎉 Test Splash</button>
-              <button id="btn-spades-bots" class="btn-secondary" onclick="hostFillSpadesBots()">🤖 Fill Bots</button>
+              <button id="btn-spades-bots" class="btn-secondary" onclick="hostFillSpadesBots()">🤖 Fill Bots</button> 
               <button id="btn-deal-spades" class="btn-primary" onclick="hostDealSpades()">Deal Cards</button>
             </div>
           </div>
@@ -231,7 +231,8 @@
               <small id="tonk-status-text" style="color:var(--text-muted);">Sit at a Tonk seat (2–4 players), then Host clicks 'Deal Tonk Hand'.</small>
             </div>
             <div style="display:flex; gap:8px;">
-              <button id="btn-tonk-bot" class="btn-secondary" onclick="hostAddTonkBot()">🤖 Add Bot</button>
+              <button id="btn-tonk-bot" class="btn-secondary" onclick="hostAddTonkBot()">🤖 Add Bot</button> 
+              <button id="btn-leave-tonk" class="btn-secondary" style="display:none; border-color:#ef4444; color:#fca5a5;" onclick="sendTonkIntent('STAND', {})">🚪 Leave Table</button>
               <button id="btn-deal-tonk" class="btn-primary" onclick="hostDealTonk()">Deal Tonk Hand</button>
             </div>
           </div>
@@ -465,11 +466,15 @@ function initRealtime() {
         roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
       }
     })
-    .on('presence', { event: 'join' }, ({ newPresences }) => {
+     .on('presence', { event: 'join' }, ({ key, newPresences }) => {
+      const state = roomChannel.presenceState();
       newPresences.forEach(p => {
         if (p.id !== myUserId) {
-          logFeed(`👋 <strong>${p.name}</strong> entered the lounge!`, true);
-          // Host immediately sends current stage & game states to the newcomer
+          // Only announce join if they weren't already connected (ignores mobile tab/reconnect blips)
+          const existingCount = (state[key] || []).length;
+          if (existingCount <= 1) {
+            logFeed(`👋 <strong>${p.name}</strong> entered the lounge!`, true);
+          }
           if (isRoomHost) {
             roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
             roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
@@ -478,17 +483,19 @@ function initRealtime() {
         }
       });
     })
-    .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+    .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
+      const state = roomChannel.presenceState();
       leftPresences.forEach(p => {
-        if (p.id !== myUserId) {
+        if (p.id !== myUserId && (!state[key] || state[key].length === 0)) {
           logFeed(`🚪 <strong>${p.name}</strong> left the room.`, true);
-          // Free up their stage seat if they disconnected
           if (isRoomHost && stageSeats.some(s => s?.id === p.id)) {
             stageSeats = stageSeats.map(s => (s?.id === p.id ? null : s));
             renderStage();
             roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
           }
         }
+      });
+    }
       });
     })
     .on('broadcast', { event: 'chat_msg' }, ({ payload }) => logFeed(`<strong>${payload.sender}:</strong> ${payload.text}`))
@@ -908,7 +915,8 @@ function hostToggleJokers(checked) {
   syncSpadesState();
 }
 
-function hostFillSpadesBots() {
+function hostFillSpadesBots() { 
+  
   if (!isRoomHost) return;
   const names = { north: 'Bot_North', south: 'Bot_South', east: 'Bot_East', west: 'Bot_West' };
   SPADES_ORDER.forEach(s => { if (!spadesState.seats[s]) spadesState.seats[s] = { id: 'bot_' + s, name: names[s], isBot: true, bid: null, tricks: 0 }; });
@@ -1111,8 +1119,7 @@ function renderSpadesUI() {
   document.getElementById('spades-broken-status').textContent = spadesState.spadesBroken ? '♠️ Broken' : '♠️ Unbroken';
   const jt = document.getElementById('toggle-jokers'); jt.checked = spadesState.useJokers; jt.disabled = !isRoomHost || spadesState.phase === 'PLAYING';
   document.getElementById('btn-deal-spades').style.display = isRoomHost ? 'inline-block' : 'none';
-  document.getElementById('btn-spades-bots').style.display = isRoomHost ? 'inline-block' : 'none';
-
+   document.getElementById('btn-spades-bots').style.display = isRoomHost ? 'inline-block' : 'none';
   const fmt = (a, b) => (!a || !b || a.bid === null || b.bid === null) ? '-' : `${a.bid === 0 ? 'Nil' : a.bid} & ${b.bid === 0 ? 'Nil' : b.bid}`;
   document.getElementById('t1-bid').textContent = fmt(spadesState.seats.south, spadesState.seats.north);
   document.getElementById('t2-bid').textContent = fmt(spadesState.seats.west, spadesState.seats.east);
