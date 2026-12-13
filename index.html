@@ -389,7 +389,7 @@ document.getElementById('user-badge').textContent = myDisplayName;
   });
 })();
 
-function submitWelcomeEntry() {
+function submitWelcomeEntry() { 
   const n = document.getElementById('welcome-name-input').value.trim();
   const r = document.getElementById('welcome-room-input').value.trim().toUpperCase();
   if (n) { myDisplayName = n; document.getElementById('user-badge').textContent = myDisplayName; }loadOrCreateProfile(myDisplayName);
@@ -401,11 +401,64 @@ function submitWelcomeEntry() {
     window.history.replaceState({}, '', `${window.location.pathname}?room=${ROOM_CODE}`);
     if (roomChannel) { roomChannel.unsubscribe(); roomChannel = null; }
     initRealtime();
+  }  else if (roomChannel) {
+    roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
   }
   logFeed(`🎙️ <strong>${myDisplayName}</strong> joined Room <strong>${ROOM_CODE}</strong>!`, true);
 }
 
 function initRealtime() {
+  if (!window.supabase || !SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) return;
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  roomChannel = supabaseClient.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
+
+  roomChannel
+    .on('presence', { event: 'sync' }, () => {
+      const state = roomChannel.presenceState();
+      const ids = Object.keys(state).sort();
+      isRoomHost = (ids[0] === myUserId) || (stageSeats[0]?.id === myUserId);
+      updateHostBadges();
+    })
+    .on('presence', { event: 'join' }, ({ newPresences }) => {
+      newPresences.forEach(p => {
+        if (p.id !== myUserId) {
+          logFeed(`👋 <strong>${p.name}</strong> entered the lounge!`, true);
+          // Host immediately sends current stage & game states to the newcomer
+          if (isRoomHost) {
+            roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+            roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
+            roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
+          }
+        }
+      });
+    })
+    .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+      leftPresences.forEach(p => {
+        if (p.id !== myUserId) {
+          logFeed(`🚪 <strong>${p.name}</strong> left the room.`, true);
+          // Free up their stage seat if they disconnected
+          if (isRoomHost && stageSeats.some(s => s?.id === p.id)) {
+            stageSeats = stageSeats.map(s => (s?.id === p.id ? null : s));
+            renderStage();
+            roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+          }
+        }
+      });
+    })
+    .on('broadcast', { event: 'chat_msg' }, ({ payload }) => logFeed(`<strong>${payload.sender}:</strong> ${payload.text}`))
+    .on('broadcast', { event: 'stage_update' }, ({ payload }) => { stageSeats = payload; renderStage(); callSeatedPeers(); })
+    .on('broadcast', { event: 'spades_intent' }, ({ payload }) => { if (isRoomHost) hostProcessSpadesIntent(payload); })
+    .on('broadcast', { event: 'spades_state' }, ({ payload }) => { if (!isRoomHost) { spadesState = payload; renderSpadesUI(); } })
+    .on('broadcast', { event: 'tonk_intent' }, ({ payload }) => { if (isRoomHost) hostProcessTonkIntent(payload); })
+    .on('broadcast', { event: 'tonk_state' }, ({ payload }) => { if (!isRoomHost) { tonkState = payload; renderTonkUI(); } })
+    .on('broadcast', { event: 'spades_splash' }, ({ payload }) => triggerSpadesSplash(payload))
+    .on('broadcast', { event: 'room_fx' }, ({ payload }) => applyCatalogFx(payload))
+    .subscribe(async status => {
+      if (status === 'SUBSCRIBED') {
+        await roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
+      }
+    });
+}
   if (!window.supabase || !SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) return;
    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   roomChannel = supabaseClient.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
