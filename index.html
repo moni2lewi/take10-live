@@ -518,6 +518,8 @@ function initPeerMedia() {
   myPeer.on('open', id => {
     myPeerId = id;
     stageSeats = stageSeats.map(s => (s?.id === myUserId ? { ...s, peerId: myPeerId } : s));
+    renderStage();
+    callSeatedPeers();
     if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
   });
 
@@ -531,10 +533,11 @@ function initPeerMedia() {
 }
 
 function callSeatedPeers() {
-  if (!myPeer || !localStream) return;
+  if (!myPeer || !myPeerId) return;
+  const outboundStream = localStream || new MediaStream();
   stageSeats.forEach(occ => {
     if (occ && occ.peerId && occ.peerId !== myPeerId && !remoteStreams[occ.peerId]) {
-      const call = myPeer.call(occ.peerId, localStream);
+      const call = myPeer.call(occ.peerId, outboundStream);
       call.on('stream', s => {
         remoteStreams[occ.peerId] = s;
         renderStage();
