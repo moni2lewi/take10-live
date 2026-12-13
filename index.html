@@ -705,6 +705,25 @@
       </div>
       <div style="margin-top:14px; font-size:0.72rem; color:#9ca3af;">Played Live on <strong>Take10 -Live</strong></div>
     </div>
+  </div> 
+   <!-- WELCOME STAGE NAME & ROOM MODAL -->
+  <div id="welcome-modal-backdrop" class="modal-backdrop open" style="z-index:10001;">
+    <div class="lounge-modal" style="max-width:400px; padding:24px; text-align:center;">
+      <h2 style="margin-bottom:6px;">🎙️ Enter Take10 <span style="color:#ec4899;">-Live</span></h2>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:16px;">Set your Stage Name and enter a 4-letter Room Code to join or host.</p>
+      
+      <div style="text-align:left; margin-bottom:12px;">
+        <label style="font-size:0.78rem; font-weight:700; color:#d1d5db;">STAGE NAME</label>
+        <input id="welcome-name-input" type="text" placeholder="e.g. KingSpade" style="width:100%; margin-top:4px; background:var(--bg-dark); border:1px solid var(--border-subtle); color:#fff; padding:10px 12px; border-radius:8px; font-size:0.95rem;" />
+      </div>
+
+      <div style="text-align:left; margin-bottom:18px;">
+        <label style="font-size:0.78rem; font-weight:700; color:#d1d5db;">ROOM CODE (Leave blank for new room)</label>
+        <input id="welcome-room-input" type="text" maxlength="6" placeholder="e.g. NK8Y" style="width:100%; margin-top:4px; background:var(--bg-dark); border:1px solid var(--border-subtle); color:#fff; padding:10px 12px; border-radius:8px; font-size:0.95rem; text-transform:uppercase;" />
+      </div>
+
+      <button class="btn-primary" style="width:100%; padding:11px; font-size:0.95rem;" onclick="submitWelcomeEntry()">🚀 Enter Lounge</button>
+    </div>
   </div>
 <script>
   (function loadCDNs() {
