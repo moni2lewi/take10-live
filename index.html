@@ -482,9 +482,10 @@ let stageSeats = [null, null, null, null, null], maxStageSeats = 5;
 let localStream = null, micEnabled = false, camEnabled = false, myPeer = null, myPeerId = null, remoteStreams = {};
 
 const ICE_SERVERS = [
-  { urls: 'stun:' + 'https://google.com' },
-  { urls: 'stun:' + 'https://google.com' },
-  {
+  { urls: 'stun:google.com' },
+  { urls: 'stun:google.com' },
+ 
+];
     urls: 'turn:' + 'openrelay.metered.ca:80',
     username: 'openrelayproject',
     credential: 'openrelayproject'
