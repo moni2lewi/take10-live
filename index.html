@@ -413,11 +413,12 @@ function initRealtime() {
   roomChannel = supabaseClient.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
 
   roomChannel
-    .on('presence', { event: 'sync' }, () => {
-      const state = roomChannel.presenceState();
-      const ids = Object.keys(state).sort();
-      isRoomHost = (ids[0] === myUserId) || (stageSeats[0]?.id === myUserId);
-      updateHostBadges();
+      .on('broadcast', { event: 'request_sync' }, () => {
+      if (isRoomHost) {
+        roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+        roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
+        roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
+      }
     })
     .on('presence', { event: 'join' }, ({ newPresences }) => {
       newPresences.forEach(p => {
