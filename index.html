@@ -454,11 +454,20 @@ function initRealtime() {
     .on('broadcast', { event: 'tonk_state' }, ({ payload }) => { if (!isRoomHost) { tonkState = payload; renderTonkUI(); } })
     .on('broadcast', { event: 'spades_splash' }, ({ payload }) => triggerSpadesSplash(payload))
     .on('broadcast', { event: 'room_fx' }, ({ payload }) => applyCatalogFx(payload))
+    .on('broadcast', { event: 'request_sync' }, () => {
+      if (isRoomHost) {
+        roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+        roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
+        roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
+      }
+    })
     .subscribe(async status => {
       if (status === 'SUBSCRIBED') {
         await roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
+        roomChannel.send({ type: 'broadcast', event: 'request_sync', payload: { requesterId: myUserId } });
       }
     });
+}
 }
   if (!window.supabase || !SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) return;
    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
