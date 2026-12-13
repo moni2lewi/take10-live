@@ -495,8 +495,7 @@ function initRealtime() {
             roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
           }
         }
-      });
-    }
+     
       });
     })
     .on('broadcast', { event: 'chat_msg' }, ({ payload }) => logFeed(`<strong>${payload.sender}:</strong> ${payload.text}`))
