@@ -989,21 +989,7 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   }
 }
 
-function checkSpadesBotTurn() {
-  if (!isRoomHost) return;
-  const seat = spadesState.turn, occ = spadesState.seats[seat];
-  if (!occ || !occ.isBot) return;
-  setTimeout(() => {
-    if (spadesState.phase === 'BIDDING' && spadesState.turn === seat) {
-      const bid = Math.max(1, spadesState.hands[seat].filter(c => (c.suit === '♠' && c.rank >= 11) || c.rank === 14).length);
-      hostProcessSpadesIntent({ action: 'BID', senderId: occ.id, senderName: occ.name, payload: { bid } });
-    } else if (spadesState.phase === 'PLAYING' && spadesState.turn === seat) {
-      const hand = spadesState.hands[seat];
-      const choice = hand.find(c => isLegalSpadesPlay(c, hand, spadesState.leadSuit, spadesState.spadesBroken)) || hand[0];
-      if (choice) hostProcessSpadesIntent({ action: 'PLAY_CARD', senderId: occ.id, senderName: occ.name, payload: { cardId: choice.id } });
-    }
-  }, 800);
-}
+
 
 function isLegalSpadesPlay(card, hand, leadSuit, broken) {
   if (!leadSuit) return (card.suit === '♠' && !broken) ? !hand.some(c => c.suit !== '♠') : true;
