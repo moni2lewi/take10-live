@@ -3,8 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Take10 -Live | Social Audio/Video Stage & Card Lounge</title>
-  <style>
+  <title>Take10 -Live | Social Audio/Video Stage & Card Lounge</title> 
+  <style> 
+   /* Live Speaking Indicator */
+    .stage-seat.speaking {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.65) !important;
+    }
+    .seat-avatar.speaking-ring {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.85);
+    }
     :root {
       --bg-dark: #0b0d14;
       --bg-panel: #131724;
@@ -428,17 +437,39 @@ function updateHostBadges() {
 let stageSeats = [null, null, null, null, null], maxStageSeats = 5;
 let localStream = null, micEnabled = false, camEnabled = false, myPeer = null, myPeerId = null, remoteStreams = {};
 
+const ICE_SERVERS = [
+  { urls: 'stun:' + 'https://google.com' },
+  { urls: 'stun:' + 'https://google.com' },
+  {
+    urls: 'turn:' + 'openrelay.metered.ca:80',
+    username: 'openrelayproject',
+    credential: 'openrelayproject'
+  },
+  {
+    urls: 'turn:' + 'openrelay.metered.ca:443?transport=tcp',
+    username: 'openrelayproject',
+    credential: 'openrelayproject'
+  }
+];
+
+let speakingMonitors = {};
+
 function initPeerMedia() {
   if (typeof Peer === 'undefined') return;
-  myPeer = new Peer();
+  myPeer = new Peer({ config: { iceServers: ICE_SERVERS } });
+
   myPeer.on('open', id => {
     myPeerId = id;
     stageSeats = stageSeats.map(s => (s?.id === myUserId ? { ...s, peerId: myPeerId } : s));
     if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
   });
+
   myPeer.on('call', call => {
     call.answer(localStream || new MediaStream());
-    call.on('stream', s => { remoteStreams[call.peer] = s; renderStage(); });
+    call.on('stream', s => {
+      remoteStreams[call.peer] = s;
+      renderStage();
+    });
   });
 }
 
@@ -447,20 +478,52 @@ function callSeatedPeers() {
   stageSeats.forEach(occ => {
     if (occ && occ.peerId && occ.peerId !== myPeerId && !remoteStreams[occ.peerId]) {
       const call = myPeer.call(occ.peerId, localStream);
-      call.on('stream', s => { remoteStreams[occ.peerId] = s; renderStage(); });
+      call.on('stream', s => {
+        remoteStreams[occ.peerId] = s;
+        renderStage();
+      });
     }
   });
 }
 
-function toggleStageSize() {
-  maxStageSeats = maxStageSeats === 5 ? 10 : 5;
-  while (stageSeats.length < maxStageSeats) stageSeats.push(null);
-  stageSeats = stageSeats.slice(0, maxStageSeats);
-  document.getElementById('btn-seat-mode').textContent = `🪑 ${maxStageSeats} Seats`;
-  renderStage();
-  if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-}
+function attachSpeakingDetector(stream, seatIndex, isMutedLocal) {
+  const key = `seat_${seatIndex}`;
+  if (speakingMonitors[key]) {
+    clearInterval(speakingMonitors[key]);
+    delete speakingMonitors[key];
+  }
+  if (!stream || !stream.getAudioTracks().length) return;
 
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const src = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+
+    speakingMonitors[key] = setInterval(() => {
+      const seatEl = document.getElementById(`stage-seat-box-${seatIndex}`);
+      const avatarEl = document.getElementById(`avatar-slot-${seatIndex}`);
+      if (!seatEl || !avatarEl) {
+        clearInterval(speakingMonitors[key]);
+        ctx.close();
+        return;
+      }
+      if (isMutedLocal && !micEnabled) {
+        seatEl.classList.remove('speaking');
+        avatarEl.classList.remove('speaking-ring');
+        return;
+      }
+      analyser.getByteFrequencyData(data);
+      const avg = data.reduce((sum, val) => sum + val, 0) / data.length;
+      const isTalking = avg > 18;
+      seatEl.classList.toggle('speaking', isTalking);
+      avatarEl.classList.toggle('speaking-ring', isTalking);
+    }, 120);
+  } catch (e) {}
+}
 function renderStage() {
   const grid = document.getElementById('stage-grid');
   grid.innerHTML = '';
