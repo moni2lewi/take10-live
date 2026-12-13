@@ -1111,12 +1111,10 @@ function triggerSpadesSplash({ type, team, score }) {
   }
   ov.classList.add('open');
 }
-  ov.classList.add('open');
-}
 function closeSpadesSplash() { document.getElementById('spades-splash-overlay').classList.remove('open'); }
 function shareSpadesSplash() { navigator.clipboard?.writeText(lastSplashText); showFxBanner('📋 Brag message copied!'); }
 
-function syncSpadesState() { renderSpadesUI(); if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState }); }
+function syncSpadesState()  renderSpadesUI(); if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState }); }
 
 function renderSpadesUI() {
   document.getElementById('spades-status-text').textContent = spadesState.statusMsg;
