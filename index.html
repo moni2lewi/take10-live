@@ -115,7 +115,8 @@
       <button class="tab-btn active" onclick="switchTab('spades', this)">♠️ Spades</button>
       <button class="tab-btn" onclick="switchTab('tonk', this)">🃏 Tonk</button>
       <button class="tab-btn" onclick="switchTab('trivia', this)">💡 Trivia</button>
-      <button class="tab-btn" onclick="switchTab('wheel', this)">🎡 Wheel</button>
+      <button class="tab-btn" onclick="switchTab('wheel', this)">🎡 Wheel</button> 
+      <button class="tab-btn" onclick="switchTab('leaderboard', this); loadLeaderboard();">🏆 Leaderboard</button>
     </div>
     <div class="header-controls">
       <button class="pill" onclick="openLoungeModal('gifts')">🎁 Gifts &amp; Sabotages</button>
@@ -368,6 +369,8 @@ if (ROOM_CODE) {
 const myUserId = 'user_' + Math.random().toString(36).substring(2, 8);
 let myDisplayName = 'Guest_' + myUserId.slice(-4).toUpperCase();
 let myCoins = 1500, isRoomHost = true, roomChannel = null;
+    let supabaseClient = null;
+let myStats = { spades_wins: 0, boston_count: 0, tonk_wins: 0 };
 document.getElementById('user-badge').textContent = myDisplayName;
 
 // Background non-blocking CDN loader so page pops into view instantly
@@ -389,7 +392,7 @@ document.getElementById('user-badge').textContent = myDisplayName;
 function submitWelcomeEntry() {
   const n = document.getElementById('welcome-name-input').value.trim();
   const r = document.getElementById('welcome-room-input').value.trim().toUpperCase();
-  if (n) { myDisplayName = n; document.getElementById('user-badge').textContent = myDisplayName; }
+  if (n) { myDisplayName = n; document.getElementById('user-badge').textContent = myDisplayName; }loadOrCreateProfile(myDisplayName);
   const finalRoom = r || ROOM_CODE || Math.random().toString(36).substring(2, 6).toUpperCase();
   document.getElementById('welcome-modal-backdrop').classList.remove('open');
   if (finalRoom !== ROOM_CODE) {
@@ -625,6 +628,78 @@ function updateDisplayName() {
 }
 function copyRoomLink() { navigator.clipboard?.writeText(window.location.href); showFxBanner(`📋 Room ${ROOM_CODE} link copied!`); }
 function addCoins(n) { myCoins += n; document.getElementById('coin-balance').textContent = myCoins.toLocaleString(); document.getElementById('modal-coin-balance').textContent = myCoins.toLocaleString(); }
+    async function loadOrCreateProfile(stageName) {
+  if (!supabaseClient && window.supabase && SUPABASE_URL.includes('supabase.co')) {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+  if (!supabaseClient || !stageName || stageName.startsWith('Guest_')) return;
+
+  const { data } = await supabaseClient
+    .from('profiles')
+    .select('*')
+    .eq('stage_name', stageName)
+    .maybeSingle();
+
+  if (data) {
+    myCoins = data.coins;
+    myStats = { spades_wins: data.spades_wins, boston_count: data.boston_count, tonk_wins: data.tonk_wins };
+    document.getElementById('coin-balance').textContent = myCoins.toLocaleString();
+    document.getElementById('modal-coin-balance').textContent = myCoins.toLocaleString();
+    logFeed(`💾 Welcome back <strong>${stageName}</strong>! Loaded <strong>${myCoins.toLocaleString()}</strong> saved coins.`, true);
+  } else {
+    await supabaseClient.from('profiles').upsert({
+      stage_name: stageName,
+      coins: myCoins,
+      spades_wins: 0,
+      boston_count: 0,
+      tonk_wins: 0
+    });
+  }
+}
+
+async function saveMyProfile() {
+  if (!supabaseClient || !myDisplayName || myDisplayName.startsWith('Guest_')) return;
+  await supabaseClient.from('profiles').upsert({
+    stage_name: myDisplayName,
+    coins: myCoins,
+    spades_wins: myStats.spades_wins,
+    boston_count: myStats.boston_count,
+    tonk_wins: myStats.tonk_wins,
+    updated_at: new Date().toISOString()
+  });
+}
+
+async function loadLeaderboard() {
+  const tbody = document.getElementById('leaderboard-tbody');
+  if (!supabaseClient && window.supabase && SUPABASE_URL.includes('supabase.co')) {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+  if (!supabaseClient) {
+    tbody.innerHTML = '<tr><td colspan="6" style="padding:12px; text-align:center;">Connect Supabase to view live standings.</td></tr>';
+    return;
+  }
+  const { data, error } = await supabaseClient
+    .from('profiles')
+    .select('*')
+    .order('coins', { ascending: false })
+    .limit(15);
+
+  if (error || !data || !data.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="padding:12px; text-align:center;">No ranked players yet — play a round!</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = data.map((row, idx) => `
+    <tr style="border-bottom:1px solid var(--border-subtle);">
+      <td style="padding:8px; font-weight:800; color:${idx === 0 ? '#fcd34d' : '#fff'};">#${idx + 1}</td>
+      <td style="padding:8px; font-weight:700;">${row.stage_name}</td>
+      <td style="padding:8px; color:#fcd34d; font-weight:700;">${row.coins.toLocaleString()}</td>
+      <td style="padding:8px;">${row.boston_count}</td>
+      <td style="padding:8px;">${row.spades_wins}</td>
+      <td style="padding:8px;">${row.tonk_wins}</td>
+    </tr>
+  `).join('');
+}
 function openLoungeModal(tab = 'gifts') { document.getElementById('lounge-modal-backdrop').classList.add('open'); switchModalTab(tab); }
 function closeLoungeModal() { document.getElementById('lounge-modal-backdrop').classList.remove('open'); }
 function switchModalTab(tab) {
