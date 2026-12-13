@@ -423,10 +423,11 @@ function submitWelcomeEntry() {
   const n = document.getElementById('welcome-name-input').value.trim();
   const r = document.getElementById('welcome-room-input').value.trim().toUpperCase();
   if (n) { myDisplayName = n; document.getElementById('user-badge').textContent = myDisplayName; }loadOrCreateProfile(myDisplayName);
-  const finalRoom = r || ROOM_CODE || Math.random().toString(36).substring(2, 6).toUpperCase();
+  const finalRoom = r || Math.random().toString(36).substring(2, 6).toUpperCase();
   document.getElementById('welcome-modal-backdrop').classList.remove('open');
   if (finalRoom !== ROOM_CODE) {
     ROOM_CODE = finalRoom;
+    isRoomHost = !r;
     document.getElementById('room-code-display').textContent = ROOM_CODE;
     window.history.replaceState({}, '', `${window.location.pathname}?room=${ROOM_CODE}`);
     if (roomChannel) { roomChannel.unsubscribe(); roomChannel = null; }
