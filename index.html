@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Take10 -Live | Social Audio/Video Stage & Card Lounge</title>
    <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
-  <style>
+  <script src="https://jsdelivr.net"></script> 
+  <style> 
     :root {
       --bg-dark: #0b0d14;
       --bg-panel: #131724;
@@ -691,6 +691,20 @@
         </div>
       </div>
     </div>
+  </div> 
+  <!-- BOSTON & SANDBAGGED SPLASH POP-UP -->
+  <div id="spades-splash-overlay" onclick="if(event.target===this) closeSpadesSplash()">
+    <div id="spades-splash-card" class="splash-card boston">
+      <div id="splash-emoji" style="font-size:3.5rem; margin-bottom:6px;">👑♠️</div>
+      <div id="splash-title" style="font-size:2rem; font-weight:900; letter-spacing:1px; color:#fcd34d;">BOSTON!</div>
+      <div id="splash-subtitle" style="font-size:1rem; font-weight:700; color:#fff; margin:6px 0 12px;">13 / 13 BOOK SWEEP!</div>
+      <p id="splash-desc" style="font-size:0.88rem; color:#d1d5db; line-height:1.45; margin-bottom:18px;"></p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn-primary" onclick="shareSpadesSplash()">📋 Copy Brag Link</button>
+        <button class="btn-secondary" onclick="closeSpadesSplash()">Back to Table</button>
+      </div>
+      <div style="margin-top:14px; font-size:0.72rem; color:#9ca3af;">Played Live on <strong>Take10 -Live</strong></div>
+    </div>
   </div>
 <script>
   (function loadCDNs() {
@@ -1127,6 +1141,8 @@ function evaluateSpadesTrick(trick) {
 
 function scoreSpadesTeam(seatA, seatB, bags) {
   let delta = 0, newBags = bags, teamBid = 0, teamTricks = 0;
+  let hitBoston = false, hitSandbag = false;
+
   [seatA, seatB].forEach(s => {
     if (s.bid === 0) {
       if (s.tricks === 0) delta += 100;
@@ -1136,6 +1152,11 @@ function scoreSpadesTeam(seatA, seatB, bags) {
       teamTricks += s.tricks;
     }
   });
+
+  if (seatA.tricks + seatB.tricks === 13) {
+    hitBoston = true;
+  }
+
   if (teamBid > 0) {
     if (teamTricks >= teamBid) {
       const over = teamTricks - teamBid;
@@ -1145,8 +1166,14 @@ function scoreSpadesTeam(seatA, seatB, bags) {
       delta -= (teamBid * 10);
     }
   }
-  if (newBags >= 10) { delta -= 100; newBags -= 10; }
-  return { delta, newBags };
+
+  if (newBags >= 10) {
+    delta -= 100;
+    newBags -= 10;
+    hitSandbag = true;
+  }
+
+  return { delta, newBags, hitBoston, hitSandbag };
 }
 
 function hostScoreSpadesHand() {
@@ -1155,6 +1182,22 @@ function hostScoreSpadesHand() {
   spadesState.scores.team1 += t1.delta; spadesState.bags.team1 = t1.newBags;
   spadesState.scores.team2 += t2.delta; spadesState.bags.team2 = t2.newBags;
   spadesState.phase = 'HAND_OVER';
+
+  let splashPayload = null;
+  if (t1.hitBoston) {
+    splashPayload = { type: 'boston', team: `Team 1 (${spadesState.seats.south.name} & ${spadesState.seats.north.name})` };
+  } else if (t2.hitBoston) {
+    splashPayload = { type: 'boston', team: `Team 2 (${spadesState.seats.west.name} & ${spadesState.seats.east.name})` };
+  } else if (t1.hitSandbag) {
+    splashPayload = { type: 'sandbagged', team: `Team 1 (${spadesState.seats.south.name} & ${spadesState.seats.north.name})` };
+  } else if (t2.hitSandbag) {
+    splashPayload = { type: 'sandbagged', team: `Team 2 (${spadesState.seats.west.name} & ${spadesState.seats.east.name})` };
+  }
+
+  if (splashPayload) {
+    triggerSpadesSplash(splashPayload);
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: splashPayload });
+  }
 
   const allHumans = SPADES_ORDER.every(s => spadesState.seats[s] && !spadesState.seats[s].isBot);
   if (allHumans && !fullTableBountyClaimed) {
@@ -1173,6 +1216,46 @@ function hostScoreSpadesHand() {
   syncSpadesState();
 }
 
+let lastSplashText = '';
+
+function triggerSpadesSplash({ type, team }) {
+  const overlay = document.getElementById('spades-splash-overlay');
+  const card = document.getElementById('spades-splash-card');
+  const emoji = document.getElementById('splash-emoji');
+  const title = document.getElementById('splash-title');
+  const sub = document.getElementById('splash-subtitle');
+  const desc = document.getElementById('splash-desc');
+
+  if (type === 'boston') {
+    card.className = 'splash-card boston';
+    emoji.textContent = '👑♠️';
+    title.textContent = 'BOSTON!';
+    title.style.color = '#fcd34d';
+    sub.textContent = '13 / 13 BOOK SWEEP!';
+    desc.textContent = `${team} ran the entire table and swept all 13 books! Bow down to the new Spades royalty.`;
+    lastSplashText = `👑♠️ WE JUST RAN A 13-BOOK BOSTON ON TAKE10-LIVE! Come try to take our seat: ${window.location.href}`;
+    logFeed(`👑 <strong>BOSTON!</strong> ${team} swept all 13 tricks!`, true);
+  } else {
+    card.className = 'splash-card sandbagged';
+    emoji.textContent = '🎒💥';
+    title.textContent = 'SANDBAGGED!';
+    title.style.color = '#fca5a5';
+    sub.textContent = '10 BAGS = -100 PENALTY!';
+    desc.textContent = `${team} got greedy with overtricks, busted the 10-bag limit, and just got hit with a -100 point penalty!`;
+    lastSplashText = `🎒💥 SOMEBODY JUST GOT SANDBAGGED FOR -100 ON TAKE10-LIVE! Pull up to the table: ${window.location.href}`;
+    logFeed(`🎒 <strong>SANDBAGGED!</strong> ${team} hit 10 bags (-100 pts)!`, true);
+  }
+  overlay.classList.add('open');
+}
+
+function closeSpadesSplash() {
+  document.getElementById('spades-splash-overlay').classList.remove('open');
+}
+
+function shareSpadesSplash() {
+  navigator.clipboard?.writeText(lastSplashText);
+  showFxBanner('📋 Brag message & room link copied to clipboard!');
+}
 function syncSpadesState() {
   renderSpadesUI();
   if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
