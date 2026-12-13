@@ -4,9 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Take10 -Live | Social Audio/Video Stage & Card Lounge</title>
-   <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script> 
-  <style> 
+  <style>
     :root {
       --bg-dark: #0b0d14;
       --bg-panel: #131724;
@@ -21,349 +19,87 @@
       --text-muted: #9ca3af;
       --border-subtle: #262c40;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; }
     body { background: var(--bg-dark); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; transition: filter 0.25s; }
-
-    /* Top Header */
-    header {
-      background: var(--bg-panel);
-      border-bottom: 1px solid var(--border-subtle);
-      padding: 10px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
+    header { background: var(--bg-panel); border-bottom: 1px solid var(--border-subtle); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.25rem; }
     .brand span { background: linear-gradient(90deg, #ec4899, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
     .badge-18 { background: #dc2626; color: #fff; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
-
     .header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .pill {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 0.82rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      color: var(--text-main);
-    }
+    .pill { background: var(--bg-card); border: 1px solid var(--border-subtle); padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-main); }
     .pill.active-green { border-color: var(--accent-green); color: #6ee7b7; }
     .pill.active-gold { border-color: var(--accent-gold); color: #fcd34d; }
-
-    /* Game Navigation Tabs */
-    .nav-bar {
-      background: #0f121d;
-      padding: 8px 20px;
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
+    .nav-bar { background: #0f121d; padding: 8px 20px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tab-btn {
-      background: var(--bg-card);
-      color: var(--text-muted);
-      border: 1px solid var(--border-subtle);
-      padding: 7px 14px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.15s;
-    }
+    .tab-btn { background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border-subtle); padding: 7px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
     .tab-btn.active { background: var(--accent-pink); color: #fff; border-color: var(--accent-pink); }
-
-    /* Main Workspace Grid */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1fr 320px;
-      gap: 16px;
-      padding: 16px 20px;
-      flex: 1;
-    }
+    .main-grid { display: grid; grid-template-columns: 1fr 310px; gap: 16px; padding: 16px 20px; flex: 1; }
     @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
-
-    /* Stage Seats */
-    .stage-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 12px;
-      margin-bottom: 16px;
-    }
+    .stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
     @media (max-width: 720px) { .stage-grid { grid-template-columns: repeat(2, 1fr); } }
-
-    .stage-seat {
-      background: var(--bg-panel);
-      border: 2px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
-      position: relative;
-      min-height: 145px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .stage-seat.hot-seat { border-color: var(--accent-gold); box-shadow: 0 0 15px rgba(245, 158, 11, 0.15); }
-    .hot-badge {
-      position: absolute;
-      top: -10px;
-      background: var(--accent-gold);
-      color: #000;
-      font-size: 0.65rem;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 10px;
-    }
-    .seat-avatar {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: var(--bg-card);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-top: 8px;
-      border: 2px solid var(--border-subtle);
-      overflow: hidden;
-    }
-    .seat-btn {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border-subtle);
-      padding: 5px 12px;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      cursor: pointer;
-      width: 100%;
-    }
+    .stage-seat { background: var(--bg-panel); border: 2px solid var(--border-subtle); border-radius: 12px; padding: 10px; text-align: center; position: relative; min-height: 155px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+    .stage-seat.hot-seat { border-color: var(--accent-gold); box-shadow: 0 0 15px rgba(245, 158, 11, 0.2); }
+    .hot-badge { position: absolute; top: -10px; background: var(--accent-gold); color: #000; font-size: 0.65rem; font-weight: 800; padding: 2px 8px; border-radius: 10px; z-index: 2; }
+    .seat-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--bg-card); display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--text-muted); margin-top: 6px; border: 2px solid var(--border-subtle); overflow: hidden; transition: 0.2s; }
+    .seat-avatar.video-active { width: 124px; height: 94px; border-radius: 12px; border-color: var(--accent-green); }
+    .seat-btn { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-subtle); padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; width: 100%; }
     .seat-btn:hover { border-color: var(--accent-pink); }
-
-    /* Game Panels */
-    .game-container {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      padding: 16px;
-    }
+    .game-container { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 16px; }
     .game-panel { display: none; }
     .game-panel.active { display: block; }
-
-    /* Felt Table */
-    .felt-table {
-      background: var(--felt-green);
-      border: 4px solid var(--felt-border);
-      border-radius: 16px;
-      padding: 16px;
-      min-height: 360px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: relative;
-      box-shadow: inset 0 0 40px rgba(0,0,0,0.45);
-    }
-
-    .table-seat-card {
-      background: rgba(11, 13, 20, 0.78);
-      border: 2px solid transparent;
-      padding: 8px 14px;
-      border-radius: 10px;
-      text-align: center;
-      min-width: 135px;
-    }
+    .felt-table { background: var(--felt-green); border: 4px solid var(--felt-border); border-radius: 16px; padding: 16px; min-height: 350px; display: flex; flex-direction: column; justify-content: space-between; position: relative; box-shadow: inset 0 0 40px rgba(0,0,0,0.45); }
+    .table-seat-card { background: rgba(11, 13, 20, 0.8); border: 2px solid transparent; padding: 8px 14px; border-radius: 10px; text-align: center; min-width: 135px; }
     .table-seat-card.active-turn { border-color: var(--accent-gold); box-shadow: 0 0 12px rgba(245, 158, 11, 0.5); }
-
-    .btn-primary {
-      background: var(--accent-pink);
-      color: #fff;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .btn-secondary {
-      background: var(--bg-card);
-      color: var(--text-main);
-      border: 1px solid var(--border-subtle);
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-secondary:hover { border-color: var(--accent-purple); }
-
-    /* Playing Cards */
-    .playing-card {
-      background: #ffffff;
-      color: #111827;
-      font-weight: 800;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 2px solid #9ca3af;
-      min-width: 48px;
-      text-align: center;
-      user-select: none;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.45);
-      transition: transform 0.12s;
-      font-size: 0.95rem;
-    }
+    .btn-primary { background: var(--accent-pink); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
+    .btn-secondary { background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-subtle); padding: 6px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .playing-card { background: #fff; color: #111827; font-weight: 800; padding: 9px 11px; border-radius: 8px; border: 2px solid #9ca3af; min-width: 46px; text-align: center; user-select: none; box-shadow: 0 3px 8px rgba(0,0,0,0.45); font-size: 0.92rem; }
     .playing-card.red { color: #dc2626; }
     .playing-card.clickable { cursor: pointer; border-color: var(--accent-gold); }
     .playing-card.clickable:hover { transform: translateY(-6px); }
     .playing-card.selected { transform: translateY(-10px); border-color: var(--accent-pink); box-shadow: 0 0 12px var(--accent-pink); }
-
-    /* Chat & Feed Sidebar */
-    .sidebar {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: 14px;
-      display: flex;
-      flex-direction: column;
-      height: calc(100vh - 135px);
-      min-height: 500px;
-    }
+    .sidebar { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 14px; display: flex; flex-direction: column; height: calc(100vh - 135px); min-height: 480px; }
     .sidebar-header { padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); font-weight: 700; }
     .feed-messages { flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; }
     .feed-msg { background: var(--bg-card); padding: 8px 10px; border-radius: 8px; line-height: 1.35; }
     .feed-msg.system { background: rgba(139, 92, 246, 0.15); border-left: 3px solid var(--accent-purple); color: #ddd6fe; }
     .sidebar-inputs { padding: 12px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; }
     .input-row { display: flex; gap: 6px; }
-    .input-row input {
-      flex: 1;
-      background: var(--bg-dark);
-      border: 1px solid var(--border-subtle);
-      color: #fff;
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-    }
-
-    /* Coin Store & Gift/Sabotage Modal */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 7, 12, 0.85);
-      backdrop-filter: blur(6px);
-      z-index: 9999;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
+    .input-row input { flex: 1; background: var(--bg-dark); border: 1px solid var(--border-subtle); color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 0.85rem; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(5, 7, 12, 0.86); backdrop-filter: blur(6px); z-index: 9999; align-items: center; justify-content: center; padding: 16px; }
     .modal-backdrop.open { display: flex; }
-
-    .lounge-modal {
-      background: var(--bg-panel);
-      border: 2px solid var(--border-subtle);
-      border-radius: 16px;
-      width: 100%;
-      max-width: 620px;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
-    }
-
-    .modal-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border-subtle);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .modal-tabs {
-      display: flex;
-      gap: 8px;
-      padding: 12px 20px 0;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-    .modal-tab {
-      background: transparent;
-      color: var(--text-muted);
-      border: none;
-      border-bottom: 3px solid transparent;
-      padding: 8px 14px;
-      font-weight: 700;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-    .modal-tab.active {
-      color: #fff;
-      border-bottom-color: var(--accent-pink);
-    }
-
-    .store-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-      gap: 12px;
-      padding: 18px 20px;
-    }
-    .store-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 14px;
-      text-align: center;
-      position: relative;
-      transition: 0.15s;
-    }
-    .store-card:hover { border-color: var(--accent-gold); transform: translateY(-3px); }
+    .lounge-modal { background: var(--bg-panel); border: 2px solid var(--border-subtle); border-radius: 16px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; }
+    .modal-tabs { display: flex; gap: 8px; padding: 12px 20px 0; border-bottom: 1px solid var(--border-subtle); }
+    .modal-tab { background: transparent; color: var(--text-muted); border: none; border-bottom: 3px solid transparent; padding: 8px 14px; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .modal-tab.active { color: #fff; border-bottom-color: var(--accent-pink); }
+    .store-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; padding: 18px 20px; }
+    .store-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 14px; text-align: center; position: relative; }
     .store-card.popular { border: 2px solid var(--accent-pink); }
-    .store-badge {
-      position: absolute;
-      top: -10px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: var(--accent-pink);
-      color: #fff;
-      font-size: 0.65rem;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 10px;
-    }
+    .store-badge { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--accent-pink); color: #fff; font-size: 0.65rem; font-weight: 800; padding: 2px 8px; border-radius: 10px; }
+    .splash-card { border-radius: 20px; padding: 28px 24px; max-width: 430px; width: 100%; text-align: center; }
+    .splash-card.boston { background: radial-gradient(circle at top, #1e1b4b, #0b0d14); border: 3px solid #f59e0b; box-shadow: 0 0 45px rgba(245, 158, 11, 0.55); }
+    .splash-card.sandbagged { background: radial-gradient(circle at top, #450a0a, #0b0d14); border: 3px solid #ef4444; box-shadow: 0 0 45px rgba(239, 68, 68, 0.55); }
     #fx-banner { display: none; position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, #ec4899, #8b5cf6); color: #fff; font-weight: 800; padding: 10px 22px; border-radius: 30px; z-index: 9000; }
     @keyframes shakeScreen { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
     .shake-fx { animation: shakeScreen 0.35s ease-in-out 2; }
   </style>
 </head>
 <body>
-
-  <!-- TOP HEADER -->
   <header>
     <div class="brand">
       <div>Take10 <span>-Live</span></div>
       <span class="badge-18">18+</span>
     </div>
-
     <div class="header-controls">
-      <div class="pill" onclick="copyRoomLink()" title="Click to copy Room Invite Link">
-        Room: <strong id="room-code-display" style="color:#ec4899;">NK8Y</strong> 📋
-      </div>
+      <div class="pill" onclick="copyRoomLink()" title="Copy Room Link">Room: <strong id="room-code-display" style="color:#ec4899;">NK8Y</strong> 📋</div>
       <button id="btn-seat-mode" class="pill" onclick="toggleStageSize()">🪑 5 Seats</button>
-      <div class="pill active-gold" onclick="openLoungeModal('store')" title="Open Coin Store">
-        🪙 <span id="coin-balance">1,500</span> <span style="font-size:0.72rem; background:#f59e0b; color:#000; padding:1px 6px; border-radius:10px; font-weight:800;">+ Buy</span>
-      </div>
+      <div class="pill active-gold" onclick="openLoungeModal('store')">🪙 <span id="coin-balance">1,500</span> <span style="font-size:0.7rem; background:#f59e0b; color:#000; padding:1px 6px; border-radius:10px; font-weight:800;">+ Buy</span></div>
       <button id="btn-mic" class="pill" onclick="toggleMic()">🎙️ Mic Off</button>
       <button id="btn-cam" class="pill" onclick="toggleCam()">📷 Cam Off</button>
       <div id="user-badge" class="pill">Guest</div>
-      <div id="sync-status" class="pill active-green">● Live Synced</div>
     </div>
   </header>
 
-  <!-- GAME NAVIGATION BAR -->
   <div class="nav-bar">
     <div class="tabs">
       <span style="color:var(--text-muted); font-size:0.8rem; align-self:center; margin-right:4px;">TABLES:</span>
@@ -372,44 +108,35 @@
       <button class="tab-btn" onclick="switchTab('trivia', this)">💡 Trivia</button>
       <button class="tab-btn" onclick="switchTab('wheel', this)">🎡 Wheel</button>
     </div>
-
     <div class="header-controls">
       <button class="pill" onclick="openLoungeModal('gifts')">🎁 Gifts &amp; Sabotages</button>
       <button class="pill active-gold" onclick="openLoungeModal('store')">🪙 Coin Store</button>
     </div>
   </div>
 
-  <!-- MAIN WORKSPACE -->
   <div id="main-workspace" class="main-grid">
     <div>
-      <!-- 5-SEAT STAGE -->
       <div id="stage-grid" class="stage-grid"></div>
-
-      <!-- GAME TABLES CONTAINER -->
       <div class="game-container">
-
-        <!-- TAB 1: SPADES -->
+        <!-- SPADES TAB -->
         <div id="tab-spades" class="game-panel active">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
             <div>
-              <h3 style="display:flex; align-items:center; gap:8px;">
-                ♠️ 4-Player Spades
-                <span id="spades-role-badge" style="font-size:0.72rem; background:#f59e0b; color:#000; padding:2px 8px; border-radius:12px;">👑 You Are Host</span>
-              </h3>
-              <small id="spades-status-text" style="color:var(--text-muted);">Click 'Sit Here' to join a team, then Host clicks 'Deal Cards'.</small>
+              <h3 style="display:flex; align-items:center; gap:8px;">♠️ 4-Player Spades <span id="spades-role-badge" style="font-size:0.72rem; background:#f59e0b; color:#000; padding:2px 8px; border-radius:12px;">👑 Host</span></h3>
+              <small id="spades-status-text" style="color:var(--text-muted);">Click 'Sit Here' to join a seat, then Host clicks 'Deal Cards'.</small>
             </div>
-
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; background:var(--bg-card); padding:6px 10px; border-radius:8px; cursor:pointer; border:1px solid var(--border-subtle);">
                 <input type="checkbox" id="toggle-jokers" onchange="hostToggleJokers(this.checked)" />
-                <span>🃏 Big/Little Jokers</span>
+                <span>🃏 Jokers</span>
               </label>
-              <button id="btn-spades-bots" class="btn-secondary" onclick="hostFillSpadesBots()">🤖 Fill Empty Seats w/ Bots</button>
+              <button class="btn-secondary" onclick="previewNextSplash()">🎉 Test Splash</button>
+              <button id="btn-spades-bots" class="btn-secondary" onclick="hostFillSpadesBots()">🤖 Fill Bots</button>
               <button id="btn-deal-spades" class="btn-primary" onclick="hostDealSpades()">Deal Cards</button>
             </div>
           </div>
 
-          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; background:var(--bg-dark); padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:0.88rem;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; background:var(--bg-dark); padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:0.86rem;">
             <div><strong>Team 1 (S &amp; N):</strong> <span id="t1-score">0</span> pts (<span id="t1-bags">0</span>/10 bags) | Bid: <span id="t1-bid">-</span></div>
             <div><strong>Trump:</strong> <span id="spades-broken-status">♠️ Unbroken</span></div>
             <div><strong>Team 2 (W &amp; E):</strong> <span id="t2-score">0</span> pts (<span id="t2-bags">0</span>/10 bags) | Bid: <span id="t2-bid">-</span></div>
@@ -428,29 +155,25 @@
                 <button id="sit-north" class="btn-secondary" style="padding:3px 10px; font-size:0.75rem;" onclick="requestSpadesSit('north')">Sit Here</button>
               </div>
             </div>
-
             <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0;">
               <div id="seat-west" class="table-seat-card">
                 <div style="font-weight:700; font-size:0.82rem;">West (Team 2)</div>
                 <div id="player-west" style="font-size:0.78rem; color:var(--text-muted); margin:3px 0;">Empty</div>
                 <button id="sit-west" class="btn-secondary" style="padding:3px 10px; font-size:0.75rem;" onclick="requestSpadesSit('west')">Sit Here</button>
               </div>
-
-              <div style="position:relative; width:230px; height:155px; background:rgba(0,0,0,0.28); border-radius:12px; display:flex; align-items:center; justify-content:center;">
+              <div style="position:relative; width:220px; height:150px; background:rgba(0,0,0,0.28); border-radius:12px; display:flex; align-items:center; justify-content:center;">
                 <span id="trick-placeholder" style="color:rgba(255,255,255,0.4); font-size:0.82rem;">Trick Area</span>
                 <div id="played-north" style="position:absolute; top:6px;"></div>
                 <div id="played-south" style="position:absolute; bottom:6px;"></div>
                 <div id="played-west" style="position:absolute; left:10px;"></div>
                 <div id="played-east" style="position:absolute; right:10px;"></div>
               </div>
-
               <div id="seat-east" class="table-seat-card">
                 <div style="font-weight:700; font-size:0.82rem;">East (Team 2)</div>
                 <div id="player-east" style="font-size:0.78rem; color:var(--text-muted); margin:3px 0;">Empty</div>
                 <button id="sit-east" class="btn-secondary" style="padding:3px 10px; font-size:0.75rem;" onclick="requestSpadesSit('east')">Sit Here</button>
               </div>
             </div>
-
             <div style="display:flex; justify-content:center;">
               <div id="seat-south" class="table-seat-card">
                 <div style="font-weight:700; font-size:0.82rem;">South (Team 1)</div>
@@ -459,141 +182,115 @@
               </div>
             </div>
           </div>
-
-          <div id="my-spades-hand" style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-top:14px; min-height:60px;"></div>
-        </div>
-
-        <!-- TAB 2: TONK -->
+          <div id="my-spades-hand" style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-top:14px; min-height:58px;"></div>
+        </div> 
+              <!-- TONK TAB -->
         <div id="tab-tonk" class="game-panel">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
             <div>
-              <h3 style="display:flex; align-items:center; gap:8px;">
-                🃏 Multi-Player Tonk
-                <span id="tonk-role-badge" style="font-size:0.72rem; background:#f59e0b; color:#000; padding:2px 8px; border-radius:12px;">👑 You Are Host</span>
-              </h3>
+              <h3 style="display:flex; align-items:center; gap:8px;">🃏 Multi-Player Tonk <span id="tonk-role-badge" style="font-size:0.72rem; background:#f59e0b; color:#000; padding:2px 8px; border-radius:12px;">👑 Host</span></h3>
               <small id="tonk-status-text" style="color:var(--text-muted);">Sit at a Tonk seat (2–4 players), then Host clicks 'Deal Tonk Hand'.</small>
             </div>
-
-            <div style="display:flex; gap:8px; align-items:center;">
+            <div style="display:flex; gap:8px;">
               <button id="btn-tonk-bot" class="btn-secondary" onclick="hostAddTonkBot()">🤖 Add Bot</button>
               <button id="btn-deal-tonk" class="btn-primary" onclick="hostDealTonk()">Deal Tonk Hand</button>
             </div>
           </div>
-
-          <div class="felt-table" style="min-height:380px;">
-            <div id="tonk-seats-row" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:10px;"></div>
-
-            <div style="display:flex; flex-direction:column; align-items:center; gap:14px; margin:16px 0;">
-              <div style="display:flex; gap:28px; align-items:center;">
+          <div class="felt-table" style="min-height:360px;">
+            <div id="tonk-seats-row" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px;"></div>
+            <div style="display:flex; flex-direction:column; align-items:center; gap:12px; margin:14px 0;">
+              <div style="display:flex; gap:24px; align-items:center;">
                 <div onclick="tonkDraw('stock')" style="cursor:pointer; text-align:center; background:rgba(0,0,0,0.45); padding:10px 18px; border-radius:12px; border:2px dashed #6ee7b7;">
-                  <div style="font-size:0.72rem; color:#6ee7b7; font-weight:700; margin-bottom:4px;">STOCK (<span id="tonk-stock-count">0</span>)</div>
-                  <div style="font-size:2rem; line-height:1;">🂠</div>
-                  <div style="font-size:0.7rem; color:#d1d5db; margin-top:4px;">Click to Draw</div>
+                  <div style="font-size:0.72rem; color:#6ee7b7; font-weight:700;">STOCK (<span id="tonk-stock-count">0</span>)</div>
+                  <div style="font-size:2rem;">🂠</div>
                 </div>
-
                 <div onclick="tonkDraw('discard')" style="cursor:pointer; text-align:center; background:rgba(0,0,0,0.45); padding:10px 18px; border-radius:12px; border:2px solid #f59e0b;">
-                  <div style="font-size:0.72rem; color:#fcd34d; font-weight:700; margin-bottom:4px;">DISCARD</div>
-                  <div id="tonk-discard-slot" style="min-height:46px; display:flex; align-items:center; justify-content:center;">Empty</div>
-                  <div style="font-size:0.7rem; color:#d1d5db; margin-top:4px;">Click to Take</div>
+                  <div style="font-size:0.72rem; color:#fcd34d; font-weight:700;">DISCARD</div>
+                  <div id="tonk-discard-slot" style="min-height:44px; display:flex; align-items:center; justify-content:center;">Empty</div>
                 </div>
               </div>
- <div style="width:100%; background:rgba(0,0,0,0.3); border-radius:12px; padding:12px; min-height:76px;">
-                <div style="font-size:0.75rem; color:#d1d5db; margin-bottom:8px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-                  <span><strong>TABLE SPREADS</strong> (Select 1 card in hand + click a spread below to HIT):</span>
+              <div style="width:100%; background:rgba(0,0,0,0.3); border-radius:12px; padding:10px; min-height:70px;">
+                <div style="font-size:0.74rem; color:#d1d5db; margin-bottom:6px; display:flex; justify-content:space-between;">
+                  <span><strong>TABLE SPREADS</strong> (Select 1 card + click spread to HIT):</span>
                   <span id="tonk-drop-lock-badge" style="color:#fca5a5; font-weight:700;"></span>
                 </div>
-                <div id="tonk-spreads-area" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;"></div>
+                <div id="tonk-spreads-area" style="display:flex; gap:10px; flex-wrap:wrap;"></div>
               </div>
             </div>
-
             <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-              <button class="btn-secondary" onclick="tonkLaySpread()">Lay Selected Spread (3+)</button>
-              <button class="btn-primary" onclick="tonkDiscardSelected()">Discard Selected Card</button>
-              <button id="btn-tonk-drop" onclick="tonkCallDrop()" style="background:#f59e0b; color:#000; border:none; padding:8px 16px; border-radius:8px; font-weight:800; cursor:pointer;">🔔 DROP (Showdown)</button>
+              <button class="btn-secondary" onclick="tonkLaySpread()">Lay Spread (3+)</button>
+              <button class="btn-primary" onclick="tonkDiscardSelected()">Discard Selected</button>
+              <button id="btn-tonk-drop" onclick="tonkCallDrop()" style="background:#f59e0b; color:#000; border:none; padding:8px 16px; border-radius:8px; font-weight:800; cursor:pointer;">🔔 DROP</button>
             </div>
           </div>
-
-          <div style="margin-top:12px; text-align:center;">
-            <div style="font-size:0.85rem; color:#d1d5db; margin-bottom:8px;">
-              Your Hand Points: <strong id="tonk-my-points" style="color:#fcd34d; font-size:1rem;">0</strong> pts 
-              <span style="color:#9ca3af;">(Click cards to select/deselect)</span>
-            </div>
-            <div id="my-tonk-hand" style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; min-height:60px;"></div>
+          <div style="margin-top:10px; text-align:center;">
+            <div style="font-size:0.84rem; color:#d1d5db; margin-bottom:6px;">Hand Points: <strong id="tonk-my-points" style="color:#fcd34d;">0</strong> pts</div>
+            <div id="my-tonk-hand" style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; min-height:58px;"></div>
           </div>
         </div>
 
-        <!-- TAB 3: TRIVIA -->
+        <!-- TRIVIA TAB -->
         <div id="tab-trivia" class="game-panel">
           <h3>💡 Live Lounge Trivia</h3>
-          <p style="color:var(--text-muted); font-size:0.85rem; margin:6px 0 14px;">Quick crowd-pleaser between card matches.</p>
-          <div style="background:var(--bg-dark); padding:16px; border-radius:12px;">
-            <div style="font-weight:700; font-size:1.05rem; margin-bottom:12px;">In Spades, how many points is a successful Nil bid worth?</div>
+          <div style="background:var(--bg-dark); padding:16px; border-radius:12px; margin-top:10px;">
+            <div style="font-weight:700; margin-bottom:12px;">In Spades, how many points is a successful Nil bid worth?</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
               <button class="btn-secondary" onclick="answerTrivia(true)">+100 Points</button>
               <button class="btn-secondary" onclick="answerTrivia(false)">+50 Points</button>
               <button class="btn-secondary" onclick="answerTrivia(false)">+200 Points</button>
               <button class="btn-secondary" onclick="answerTrivia(false)">+10 Points</button>
             </div>
-            <div id="trivia-feedback" style="margin-top:10px; font-weight:700; color:#6ee7b7;"></div>
+            <div id="trivia-feedback" style="margin-top:10px; font-weight:700;"></div>
           </div>
         </div>
 
-        <!-- TAB 4: WHEEL -->
-        <div id="tab-wheel" class="game-panel">
+        <!-- WHEEL TAB -->
+        <div id="tab-wheel" class="game-panel" style="text-align:center;">
           <h3>🎡 Hot Seat Challenge Wheel</h3>
-          <p style="color:var(--text-muted); font-size:0.85rem; margin:6px 0 14px;">Spin to assign a live dare, bonus coins, or Hot Seat privilege.</p>
-          <div style="background:var(--bg-dark); padding:20px; border-radius:12px; text-align:center;">
-            <div id="wheel-result" style="font-size:1.25rem; font-weight:800; color:#fcd34d; margin-bottom:14px;">Ready to Spin!</div>
+          <div style="background:var(--bg-dark); padding:20px; border-radius:12px; margin-top:10px;">
+            <div id="wheel-result" style="font-size:1.2rem; font-weight:800; color:#fcd34d; margin-bottom:14px;">Ready to Spin!</div>
             <button class="btn-primary" onclick="spinLoungeWheel()">🎡 Spin Wheel</button>
           </div>
         </div>
-
       </div>
     </div>
 
-    <!-- SIDEBAR -->
     <aside class="sidebar">
       <div class="sidebar-header">Live Room Feed</div>
-      <div class="feed-messages" id="feed-messages">
-        <div class="feed-msg system">Welcome to Take10 -Live! Share your 4-letter Room Code to invite players.</div>
+      <div id="feed-messages" class="feed-messages">
+        <div class="feed-msg system">Welcome to Take10 -Live!</div>
       </div>
       <div class="sidebar-inputs">
         <div class="input-row">
-          <input type="text" id="chat-input" placeholder="Say something to the room..." onkeydown="if(event.key==='Enter') sendChat()" />
+          <input id="chat-input" type="text" placeholder="Say something..." onkeydown="if(event.key==='Enter') sendChat()" />
           <button class="btn-primary" onclick="sendChat()">➤</button>
         </div>
         <div class="input-row">
-          <input type="text" id="name-input" placeholder="Change display name..." />
+          <input id="name-input" type="text" placeholder="Change name..." onkeydown="if(event.key==='Enter') updateDisplayName()" />
           <button class="btn-secondary" onclick="updateDisplayName()">Set</button>
         </div>
       </div>
     </aside>
   </div>
 
-  <!-- FLOATING FX BANNER -->
   <div id="fx-banner"></div>
 
-  <!-- COIN STORE & GIFT/SABOTAGE MODAL -->
+  <!-- COIN STORE & GIFTS MODAL -->
   <div id="lounge-modal-backdrop" class="modal-backdrop" onclick="if(event.target===this) closeLoungeModal()">
     <div class="lounge-modal">
       <div class="modal-header">
-        <div>
-          <h3 style="margin:0;">🪙 Take10 Lounge Store &amp; FX</h3>
-          <small style="color:var(--text-muted);">Your Balance: <strong id="modal-coin-balance" style="color:#fcd34d;">1,500</strong> Coins</small>
-        </div>
+        <div><h3 style="margin:0;">🪙 Take10 Store &amp; FX</h3><small style="color:var(--text-muted);">Balance: <strong id="modal-coin-balance" style="color:#fcd34d;">1,500</strong> Coins</small></div>
         <button class="btn-secondary" onclick="closeLoungeModal()">✕ Close</button>
       </div>
-
       <div class="modal-tabs">
         <button id="mtab-gifts" class="modal-tab active" onclick="switchModalTab('gifts')">🎁 Gifts &amp; Sabotages</button>
         <button id="mtab-store" class="modal-tab" onclick="switchModalTab('store')">🪙 Buy Coins</button>
       </div>
-
       <div id="mview-gifts" style="padding:16px 20px;">
-        <div style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; background:var(--bg-dark); padding:10px 14px; border-radius:10px;">
-          <label style="font-size:0.85rem; font-weight:700;">🎯 Target Seat / Player:</label>
-          <select id="gift-target-select" style="background:var(--bg-card); color:#fff; border:1px solid var(--border-subtle); padding:6px 12px; border-radius:8px; font-size:0.85rem;">
-            <option value="Whole Room">🔥 Whole Lounge (All Seats)</option>
+        <div style="margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; background:var(--bg-dark); padding:10px; border-radius:8px;">
+          <label style="font-size:0.84rem; font-weight:700;">🎯 Target:</label>
+          <select id="gift-target-select" style="background:var(--bg-card); color:#fff; border:1px solid var(--border-subtle); padding:6px 10px; border-radius:8px;">
+            <option value="Whole Room">🔥 Whole Lounge</option>
             <option value="Seat 1 (Hot Seat)">👑 Seat 1 (Hot Seat)</option>
             <option value="Seat 2">🎙️ Seat 2</option>
             <option value="Seat 3">🎙️ Seat 3</option>
@@ -601,148 +298,57 @@
             <option value="Seat 5">🎙️ Seat 5</option>
           </select>
         </div>
-
-        <h4 style="font-size:0.82rem; color:#6ee7b7; margin-bottom:8px; text-transform:uppercase;">🎁 Hype &amp; Support Gifts</h4>
-        <div class="store-grid" style="padding:0 0 16px 0;">
-          <div class="store-card">
-            <div style="font-size:1.8rem;">👏</div>
-            <div style="font-weight:700; margin:4px 0;">Table Applause</div>
-            <div style="color:#fcd34d; font-size:0.85rem; font-weight:800; margin-bottom:8px;">25 🪙</div>
-            <button class="btn-secondary" style="width:100%;" onclick="sendCatalogItem('👏 Table Applause', 25, 'gift')">Send</button>
-          </div>
-          <div class="store-card">
-            <div style="font-size:1.8rem;">🌹</div>
-            <div style="font-weight:700; margin:4px 0;">VIP Rose</div>
-            <div style="color:#fcd34d; font-size:0.85rem; font-weight:800; margin-bottom:8px;">100 🪙</div>
-            <button class="btn-secondary" style="width:100%;" onclick="sendCatalogItem('🌹 VIP Rose', 100, 'gift')">Send</button>
-          </div>
-          <div class="store-card popular">
-            <div class="store-badge">SHOWSTOPPER</div>
-            <div style="font-size:1.8rem;">👑</div>
-            <div style="font-weight:700; margin:4px 0;">Take10 Crown</div>
-             <div style="color:#fcd34d; font-size:0.85rem; font-weight:800; margin-bottom:8px;">500 🪙</div>
-            <button class="btn-primary" style="width:100%;" onclick="sendCatalogItem('👑 Take10 Crown', 500, 'gift')">Send Crown</button>
-          </div>
-        </div>
-
-        <h4 style="font-size:0.82rem; color:#fca5a5; margin-bottom:8px; text-transform:uppercase;">😈 Live Table Sabotages</h4>
         <div class="store-grid" style="padding:0;">
-          <div class="store-card">
-            <div style="font-size:1.8rem;">📯</div>
-            <div style="font-weight:700; margin:4px 0;">"RENEG!" Airhorn</div>
-            <div style="color:#fcd34d; font-size:0.85rem; font-weight:800; margin-bottom:8px;">50 🪙</div>
-            <button class="btn-secondary" style="width:100%;" onclick="sendCatalogItem('📯 RENEG Airhorn', 50, 'sabotage')">Drop</button>
-          </div>
-          <div class="store-card">
-            <div style="font-size:1.8rem;">📳</div>
-            <div style="font-weight:700; margin:4px 0;">Earthquake Shake</div>
-            <div style="color:#fcd34d; font-size:0.85rem; font-weight:800; margin-bottom:8px;">150 🪙</div>
-            <button class="btn-secondary" style="width:100%;" onclick="sendCatalogItem('📳 Earthquake Shake', 150, 'sabotage')">Shake Table</button>
-          </div>
-          <div class="store-card">
-            <div style="font-size:1.8rem;">🕶️</div>
-            <div style="font-weight:700; margin:4px 0;">Blackout Flash</div>
-            <div style="color:#fcd34d; font-size:0.85rem; font-weight:800; margin-bottom:8px;">300 🪙</div>
-            <button class="btn-secondary" style="width:100%;" onclick="sendCatalogItem('🕶️ Blackout Flash', 300, 'sabotage')">Trigger</button>
-          </div>
+          <div class="store-card"><div style="font-size:1.6rem;">👏</div><div style="font-weight:700;">Applause</div><div style="color:#fcd34d; margin:4px 0;">25 🪙</div><button class="btn-secondary" style="width:100%;" onclick="sendCatalogItem('👏 Applause', 25)">Send</button></div>
+          <div class="store-card popular"><div class="store-badge">VIP</div><div style="font-size:1.6rem;">👑</div><div style="font-weight:700;">Take10 Crown</div><div style="color:#fcd34d; margin:4px 0;">500 🪙</div><button class="btn-primary" style="width:100%;" onclick="sendCatalogItem('👑 Take10 Crown', 500)">Send</button></div>
+          <div class="store-card"><div style="font-size:1.6rem;">📳</div><div style="font-weight:700;">Earthquake</div><div style="color:#fcd34d; margin:4px 0;">150 🪙</div><button class="btn-secondary" style="width:100%;" onclick="sendCatalogItem('📳 Earthquake Shake', 150)">Shake</button></div>
+          <div class="store-card"><div style="font-size:1.6rem;">🕶️</div><div style="font-weight:700;">Blackout</div><div style="color:#fcd34d; margin:4px 0;">300 🪙</div><button class="btn-secondary" style="width:100%;" onclick="sendCatalogItem('🕶️ Blackout Flash', 300)">Flash</button></div>
         </div>
       </div>
-
       <div id="mview-store" style="display:none;">
         <div class="store-grid">
-          <div class="store-card">
-            <div style="font-size:1.5rem;">🪙</div>
-            <div style="font-weight:800; margin-top:4px;">Starter Stack</div>
-            <div style="font-size:1.1rem; font-weight:800; color:#fcd34d; margin:6px 0;">450 Coins</div>
-            <button class="btn-secondary" style="width:100%;" onclick="purchaseCoinPack('Starter Stack', 450, '$4.99')">$4.99</button>
-          </div>
-          <div class="store-card">
-            <div style="font-size:1.5rem;">🪙🪙</div>
-            <div style="font-weight:800; margin-top:4px;">Table Runner</div>
-            <div style="font-size:1.1rem; font-weight:800; color:#fcd34d; margin:6px 0;">1,050 Coins</div>
-            <small style="display:block; color:#6ee7b7; font-size:0.72rem; margin-bottom:6px;">+50 Bonus Coins</small>
-            <button class="btn-secondary" style="width:100%;" onclick="purchaseCoinPack('Table Runner', 1050, '$9.99')">$9.99</button>
-          </div>
-          <div class="store-card popular">
-            <div class="store-badge">MOST POPULAR</div>
-            <div style="font-size:1.5rem;">💰</div>
-            <div style="font-weight:800; margin-top:4px;">High Roller</div>
-            <div style="font-size:1.1rem; font-weight:800; color:#fcd34d; margin:6px 0;">2,750 Coins</div>
-            <small style="display:block; color:#6ee7b7; font-size:0.72rem; margin-bottom:6px;">+250 Bonus Coins</small>
-            <button class="btn-primary" style="width:100%;" onclick="purchaseCoinPack('High Roller', 2750, '$24.99')">$24.99</button>
-          </div>
-          <div class="store-card">
-            <div style="font-size:1.5rem;">💎</div>
-            <div style="font-weight:800; margin-top:4px;">VIP Lounge</div>
-            <div style="font-size:1.1rem; font-weight:800; color:#fcd34d; margin:6px 0;">5,750 Coins</div>
-            <small style="display:block; color:#6ee7b7; font-size:0.72rem; margin-bottom:6px;">+750 Bonus Coins</small>
-            <button class="btn-secondary" style="width:100%;" onclick="purchaseCoinPack('VIP Lounge', 5750, '$49.99')">$49.99</button>
-          </div>
-          <div class="store-card">
-            <div style="font-size:1.5rem;">👑</div>
-            <div style="font-weight:800; margin-top:4px;">Whale Vault</div>
-            <div style="font-size:1.1rem; font-weight:800; color:#fcd34d; margin:6px 0;">12,000 Coins</div>
-            <small style="display:block; color:#6ee7b7; font-size:0.72rem; margin-bottom:6px;">+2,000 Bonus Coins</small>
-            <button class="btn-secondary" style="width:100%;" onclick="purchaseCoinPack('Whale Vault', 12000, '$99.99')">$99.99</button>
-          </div>
-        </div>
-        <div style="padding:0 20px 16px; text-align:center; font-size:0.75rem; color:var(--text-muted);">
-          18+ Only • Virtual coins are for in-lounge entertainment, gifts &amp; table FX.
+          <div class="store-card"><div style="font-weight:800;">Starter</div><div style="color:#fcd34d; margin:6px 0;">450 Coins</div><button class="btn-secondary" style="width:100%;" onclick="purchaseCoinPack('Starter', 450, '$4.99')">$4.99</button></div>
+          <div class="store-card popular"><div class="store-badge">POPULAR</div><div style="font-weight:800;">High Roller</div><div style="color:#fcd34d; margin:6px 0;">2,750 Coins</div><button class="btn-primary" style="width:100%;" onclick="purchaseCoinPack('High Roller', 2750, '$24.99')">$24.99</button></div>
+          <div class="store-card"><div style="font-weight:800;">Whale Vault</div><div style="color:#fcd34d; margin:6px 0;">12,000 Coins</div><button class="btn-secondary" style="width:100%;" onclick="purchaseCoinPack('Whale Vault', 12000, '$99.99')">$99.99</button></div>
         </div>
       </div>
     </div>
-  </div> 
+  </div>
+
   <!-- BOSTON & SANDBAGGED SPLASH POP-UP -->
   <div id="spades-splash-overlay" onclick="if(event.target===this) closeSpadesSplash()">
     <div id="spades-splash-card" class="splash-card boston">
       <div id="splash-emoji" style="font-size:3.5rem; margin-bottom:6px;">👑♠️</div>
-      <div id="splash-title" style="font-size:2rem; font-weight:900; letter-spacing:1px; color:#fcd34d;">BOSTON!</div>
+      <div id="splash-title" style="font-size:2rem; font-weight:900; color:#fcd34d;">BOSTON!</div>
       <div id="splash-subtitle" style="font-size:1rem; font-weight:700; color:#fff; margin:6px 0 12px;">13 / 13 BOOK SWEEP!</div>
-      <p id="splash-desc" style="font-size:0.88rem; color:#d1d5db; line-height:1.45; margin-bottom:18px;"></p>
-      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <p id="splash-desc" style="font-size:0.88rem; color:#d1d5db; margin-bottom:18px;"></p>
+      <div style="display:flex; gap:10px; justify-content:center;">
         <button class="btn-primary" onclick="shareSpadesSplash()">📋 Copy Brag Link</button>
         <button class="btn-secondary" onclick="closeSpadesSplash()">Back to Table</button>
       </div>
-      <div style="margin-top:14px; font-size:0.72rem; color:#9ca3af;">Played Live on <strong>Take10 -Live</strong></div>
-    </div>
-  </div> 
-   <!-- WELCOME STAGE NAME & ROOM MODAL -->
-  <div id="welcome-modal-backdrop" class="modal-backdrop open" style="z-index:10001;">
-    <div class="lounge-modal" style="max-width:400px; padding:24px; text-align:center;">
-      <h2 style="margin-bottom:6px;">🎙️ Enter Take10 <span style="color:#ec4899;">-Live</span></h2>
-      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:16px;">Set your Stage Name and enter a 4-letter Room Code to join or host.</p>
-      
-      <div style="text-align:left; margin-bottom:12px;">
-        <label style="font-size:0.78rem; font-weight:700; color:#d1d5db;">STAGE NAME</label>
-        <input id="welcome-name-input" type="text" placeholder="e.g. KingSpade" style="width:100%; margin-top:4px; background:var(--bg-dark); border:1px solid var(--border-subtle); color:#fff; padding:10px 12px; border-radius:8px; font-size:0.95rem;" />
-      </div>
-
-      <div style="text-align:left; margin-bottom:18px;">
-        <label style="font-size:0.78rem; font-weight:700; color:#d1d5db;">ROOM CODE (Leave blank for new room)</label>
-        <input id="welcome-room-input" type="text" maxlength="6" placeholder="e.g. NK8Y" style="width:100%; margin-top:4px; background:var(--bg-dark); border:1px solid var(--border-subtle); color:#fff; padding:10px 12px; border-radius:8px; font-size:0.95rem; text-transform:uppercase;" />
-      </div>
-
-      <button class="btn-primary" style="width:100%; padding:11px; font-size:0.95rem;" onclick="submitWelcomeEntry()">🚀 Enter Lounge</button>
     </div>
   </div>
-<script>
-  (function loadCDNs() {
-  const urls = [
-    'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
-    'https://' + 'cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
-  ];
-  urls.forEach(u => {
-    const s = document.createElement('script');
-    s.src = u;
-    s.onload = () => {
-      if (u.includes('supabase') && !roomChannel) initRealtime();
-      if (u.includes('peerjs') && !myPeer) initPeerMedia();
-    };
-    document.head.appendChild(s);
-  });
-})();
+
+  <!-- WELCOME STAGE NAME & ROOM MODAL -->
+  <div id="welcome-modal-backdrop" class="modal-backdrop open" style="z-index:10001;">
+    <div class="lounge-modal" style="max-width:390px; padding:24px; text-align:center;">
+      <h2 style="margin-bottom:6px;">🎙️ Enter Take10 <span style="color:#ec4899;">-Live</span></h2>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">Set your Stage Name and Room Code to join or host.</p>
+      <div style="text-align:left; margin-bottom:10px;">
+        <label style="font-size:0.75rem; font-weight:700; color:#d1d5db;">STAGE NAME</label>
+        <input id="welcome-name-input" type="text" placeholder="e.g. Mama10" style="width:100%; margin-top:4px; background:var(--bg-dark); border:1px solid var(--border-subtle); color:#fff; padding:9px; border-radius:8px;" />
+      </div>
+      <div style="text-align:left; margin-bottom:16px;">
+        <label style="font-size:0.75rem; font-weight:700; color:#d1d5db;">ROOM CODE (Blank = New Room)</label>
+        <input id="welcome-room-input" type="text" maxlength="6" placeholder="e.g. NK8Y" style="width:100%; margin-top:4px; background:var(--bg-dark); border:1px solid var(--border-subtle); color:#fff; padding:9px; border-radius:8px; text-transform:uppercase;" />
+      </div>
+      <button class="btn-primary" style="width:100%; padding:10px;" onclick="submitWelcomeEntry()">🚀 Enter Lounge</button>
+    </div>
+  </div>
+  <script>
 const SUPABASE_URL = window.SUPABASE_URL || 'https://objospoagpzrvivscqlu.supabase.co';
 const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || 'sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu';
+
 const urlParams = new URLSearchParams(window.location.search);
 let ROOM_CODE = (urlParams.get('room') || '').toUpperCase();
 if (ROOM_CODE) {
@@ -750,109 +356,136 @@ if (ROOM_CODE) {
   document.getElementById('welcome-room-input').value = ROOM_CODE;
 }
 
+const myUserId = 'user_' + Math.random().toString(36).substring(2, 8);
+let myDisplayName = 'Guest_' + myUserId.slice(-4).toUpperCase();
+let myCoins = 1500, isRoomHost = true, roomChannel = null;
+document.getElementById('user-badge').textContent = myDisplayName;
+
+// Background non-blocking CDN loader so page pops into view instantly
+(function loadCDNs() {
+  [
+    'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+    'https://' + 'cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
+  ].forEach(u => {
+    const s = document.createElement('script');
+    s.src = u;
+    s.onload = () => {
+      if (u.includes('supabase') && ROOM_CODE && !roomChannel) initRealtime();
+      if (u.includes('peerjs') && !myPeer) initPeerMedia();
+    };
+    document.head.appendChild(s);
+  });
+})();
+
 function submitWelcomeEntry() {
-  const nameVal = document.getElementById('welcome-name-input').value.trim();
-  const roomVal = document.getElementById('welcome-room-input').value.trim().toUpperCase();
-
-  if (nameVal) {
-    myDisplayName = nameVal;
-    document.getElementById('user-badge').textContent = myDisplayName;
-  }
-
-  const finalRoom = roomVal || ROOM_CODE || Math.random().toString(36).substring(2, 6).toUpperCase();
+  const n = document.getElementById('welcome-name-input').value.trim();
+  const r = document.getElementById('welcome-room-input').value.trim().toUpperCase();
+  if (n) { myDisplayName = n; document.getElementById('user-badge').textContent = myDisplayName; }
+  const finalRoom = r || ROOM_CODE || Math.random().toString(36).substring(2, 6).toUpperCase();
   document.getElementById('welcome-modal-backdrop').classList.remove('open');
-
   if (finalRoom !== ROOM_CODE) {
     ROOM_CODE = finalRoom;
     document.getElementById('room-code-display').textContent = ROOM_CODE;
-    const newUrl = `${window.location.pathname}?room=${ROOM_CODE}`;
-    window.history.replaceState({}, '', newUrl);
+    window.history.replaceState({}, '', `${window.location.pathname}?room=${ROOM_CODE}`);
     if (roomChannel) { roomChannel.unsubscribe(); roomChannel = null; }
     initRealtime();
   }
   logFeed(`🎙️ <strong>${myDisplayName}</strong> joined Room <strong>${ROOM_CODE}</strong>!`, true);
 }
 
-const myUserId = 'user_' + Math.random().toString(36).substring(2, 8);
-let myDisplayName = 'Guest_' + myUserId.slice(-4).toUpperCase();
-let myCoins = 1500;
-let isRoomHost = true;
-let roomChannel = null;
-let fullTableBountyClaimed = false;
-document.getElementById('user-badge').textContent = myDisplayName;
-
 function initRealtime() {
-  if (!SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) {
-    logFeed('Running in Local/Single-Browser Mode (add Supabase keys for live multi-user sync).', true);
-    return;
-  }
-  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  roomChannel = supabaseClient.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
+  if (!window.supabase || !SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) return;
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  roomChannel = sb.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
   roomChannel
     .on('presence', { event: 'sync' }, () => {
-      const onlineIds = Object.keys(roomChannel.presenceState()).sort();
-      isRoomHost = (onlineIds[0] === myUserId) || (stageSeats[0]?.id === myUserId);
+      const ids = Object.keys(roomChannel.presenceState()).sort();
+      isRoomHost = (ids[0] === myUserId) || (stageSeats[0]?.id === myUserId);
       updateHostBadges();
     })
     .on('broadcast', { event: 'chat_msg' }, ({ payload }) => logFeed(`<strong>${payload.sender}:</strong> ${payload.text}`))
-    .on('broadcast', { event: 'stage_update' }, ({ payload }) => { stageSeats = payload; renderStage(); })
+    .on('broadcast', { event: 'stage_update' }, ({ payload }) => { stageSeats = payload; renderStage(); callSeatedPeers(); })
     .on('broadcast', { event: 'spades_intent' }, ({ payload }) => { if (isRoomHost) hostProcessSpadesIntent(payload); })
     .on('broadcast', { event: 'spades_state' }, ({ payload }) => { if (!isRoomHost) { spadesState = payload; renderSpadesUI(); } })
     .on('broadcast', { event: 'tonk_intent' }, ({ payload }) => { if (isRoomHost) hostProcessTonkIntent(payload); })
     .on('broadcast', { event: 'tonk_state' }, ({ payload }) => { if (!isRoomHost) { tonkState = payload; renderTonkUI(); } })
+    .on('broadcast', { event: 'spades_splash' }, ({ payload }) => triggerSpadesSplash(payload))
     .on('broadcast', { event: 'room_fx' }, ({ payload }) => applyCatalogFx(payload))
-    .on('broadcast', { event: 'bounty_payout' }, ({ payload }) => {
-      if (!fullTableBountyClaimed) {
-        fullTableBountyClaimed = true;
-        const reward = (payload.hostId === myUserId) ? 1000 : 500;
-        addCoins(reward);
-        showFxBanner(`🎉 Full Table Bounty! +${reward} Bonus Coins!`);
-      }
-    })
-    .subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        await roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
-        logFeed(`Connected to live room ${ROOM_CODE}.`, true);
-      }
+    .subscribe(async status => {
+      if (status === 'SUBSCRIBED') await roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
     });
 }
 
 function updateHostBadges() {
   ['spades-role-badge', 'tonk-role-badge'].forEach(id => {
-    const badge = document.getElementById(id);
-    if (!badge) return;
-    badge.textContent = isRoomHost ? '👑 You Are Host' : 'Guest Synced';
-    badge.style.background = isRoomHost ? '#f59e0b' : '#374151';
-    badge.style.color = isRoomHost ? '#000' : '#fff';
+    const b = document.getElementById(id);
+    if (b) { b.textContent = isRoomHost ? '👑 Host' : 'Guest'; b.style.background = isRoomHost ? '#f59e0b' : '#374151'; b.style.color = isRoomHost ? '#000' : '#fff'; }
   });
-  renderSpadesUI();
-  renderTonkUI();
+  renderSpadesUI(); renderTonkUI();
 }
 
-function addCoins(amount) {
-  myCoins += amount;
-  document.getElementById('coin-balance').textContent = myCoins.toLocaleString();
-  const modalBal = document.getElementById('modal-coin-balance');
-  if (modalBal) modalBal.textContent = myCoins.toLocaleString();
+// Stage + Larger Video Boxes + PeerJS Audio/Video
+let stageSeats = [null, null, null, null, null], maxStageSeats = 5;
+let localStream = null, micEnabled = false, camEnabled = false, myPeer = null, myPeerId = null, remoteStreams = {};
+
+function initPeerMedia() {
+  if (typeof Peer === 'undefined') return;
+  myPeer = new Peer();
+  myPeer.on('open', id => {
+    myPeerId = id;
+    stageSeats = stageSeats.map(s => (s?.id === myUserId ? { ...s, peerId: myPeerId } : s));
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+  });
+  myPeer.on('call', call => {
+    call.answer(localStream || new MediaStream());
+    call.on('stream', s => { remoteStreams[call.peer] = s; renderStage(); });
+  });
 }
 
-let stageSeats = [null, null, null, null, null];
-let localStream = null, micEnabled = false, camEnabled = false;
+function callSeatedPeers() {
+  if (!myPeer || !localStream) return;
+  stageSeats.forEach(occ => {
+    if (occ && occ.peerId && occ.peerId !== myPeerId && !remoteStreams[occ.peerId]) {
+      const call = myPeer.call(occ.peerId, localStream);
+      call.on('stream', s => { remoteStreams[occ.peerId] = s; renderStage(); });
+    }
+  });
+}
+
+function toggleStageSize() {
+  maxStageSeats = maxStageSeats === 5 ? 10 : 5;
+  while (stageSeats.length < maxStageSeats) stageSeats.push(null);
+  stageSeats = stageSeats.slice(0, maxStageSeats);
+  document.getElementById('btn-seat-mode').textContent = `🪑 ${maxStageSeats} Seats`;
+  renderStage();
+  if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+}
 
 function renderStage() {
   const grid = document.getElementById('stage-grid');
   grid.innerHTML = '';
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < maxStageSeats; i++) {
     const occ = stageSeats[i];
+    const isMe = occ?.id === myUserId;
+    const stream = isMe ? localStream : (occ?.peerId ? remoteStreams[occ.peerId] : null);
+    const hasVideo = stream && stream.getVideoTracks().some(t => t.enabled);
     const card = document.createElement('div');
     card.className = `stage-seat ${i === 0 ? 'hot-seat' : ''}`;
     card.innerHTML = `
       ${i === 0 ? '<div class="hot-badge">🔥 HOT SEAT</div>' : ''}
-      <div class="seat-avatar">${occ ? occ.name.slice(0, 2).toUpperCase() : (i + 1)}</div>
-      <div style="font-size:0.82rem; font-weight:700; margin:6px 0;">${occ ? occ.name : 'Seat ' + (i + 1)}</div>
-      <button class="seat-btn" onclick="toggleStageSeat(${i})">${occ?.id === myUserId ? 'Leave Seat' : 'Grab Seat'}</button>
+      <div class="seat-avatar ${hasVideo ? 'video-active' : ''}" id="avatar-slot-${i}">${occ ? occ.name.slice(0, 2).toUpperCase() : (i + 1)}</div>
+      <div style="font-size:0.82rem; font-weight:700; margin:4px 0;">${occ ? occ.name : 'Seat ' + (i + 1)}</div>
+      <button class="seat-btn" onclick="toggleStageSeat(${i})">${isMe ? 'Leave Seat' : 'Grab Seat'}</button>
     `;
     grid.appendChild(card);
+    if (occ && stream) {
+      const slot = document.getElementById(`avatar-slot-${i}`);
+      slot.innerHTML = '';
+      const vid = document.createElement('video');
+      vid.srcObject = stream; vid.autoplay = true; vid.playsInline = true; vid.muted = isMe;
+      vid.style.cssText = 'width:100%; height:100%; object-fit:cover; transform:scaleX(-1);';
+      slot.appendChild(vid);
+    }
   }
 }
 
@@ -860,80 +493,76 @@ function toggleStageSeat(idx) {
   if (stageSeats[idx]?.id === myUserId) stageSeats[idx] = null;
   else if (!stageSeats[idx]) {
     stageSeats = stageSeats.map(s => (s?.id === myUserId ? null : s));
-    stageSeats[idx] = { id: myUserId, name: myDisplayName };
+    stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myPeerId };
     if (idx === 0) isRoomHost = true;
+    callSeatedPeers();
   }
-  renderStage();
-  updateHostBadges();
+  renderStage(); updateHostBadges();
   if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+}
+
+async function ensureMedia(needA, needV) {
+  if (!localStream) {
+    try { localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
+    catch { localStream = await navigator.mediaDevices.getUserMedia({ audio: needA, video: needV }); }
+    localStream.getAudioTracks().forEach(t => t.enabled = false);
+    localStream.getVideoTracks().forEach(t => t.enabled = false);
+  }
+  if (!stageSeats.some(s => s?.id === myUserId)) {
+    const open = stageSeats.findIndex(s => s === null);
+    if (open !== -1) toggleStageSeat(open);
+  }
+  return localStream;
 }
 
 async function toggleMic() {
   try {
-    if (!localStream) localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+    const s = await ensureMedia(true, false);
+    if (!s.getAudioTracks().length) return logFeed('⚠️ No microphone detected.', true);
     micEnabled = !micEnabled;
-    localStream.getAudioTracks().forEach(t => t.enabled = micEnabled);
+    s.getAudioTracks().forEach(t => t.enabled = micEnabled);
     const btn = document.getElementById('btn-mic');
     btn.textContent = micEnabled ? '🎙️ Mic On' : '🎙️ Mic Off';
     btn.classList.toggle('active-green', micEnabled);
-  } catch (e) { logFeed('Microphone unavailable.', true); }
+    renderStage(); callSeatedPeers();
+  } catch (e) { logFeed(`⚠️ Mic blocked: ${e.message}`, true); }
 }
 
 async function toggleCam() {
   try {
-    if (!localStream) localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+    const s = await ensureMedia(false, true);
+    if (!s.getVideoTracks().length) return logFeed('⚠️ No camera detected.', true);
     camEnabled = !camEnabled;
-    localStream.getVideoTracks().forEach(t => t.enabled = camEnabled);
+    s.getVideoTracks().forEach(t => t.enabled = camEnabled);
     const btn = document.getElementById('btn-cam');
     btn.textContent = camEnabled ? '📷 Cam On' : '📷 Cam Off';
     btn.classList.toggle('active-green', camEnabled);
-  } catch (e) { logFeed('Camera unavailable.', true); }
+    renderStage(); callSeatedPeers();
+  } catch (e) { logFeed(`⚠️ Camera blocked: ${e.message}`, true); }
 }
 
-function switchTab(tabName, btnEl) {
+function switchTab(t, btn) {
   document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(`tab-${tabName}`).classList.add('active');
-  btnEl.classList.add('active');
+  document.getElementById(`tab-${t}`).classList.add('active'); btn.classList.add('active');
 }
-
-function logFeed(html, isSystem = false) {
-  const feed = document.getElementById('feed-messages');
-  const div = document.createElement('div');
-  div.className = `feed-msg ${isSystem ? 'system' : ''}`;
-  div.innerHTML = html;
-  feed.appendChild(div);
-  feed.scrollTop = feed.scrollHeight;
+function logFeed(html, sys = false) {
+  const f = document.getElementById('feed-messages'), d = document.createElement('div');
+  d.className = `feed-msg ${sys ? 'system' : ''}`; d.innerHTML = html; f.appendChild(d); f.scrollTop = f.scrollHeight;
 }
-
 function sendChat() {
-  const input = document.getElementById('chat-input');
-  const text = input.value.trim();
-  if (!text) return;
-  input.value = '';
-  logFeed(`<strong>${myDisplayName}:</strong> ${text}`);
-  if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'chat_msg', payload: { sender: myDisplayName, text } });
-}
+  const i = document.getElementById('chat-input'), txt = i.value.trim(); if (!txt) return; i.value = '';
+  logFeed(`<strong>${myDisplayName}:</strong> ${txt}`);
+  if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'chat_msg', payload: { sender: myDisplayName, text: txt } });
+ }
 
 function updateDisplayName() {
-  const val = document.getElementById('name-input').value.trim();
-  if (!val) return;
-  myDisplayName = val;
-  document.getElementById('user-badge').textContent = myDisplayName;
-  document.getElementById('name-input').value = '';
-  logFeed(`You changed your name to <strong>${myDisplayName}</strong>.`, true);
+  const v = document.getElementById('name-input').value.trim(); if (!v) return;
+  myDisplayName = v; document.getElementById('user-badge').textContent = myDisplayName; document.getElementById('name-input').value = '';
 }
-
-function copyRoomLink() {
-  navigator.clipboard?.writeText(window.location.href);
-  logFeed(`Room invite link copied! Share code <strong>${ROOM_CODE}</strong> to fill the table.`, true);
-}
-
-function openLoungeModal(tab = 'gifts') {
-  document.getElementById('modal-coin-balance').textContent = myCoins.toLocaleString();
-  document.getElementById('lounge-modal-backdrop').classList.add('open');
-  switchModalTab(tab);
-}
+function copyRoomLink() { navigator.clipboard?.writeText(window.location.href); showFxBanner(`📋 Room ${ROOM_CODE} link copied!`); }
+function addCoins(n) { myCoins += n; document.getElementById('coin-balance').textContent = myCoins.toLocaleString(); document.getElementById('modal-coin-balance').textContent = myCoins.toLocaleString(); }
+function openLoungeModal(tab = 'gifts') { document.getElementById('lounge-modal-backdrop').classList.add('open'); switchModalTab(tab); }
 function closeLoungeModal() { document.getElementById('lounge-modal-backdrop').classList.remove('open'); }
 function switchModalTab(tab) {
   document.getElementById('mview-gifts').style.display = tab === 'gifts' ? 'block' : 'none';
@@ -941,62 +570,40 @@ function switchModalTab(tab) {
   document.getElementById('mtab-gifts').classList.toggle('active', tab === 'gifts');
   document.getElementById('mtab-store').classList.toggle('active', tab === 'store');
 }
-function purchaseCoinPack(pack, coins, price) {
-  addCoins(coins);
-  logFeed(`🪙 Purchased <strong>${pack}</strong> (+${coins.toLocaleString()} Coins / ${price})!`, true);
-  showFxBanner(`+${coins.toLocaleString()} Coins Added!`);
-}
-function sendCatalogItem(itemName, cost, category) {
-  if (myCoins < cost) { switchModalTab('store'); return logFeed(`Not enough coins for ${itemName}!`, true); }
+function purchaseCoinPack(pack, coins, price) { addCoins(coins); showFxBanner(`+${coins.toLocaleString()} Coins Added!`); }
+function sendCatalogItem(itemName, cost) {
+  if (myCoins < cost) { switchModalTab('store'); return logFeed('Not enough coins!', true); }
   addCoins(-cost);
-  const target = document.getElementById('gift-target-select').value;
-  const payload = { itemName, cost, category, sender: myDisplayName, target };
-  closeLoungeModal();
-  applyCatalogFx(payload);
+  const payload = { itemName, sender: myDisplayName, target: document.getElementById('gift-target-select').value };
+  closeLoungeModal(); applyCatalogFx(payload);
   if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'room_fx', payload });
 }
 function applyCatalogFx({ itemName, sender, target }) {
   const msg = `${sender} sent ${itemName} → ${target}!`;
-  logFeed(`✨ <strong>${msg}</strong>`, true);
-  showFxBanner(msg);
-  if (itemName.includes('Shake')) {
-    const ws = document.getElementById('main-workspace');
-    ws.classList.remove('shake-fx'); void ws.offsetWidth; ws.classList.add('shake-fx');
-  } else if (itemName.includes('Blackout')) {
-    document.body.style.filter = 'brightness(0.15)';
-    setTimeout(() => { document.body.style.filter = 'none'; }, 1800);
-  }
+  logFeed(`✨ <strong>${msg}</strong>`, true); showFxBanner(msg);
+  if (itemName.includes('Shake')) { const ws = document.getElementById('main-workspace'); ws.classList.remove('shake-fx'); void ws.offsetWidth; ws.classList.add('shake-fx'); }
+  else if (itemName.includes('Blackout')) { document.body.style.filter = 'brightness(0.15)'; setTimeout(() => { document.body.style.filter = 'none'; }, 1800); }
 }
-function showFxBanner(text) {
-  const b = document.getElementById('fx-banner');
-  b.textContent = text; b.style.display = 'block';
-  clearTimeout(window._fxT);
-  window._fxT = setTimeout(() => { b.style.display = 'none'; }, 3200);
-}
+function showFxBanner(txt) { const b = document.getElementById('fx-banner'); b.textContent = txt; b.style.display = 'block'; clearTimeout(window._fxT); window._fxT = setTimeout(() => { b.style.display = 'none'; }, 3000); }
+  // ============================================================================
+// SPADES ENGINE (INDIVIDUAL BOOK SCORING + BOSTON & SANDBAGGED SPLASH)
+// ============================================================================
 const SPADES_ORDER = ['south', 'west', 'north', 'east'];
 let spadesState = {
-  phase: 'WAITING',
-  useJokers: false,
+  phase: 'WAITING', useJokers: false,
   seats: { north: null, south: null, east: null, west: null },
   hands: { north: [], south: [], east: [], west: [] },
-  turn: null,
-  dealerIndex: 0,
-  spadesBroken: false,
-  leadSuit: null,
-  currentTrick: {},
-  scores: { team1: 0, team2: 0 },
-  bags: { team1: 0, team2: 0 },
-  statusMsg: "Click 'Sit Here' to join a team, then Host clicks 'Deal Cards'."
+  turn: null, dealerIndex: 0, spadesBroken: false, leadSuit: null, currentTrick: {},
+  scores: { team1: 0, team2: 0 }, bags: { team1: 0, team2: 0 },
+  statusMsg: "Click 'Sit Here' to join a seat, then Host clicks 'Deal Cards'."
 };
 
 function buildSpadesDeck(useJokers) {
   const suits = ['♠', '♥', '♣', '♦'];
   const ranks = [
-    { label: '2', rank: 2 }, { label: '3', rank: 3 }, { label: '4', rank: 4 },
-    { label: '5', rank: 5 }, { label: '6', rank: 6 }, { label: '7', rank: 7 },
-    { label: '8', rank: 8 }, { label: '9', rank: 9 }, { label: '10', rank: 10 },
-    { label: 'J', rank: 11 }, { label: 'Q', rank: 12 }, { label: 'K', rank: 13 },
-    { label: 'A', rank: 14 }
+    { label: '2', rank: 2 }, { label: '3', rank: 3 }, { label: '4', rank: 4 }, { label: '5', rank: 5 },
+    { label: '6', rank: 6 }, { label: '7', rank: 7 }, { label: '8', rank: 8 }, { label: '9', rank: 9 },
+    { label: '10', rank: 10 }, { label: 'J', rank: 11 }, { label: 'Q', rank: 12 }, { label: 'K', rank: 13 }, { label: 'A', rank: 14 }
   ];
   let deck = [];
   for (let s of suits) {
@@ -1017,14 +624,14 @@ function buildSpadesDeck(useJokers) {
 }
 
 function sortSpadesHand(hand) {
-  const suitOrder = { '♠': 1, '♥': 2, '♣': 3, '♦': 4 };
-  return hand.sort((a, b) => suitOrder[a.suit] !== suitOrder[b.suit] ? suitOrder[a.suit] - suitOrder[b.suit] : b.rank - a.rank);
+  const order = { '♠': 1, '♥': 2, '♣': 3, '♦': 4 };
+  return hand.sort((a, b) => order[a.suit] !== order[b.suit] ? order[a.suit] - order[b.suit] : b.rank - a.rank);
 }
 
 function sendSpadesIntent(action, payload) {
-  const packet = { action, senderId: myUserId, senderName: myDisplayName, payload };
-  if (isRoomHost) hostProcessSpadesIntent(packet);
-  else if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_intent', payload: packet });
+  const pkt = { action, senderId: myUserId, senderName: myDisplayName, payload };
+  if (isRoomHost) hostProcessSpadesIntent(pkt);
+  else if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_intent', payload: pkt });
 }
 
 function requestSpadesSit(seatKey) { sendSpadesIntent('SIT', { seatKey }); }
@@ -1034,83 +641,68 @@ function playSpadesCard(cardId) { sendSpadesIntent('PLAY_CARD', { cardId }); }
 function hostToggleJokers(checked) {
   if (!isRoomHost) return;
   spadesState.useJokers = checked;
-  spadesState.statusMsg = checked ? 'Big & Little Jokers ENABLED (2♣ & 2♦ removed).' : 'Standard 52-card Spades deck.';
+  spadesState.statusMsg = checked ? 'Jokers ENABLED (2♣ & 2♦ removed).' : 'Standard 52-card Spades deck.';
   syncSpadesState();
 }
 
 function hostFillSpadesBots() {
   if (!isRoomHost) return;
-  const botNames = { north: 'Bot_North', south: 'Bot_South', east: 'Bot_East', west: 'Bot_West' };
-  SPADES_ORDER.forEach(seat => {
-    if (!spadesState.seats[seat]) {
-      spadesState.seats[seat] = { id: 'bot_' + seat, name: botNames[seat], isBot: true, bid: null, tricks: 0 };
-    }
-  });
-  spadesState.statusMsg = 'Empty seats filled with Bots. Ready to Deal!';
+  const names = { north: 'Bot_North', south: 'Bot_South', east: 'Bot_East', west: 'Bot_West' };
+  SPADES_ORDER.forEach(s => { if (!spadesState.seats[s]) spadesState.seats[s] = { id: 'bot_' + s, name: names[s], isBot: true, bid: null, tricks: 0 }; });
+  spadesState.statusMsg = 'Bots seated. Ready to Deal!';
   syncSpadesState();
 }
 
 function hostDealSpades() {
   if (!isRoomHost) return;
   if (!SPADES_ORDER.every(s => spadesState.seats[s] !== null)) {
-    spadesState.statusMsg = 'All 4 seats must be filled (or click Fill Bots) before dealing!';
+    spadesState.statusMsg = 'Fill all 4 seats (or click Fill Bots) first!';
     return syncSpadesState();
   }
   const deck = buildSpadesDeck(spadesState.useJokers);
-  SPADES_ORDER.forEach((seat, idx) => {
-    spadesState.hands[seat] = sortSpadesHand(deck.slice(idx * 13, (idx + 1) * 13));
-    spadesState.seats[seat].bid = null;
-    spadesState.seats[seat].tricks = 0;
+  SPADES_ORDER.forEach((s, i) => {
+    spadesState.hands[s] = sortSpadesHand(deck.slice(i * 13, (i + 1) * 13));
+    spadesState.seats[s].bid = null;
+    spadesState.seats[s].tricks = 0;
   });
-  spadesState.phase = 'BIDDING';
-  spadesState.spadesBroken = false;
-  spadesState.leadSuit = null;
-  spadesState.currentTrick = {};
+  spadesState.phase = 'BIDDING'; spadesState.spadesBroken = false; spadesState.leadSuit = null; spadesState.currentTrick = {};
   spadesState.dealerIndex = (spadesState.dealerIndex + 1) % 4;
   spadesState.turn = SPADES_ORDER[(spadesState.dealerIndex + 1) % 4];
-  spadesState.statusMsg = `Cards dealt! ${spadesState.seats[spadesState.turn].name} bids first.`;
-  syncSpadesState();
-  checkSpadesBotTurn();
+  spadesState.statusMsg = `Dealt! ${spadesState.seats[spadesState.turn].name} bids first.`;
+  syncSpadesState(); checkSpadesBotTurn();
 }
+
 function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
-
   if (action === 'SIT') {
     const { seatKey } = payload;
     if (spadesState.seats[seatKey] && !spadesState.seats[seatKey].isBot && spadesState.seats[seatKey].id !== senderId) return;
     SPADES_ORDER.forEach(s => { if (spadesState.seats[s]?.id === senderId) spadesState.seats[s] = null; });
     spadesState.seats[seatKey] = { id: senderId, name: senderName, isBot: false, bid: null, tricks: 0 };
     spadesState.statusMsg = `${senderName} took ${seatKey.toUpperCase()}.`;
-    syncSpadesState();
+    return syncSpadesState();
   }
-
   if (action === 'BID' && spadesState.phase === 'BIDDING') {
     const seat = spadesState.turn;
     if (spadesState.seats[seat]?.id !== senderId) return;
     spadesState.seats[seat].bid = payload.bid;
-    const allBid = SPADES_ORDER.every(s => spadesState.seats[s]?.bid !== null);
-    if (allBid) {
+    if (SPADES_ORDER.every(s => spadesState.seats[s]?.bid !== null)) {
       spadesState.phase = 'PLAYING';
       spadesState.turn = SPADES_ORDER[(spadesState.dealerIndex + 1) % 4];
-      spadesState.statusMsg = `Bids locked! ${spadesState.seats[spadesState.turn].name} leads first.`;
+      spadesState.statusMsg = `Bids locked! ${spadesState.seats[spadesState.turn].name} leads.`;
     } else {
       spadesState.turn = SPADES_ORDER[(SPADES_ORDER.indexOf(seat) + 1) % 4];
       spadesState.statusMsg = `${senderName} bid ${payload.bid === 0 ? 'NIL' : payload.bid}. Next: ${spadesState.seats[spadesState.turn].name}`;
     }
-    syncSpadesState();
-    checkSpadesBotTurn();
+    syncSpadesState(); checkSpadesBotTurn();
   }
-
   if (action === 'PLAY_CARD' && spadesState.phase === 'PLAYING') {
     const seat = spadesState.turn;
     if (spadesState.seats[seat]?.id !== senderId || spadesState.currentTrick[seat]) return;
-    const hand = spadesState.hands[seat];
-    const idx = hand.findIndex(c => c.id === payload.cardId);
+    const hand = spadesState.hands[seat], idx = hand.findIndex(c => c.id === payload.cardId);
     if (idx === -1) return;
     const card = hand[idx];
-
     if (!isLegalSpadesPlay(card, hand, spadesState.leadSuit, spadesState.spadesBroken)) return;
-
     hand.splice(idx, 1);
     if (!spadesState.leadSuit) spadesState.leadSuit = card.suit;
     if (card.suit === '♠') spadesState.spadesBroken = true;
@@ -1119,105 +711,67 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
     if (Object.keys(spadesState.currentTrick).length === 4) {
       const winner = evaluateSpadesTrick(spadesState.currentTrick);
       spadesState.seats[winner].tricks += 1;
-      spadesState.statusMsg = `${spadesState.seats[winner].name} won the trick!`;
+      spadesState.statusMsg = `${spadesState.seats[winner].name} won the book!`;
       syncSpadesState();
-
       setTimeout(() => {
-        spadesState.currentTrick = {};
-        spadesState.leadSuit = null;
-        if (spadesState.hands.south.length === 0) {
-          hostScoreSpadesHand();
-        } else {
-          spadesState.turn = winner;
-          spadesState.statusMsg = `${spadesState.seats[winner].name}'s turn to lead.`;
-          syncSpadesState();
-          checkSpadesBotTurn();
-        }
-      }, 1400);
+        spadesState.currentTrick = {}; spadesState.leadSuit = null;
+        if (spadesState.hands.south.length === 0) hostScoreSpadesHand();
+        else { spadesState.turn = winner; spadesState.statusMsg = `${spadesState.seats[winner].name} leads.`; syncSpadesState(); checkSpadesBotTurn(); }
+      }, 1200);
     } else {
       spadesState.turn = SPADES_ORDER[(SPADES_ORDER.indexOf(seat) + 1) % 4];
       spadesState.statusMsg = `${spadesState.seats[spadesState.turn].name}'s turn.`;
-      syncSpadesState();
-      checkSpadesBotTurn();
+      syncSpadesState(); checkSpadesBotTurn();
     }
   }
 }
 
 function checkSpadesBotTurn() {
   if (!isRoomHost) return;
-  const seat = spadesState.turn;
-  const occupant = spadesState.seats[seat];
-  if (!occupant || !occupant.isBot) return;
-
+  const seat = spadesState.turn, occ = spadesState.seats[seat];
+  if (!occ || !occ.isBot) return;
   setTimeout(() => {
     if (spadesState.phase === 'BIDDING' && spadesState.turn === seat) {
-      const highSpades = spadesState.hands[seat].filter(c => c.suit === '♠' && c.rank >= 11).length;
-      const aces = spadesState.hands[seat].filter(c => c.suit !== '♠' && c.rank === 14).length;
-      const smartBid = Math.max(1, highSpades + aces);
-      hostProcessSpadesIntent({ action: 'BID', senderId: occupant.id, senderName: occupant.name, payload: { bid: smartBid } });
+      const bid = Math.max(1, spadesState.hands[seat].filter(c => (c.suit === '♠' && c.rank >= 11) || c.rank === 14).length);
+      hostProcessSpadesIntent({ action: 'BID', senderId: occ.id, senderName: occ.name, payload: { bid } });
     } else if (spadesState.phase === 'PLAYING' && spadesState.turn === seat) {
       const hand = spadesState.hands[seat];
-      const legal = hand.filter(c => isLegalSpadesPlay(c, hand, spadesState.leadSuit, spadesState.spadesBroken));
-      const choice = legal[0] || hand[0];
-      if (choice) hostProcessSpadesIntent({ action: 'PLAY_CARD', senderId: occupant.id, senderName: occupant.name, payload: { cardId: choice.id } });
+      const choice = hand.find(c => isLegalSpadesPlay(c, hand, spadesState.leadSuit, spadesState.spadesBroken)) || hand[0];
+      if (choice) hostProcessSpadesIntent({ action: 'PLAY_CARD', senderId: occ.id, senderName: occ.name, payload: { cardId: choice.id } });
     }
-  }, 850);
+  }, 800);
 }
 
-function isLegalSpadesPlay(card, hand, leadSuit, spadesBroken) {
-  if (!leadSuit) {
-    if (card.suit === '♠' && !spadesBroken) return !hand.some(c => c.suit !== '♠');
-    return true;
-  }
-  if (hand.some(c => c.suit === leadSuit)) return card.suit === leadSuit;
-  return true;
+function isLegalSpadesPlay(card, hand, leadSuit, broken) {
+  if (!leadSuit) return (card.suit === '♠' && !broken) ? !hand.some(c => c.suit !== '♠') : true;
+  return hand.some(c => c.suit === leadSuit) ? card.suit === leadSuit : true;
 }
 
 function evaluateSpadesTrick(trick) {
-  let winSeat = null, best = null;
+  let win = null, best = null;
   for (let s of SPADES_ORDER) {
     const c = trick[s];
-    if (!best || (c.suit === '♠' && best.suit !== '♠') || (c.suit === best.suit && c.rank > best.rank)) {
-      winSeat = s; best = c;
-    }
+    if (!best || (c.suit === '♠' && best.suit !== '♠') || (c.suit === best.suit && c.rank > best.rank)) { win = s; best = c; }
   }
-  return winSeat;
+  return win;
 }
 
+// Individual Book Scoring (Each partner must make their own bid!)
 function scoreSpadesTeam(seatA, seatB, bags) {
-  let delta = 0, newBags = bags, teamBid = 0, teamTricks = 0;
-  let hitBoston = false, hitSandbag = false;
-
+  let delta = 0, newBags = bags, hitBoston = (seatA.tricks + seatB.tricks === 13), hitSandbag = false;
   [seatA, seatB].forEach(s => {
     if (s.bid === 0) {
       if (s.tricks === 0) delta += 100;
       else { delta -= 100; newBags += s.tricks; }
-    } else {
-      teamBid += s.bid;
-      teamTricks += s.tricks;
-    }
-  });
-
-  if (seatA.tricks + seatB.tricks === 13) {
-    hitBoston = true;
-  }
-
-  if (teamBid > 0) {
-    if (teamTricks >= teamBid) {
-      const over = teamTricks - teamBid;
-      delta += (teamBid * 10) + over;
+    } else if (s.tricks >= s.bid) {
+      const over = s.tricks - s.bid;
+      delta += (s.bid * 10) + over;
       newBags += over;
     } else {
-      delta -= (teamBid * 10);
+      delta -= (s.bid * 10);
     }
-  }
-
-  if (newBags >= 10) {
-    delta -= 100;
-    newBags -= 10;
-    hitSandbag = true;
-  }
-
+  });
+  if (newBags >= 10) { delta -= 100; newBags -= 10; hitSandbag = true; }
   return { delta, newBags, hitBoston, hitSandbag };
 }
 
@@ -1228,83 +782,53 @@ function hostScoreSpadesHand() {
   spadesState.scores.team2 += t2.delta; spadesState.bags.team2 = t2.newBags;
   spadesState.phase = 'HAND_OVER';
 
-  let splashPayload = null;
-  if (t1.hitBoston) {
-    splashPayload = { type: 'boston', team: `Team 1 (${spadesState.seats.south.name} & ${spadesState.seats.north.name})` };
-  } else if (t2.hitBoston) {
-    splashPayload = { type: 'boston', team: `Team 2 (${spadesState.seats.west.name} & ${spadesState.seats.east.name})` };
-  } else if (t1.hitSandbag) {
-    splashPayload = { type: 'sandbagged', team: `Team 1 (${spadesState.seats.south.name} & ${spadesState.seats.north.name})` };
-  } else if (t2.hitSandbag) {
-    splashPayload = { type: 'sandbagged', team: `Team 2 (${spadesState.seats.west.name} & ${spadesState.seats.east.name})` };
-  }
+  let splash = null;
+  if (t1.hitBoston) splash = { type: 'boston', team: `Team 1 (${spadesState.seats.south.name} & ${spadesState.seats.north.name})` };
+  else if (t2.hitBoston) splash = { type: 'boston', team: `Team 2 (${spadesState.seats.west.name} & ${spadesState.seats.east.name})` };
+  else if (t1.hitSandbag) splash = { type: 'sandbagged', team: `Team 1 (${spadesState.seats.south.name} & ${spadesState.seats.north.name})` };
+  else if (t2.hitSandbag) splash = { type: 'sandbagged', team: `Team 2 (${spadesState.seats.west.name} & ${spadesState.seats.east.name})` };
 
-  if (splashPayload) {
-    triggerSpadesSplash(splashPayload);
-    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: splashPayload });
+  if (splash) {
+    triggerSpadesSplash(splash);
+      if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: splash });
   }
-
-  const allHumans = SPADES_ORDER.every(s => spadesState.seats[s] && !spadesState.seats[s].isBot);
-  if (allHumans && !fullTableBountyClaimed) {
-    fullTableBountyClaimed = true;
-    addCoins(1000);
-    showFxBanner('🎉 Full Table Bounty! +1,000 Host Coins!');
-    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'bounty_payout', payload: { hostId: myUserId } });
-  }
-
-  if (spadesState.scores.team1 >= 500 || spadesState.scores.team2 >= 500) {
-    const winName = spadesState.scores.team1 >= 500 ? 'Team 1 (S & N)' : 'Team 2 (W & E)';
-    spadesState.statusMsg = `🏆 GAME OVER! ${winName} wins! Host click 'Deal Cards' for a rematch.`;
-  } else {
-    spadesState.statusMsg = `Hand Scored! T1: ${t1.delta >= 0 ? '+' : ''}${t1.delta} | T2: ${t2.delta >= 0 ? '+' : ''}${t2.delta}. Host click 'Deal Cards' for next hand.`;
-  }
+  spadesState.statusMsg = `Hand Scored! T1: ${t1.delta >= 0 ? '+' : ''}${t1.delta} | T2: ${t2.delta >= 0 ? '+' : ''}${t2.delta}. Host click 'Deal Cards'.`;
   syncSpadesState();
 }
 
-let lastSplashText = '';
+let lastSplashText = '', _splashToggle = false;
+function previewNextSplash() {
+  _splashToggle = !_splashToggle;
+  const t1 = `Team 1 (${spadesState.seats.south?.name || 'South'} & ${spadesState.seats.north?.name || 'North'})`;
+  const t2 = `Team 2 (${spadesState.seats.west?.name || 'West'} & ${spadesState.seats.east?.name || 'East'})`;
+  triggerSpadesSplash({ type: _splashToggle ? 'boston' : 'sandbagged', team: _splashToggle ? t1 : t2 });
+}
 
 function triggerSpadesSplash({ type, team }) {
-  const overlay = document.getElementById('spades-splash-overlay');
-  const card = document.getElementById('spades-splash-card');
-  const emoji = document.getElementById('splash-emoji');
-  const title = document.getElementById('splash-title');
-  const sub = document.getElementById('splash-subtitle');
-  const desc = document.getElementById('splash-desc');
-
+  const ov = document.getElementById('spades-splash-overlay'), card = document.getElementById('spades-splash-card');
   if (type === 'boston') {
     card.className = 'splash-card boston';
-    emoji.textContent = '👑♠️';
-    title.textContent = 'BOSTON!';
-    title.style.color = '#fcd34d';
-    sub.textContent = '13 / 13 BOOK SWEEP!';
-    desc.textContent = `${team} ran the entire table and swept all 13 books! Bow down to the new Spades royalty.`;
-    lastSplashText = `👑♠️ WE JUST RAN A 13-BOOK BOSTON ON TAKE10-LIVE! Come try to take our seat: ${window.location.href}`;
-    logFeed(`👑 <strong>BOSTON!</strong> ${team} swept all 13 tricks!`, true);
+    document.getElementById('splash-emoji').textContent = '👑♠️';
+    document.getElementById('splash-title').textContent = 'BOSTON!';
+    document.getElementById('splash-title').style.color = '#fcd34d';
+    document.getElementById('splash-subtitle').textContent = '13 / 13 BOOK SWEEP!';
+    document.getElementById('splash-desc').textContent = `${team} swept all 13 books! Bow down to the new Spades royalty on Take10 -Live.`;
+    lastSplashText = `👑♠️ WE JUST RAN A 13-BOOK BOSTON ON TAKE10-LIVE! Pull up: ${window.location.href}`;
   } else {
     card.className = 'splash-card sandbagged';
-    emoji.textContent = '🎒💥';
-    title.textContent = 'SANDBAGGED!';
-    title.style.color = '#fca5a5';
-    sub.textContent = '10 BAGS = -100 PENALTY!';
-    desc.textContent = `${team} got greedy with overtricks, busted the 10-bag limit, and just got hit with a -100 point penalty!`;
-    lastSplashText = `🎒💥 SOMEBODY JUST GOT SANDBAGGED FOR -100 ON TAKE10-LIVE! Pull up to the table: ${window.location.href}`;
-    logFeed(`🎒 <strong>SANDBAGGED!</strong> ${team} hit 10 bags (-100 pts)!`, true);
+    document.getElementById('splash-emoji').textContent = '🎒💥';
+    document.getElementById('splash-title').textContent = 'SANDBAGGED!';
+    document.getElementById('splash-title').style.color = '#fca5a5';
+    document.getElementById('splash-subtitle').textContent = '10 BAGS = -100 PENALTY!';
+    document.getElementById('splash-desc').textContent = `${team} busted the 10-bag limit and caught a -100 penalty!`;
+    lastSplashText = `🎒💥 SOMEBODY GOT SANDBAGGED FOR -100 ON TAKE10-LIVE! Pull up: ${window.location.href}`;
   }
-  overlay.classList.add('open');
+  ov.classList.add('open');
 }
+function closeSpadesSplash() { document.getElementById('spades-splash-overlay').classList.remove('open'); }
+function shareSpadesSplash() { navigator.clipboard?.writeText(lastSplashText); showFxBanner('📋 Brag message copied!'); }
 
-function closeSpadesSplash() {
-  document.getElementById('spades-splash-overlay').classList.remove('open');
-}
-
-function shareSpadesSplash() {
-  navigator.clipboard?.writeText(lastSplashText);
-  showFxBanner('📋 Brag message & room link copied to clipboard!');
-}
-function syncSpadesState() {
-  renderSpadesUI();
-  if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
-}
+function syncSpadesState() { renderSpadesUI(); if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState }); }
 
 function renderSpadesUI() {
   document.getElementById('spades-status-text').textContent = spadesState.statusMsg;
@@ -1313,74 +837,61 @@ function renderSpadesUI() {
   document.getElementById('t2-score').textContent = spadesState.scores.team2;
   document.getElementById('t2-bags').textContent = spadesState.bags.team2;
   document.getElementById('spades-broken-status').textContent = spadesState.spadesBroken ? '♠️ Broken' : '♠️ Unbroken';
-
-  const jToggle = document.getElementById('toggle-jokers');
-  jToggle.checked = spadesState.useJokers;
-  jToggle.disabled = !isRoomHost || spadesState.phase === 'PLAYING';
+  const jt = document.getElementById('toggle-jokers'); jt.checked = spadesState.useJokers; jt.disabled = !isRoomHost || spadesState.phase === 'PLAYING';
   document.getElementById('btn-deal-spades').style.display = isRoomHost ? 'inline-block' : 'none';
   document.getElementById('btn-spades-bots').style.display = isRoomHost ? 'inline-block' : 'none';
 
-  const fmtBid = (a, b) => (!a || !b || a.bid === null || b.bid === null) ? '-' : `${a.bid === 0 ? 'Nil' : a.bid} + ${b.bid === 0 ? 'Nil' : b.bid}`;
-  document.getElementById('t1-bid').textContent = fmtBid(spadesState.seats.south, spadesState.seats.north);
-  document.getElementById('t2-bid').textContent = fmtBid(spadesState.seats.west, spadesState.seats.east);
+  const fmt = (a, b) => (!a || !b || a.bid === null || b.bid === null) ? '-' : `${a.bid === 0 ? 'Nil' : a.bid} & ${b.bid === 0 ? 'Nil' : b.bid}`;
+  document.getElementById('t1-bid').textContent = fmt(spadesState.seats.south, spadesState.seats.north);
+  document.getElementById('t2-bid').textContent = fmt(spadesState.seats.west, spadesState.seats.east);
 
   let mySeat = null;
-  SPADES_ORDER.forEach(seat => {
-    const occ = spadesState.seats[seat];
-    const box = document.getElementById(`seat-${seat}`);
-    box.classList.toggle('active-turn', spadesState.turn === seat && (spadesState.phase === 'BIDDING' || spadesState.phase === 'PLAYING'));
-
+  SPADES_ORDER.forEach(s => {
+    const occ = spadesState.seats[s];
+    document.getElementById(`seat-${s}`).classList.toggle('active-turn', spadesState.turn === s && (spadesState.phase === 'BIDDING' || spadesState.phase === 'PLAYING'));
     if (occ) {
-      if (occ.id === myUserId) mySeat = seat;
-      const tag = occ.bid !== null ? ` [Bid:${occ.bid === 0 ? 'Nil' : occ.bid} | Won:${occ.tricks}]` : '';
-      document.getElementById(`player-${seat}`).textContent = occ.name + tag;
-      document.getElementById(`sit-${seat}`).style.display = occ.isBot ? 'inline-block' : 'none';
+      if (occ.id === myUserId) mySeat = s;
+      const tag = occ.bid !== null ? ` [${occ.tricks}/${occ.bid === 0 ? 'Nil' : occ.bid}]` : '';
+      document.getElementById(`player-${s}`).textContent = occ.name + tag;
+      document.getElementById(`sit-${s}`).style.display = occ.isBot ? 'inline-block' : 'none';
     } else {
-      document.getElementById(`player-${seat}`).textContent = 'Empty';
-      document.getElementById(`sit-${seat}`).style.display = 'inline-block';
+      document.getElementById(`player-${s}`).textContent = 'Empty';
+      document.getElementById(`sit-${s}`).style.display = 'inline-block';
     }
-
-    const slot = document.getElementById(`played-${seat}`);
-    slot.innerHTML = spadesState.currentTrick[seat] ? renderCardHTML(spadesState.currentTrick[seat], false) : '';
+    document.getElementById(`played-${s}`).innerHTML = spadesState.currentTrick[s] ? renderCardHTML(spadesState.currentTrick[s], false) : '';
   });
-
   document.getElementById('trick-placeholder').style.display = Object.keys(spadesState.currentTrick).length ? 'none' : 'block';
 
   const bidBar = document.getElementById('spades-bidding-bar');
   if (spadesState.phase === 'BIDDING' && mySeat && spadesState.turn === mySeat) {
     bidBar.style.display = 'block';
-    const cont = document.getElementById('bid-buttons-container');
-    cont.innerHTML = '';
+    const c = document.getElementById('bid-buttons-container'); c.innerHTML = '';
     for (let b = 0; b <= 13; b++) {
       const btn = document.createElement('button');
       btn.textContent = b === 0 ? 'Nil (0)' : b;
       btn.style.cssText = `padding:6px 12px; border-radius:6px; border:none; font-weight:700; cursor:pointer; background:${b === 0 ? '#dc2626' : '#4f46e5'}; color:#fff;`;
-      btn.onclick = () => submitSpadesBid(b);
-      cont.appendChild(btn);
+      btn.onclick = () => submitSpadesBid(b); c.appendChild(btn);
     }
-  } else {
-    bidBar.style.display = 'none';
-  }
+  } else bidBar.style.display = 'none';
 
-  const handDiv = document.getElementById('my-spades-hand');
-  handDiv.innerHTML = '';
+  const hd = document.getElementById('my-spades-hand'); hd.innerHTML = '';
   if (mySeat && spadesState.hands[mySeat]) {
-    const canPlay = spadesState.phase === 'PLAYING' && spadesState.turn === mySeat;
+    const can = spadesState.phase === 'PLAYING' && spadesState.turn === mySeat;
     spadesState.hands[mySeat].forEach(c => {
-      const wrap = document.createElement('div');
-      wrap.innerHTML = renderCardHTML(c, canPlay);
-      if (canPlay) wrap.onclick = () => playSpadesCard(c.id);
-      handDiv.appendChild(wrap);
+      const w = document.createElement('div'); w.innerHTML = renderCardHTML(c, can);
+      if (can) w.onclick = () => playSpadesCard(c.id); hd.appendChild(w);
     });
   }
 }
 
-function renderCardHTML(card, clickable, selected = false) {
-  const isRed = card.suit === '♥' || card.suit === '♦';
-  const label = card.id === 'BJ' ? '🃏 Big' : card.id === 'LJ' ? '🃏 Lit' : `${card.label}${card.suit}`;
-  return `<div class="playing-card ${isRed ? 'red' : ''} ${clickable ? 'clickable' : ''} ${selected ? 'selected' : ''}">${label}</div>`;
+function renderCardHTML(card, click, sel = false) {
+  const red = card.suit === '♥' || card.suit === '♦';
+  const lbl = card.id === 'BJ' ? '🃏 Big' : card.id === 'LJ' ? '🃏 Lit' : `${card.label}${card.suit}`;
+  return `<div class="playing-card ${red ? 'red' : ''} ${click ? 'clickable' : ''} ${sel ? 'selected' : ''}">${lbl}</div>`;
 }
-
+    // ============================================================================
+// TONK ENGINE + TRIVIA + WHEEL + INIT
+// ============================================================================
 let tonkState = {
   phase: 'WAITING',
   players: [null, null, null, null],
@@ -1395,113 +906,63 @@ let selectedTonkCardIds = new Set();
 function buildTonkDeck() {
   const suits = ['♠', '♥', '♣', '♦'];
   const vals = [
-    { label: 'A', rank: 1, pts: 1 }, { label: '2', rank: 2, pts: 2 }, { label: '3', rank: 3, pts: 3 },
-    { label: '4', rank: 4, pts: 4 }, { label: '5', rank: 5, pts: 5 }, { label: '6', rank: 6, pts: 6 },
-    { label: '7', rank: 7, pts: 7 }, { label: '8', rank: 8, pts: 8 }, { label: '9', rank: 9, pts: 9 },
-    { label: '10', rank: 10, pts: 10 }, { label: 'J', rank: 11, pts: 10 }, { label: 'Q', rank: 12, pts: 10 },
-    { label: 'K', rank: 13, pts: 10 }
+    { label: 'A', rank: 1, pts: 1 }, { label: '2', rank: 2, pts: 2 }, { label: '3', rank: 3, pts: 3 }, { label: '4', rank: 4, pts: 4 },
+    { label: '5', rank: 5, pts: 5 }, { label: '6', rank: 6, pts: 6 }, { label: '7', rank: 7, pts: 7 }, { label: '8', rank: 8, pts: 8 },
+    { label: '9', rank: 9, pts: 9 }, { label: '10', rank: 10, pts: 10 }, { label: 'J', rank: 11, pts: 10 }, { label: 'Q', rank: 12, pts: 10 }, { label: 'K', rank: 13, pts: 10 }
   ];
-  let deck = [];
-  for (let s of suits) {
-    for (let v of vals) {
-      deck.push({ id: `${v.label}${s}`, suit: s, label: v.label, rank: v.rank, pts: v.pts });
-    }
-  }
-  for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [deck[i], deck[j]] = [deck[j], deck[i]];
-  }
-  return deck;
+  let d = [];
+  for (let s of suits) for (let v of vals) d.push({ id: `${v.label}${s}`, suit: s, label: v.label, rank: v.rank, pts: v.pts });
+  for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
 }
 
-function calcTonkPoints(hand) { return hand.reduce((sum, c) => sum + c.pts, 0); }
+function calcTonkPoints(h) { return h.reduce((s, c) => s + c.pts, 0); }
 
 function sendTonkIntent(action, payload) {
-  const packet = { action, senderId: myUserId, senderName: myDisplayName, payload };
-  if (isRoomHost) hostProcessTonkIntent(packet);
-  else if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'tonk_intent', payload: packet });
+  const pkt = { action, senderId: myUserId, senderName: myDisplayName, payload };
+  if (isRoomHost) hostProcessTonkIntent(pkt);
+  else if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'tonk_intent', payload: pkt });
 }
 
 function requestTonkSit(idx) { sendTonkIntent('SIT', { idx }); }
 function tonkDraw(source) { sendTonkIntent('DRAW', { source }); }
 function tonkCallDrop() { sendTonkIntent('DROP', {}); }
-
-function tonkLaySpread() {
-  if (selectedTonkCardIds.size < 3) return logFeed('Select 3+ cards for a Book or Run!', true);
-  sendTonkIntent('SPREAD', { cardIds: Array.from(selectedTonkCardIds) });
-  selectedTonkCardIds.clear();
-}
-
-function tonkHitSpread(spreadIdx) {
-  if (selectedTonkCardIds.size !== 1) return logFeed('Select 1 card in hand, then click a spread to hit!', true);
-  const [cardId] = Array.from(selectedTonkCardIds);
-  sendTonkIntent('HIT', { spreadIdx, cardId });
-  selectedTonkCardIds.clear();
-}
-
-function tonkDiscardSelected() {
-  if (selectedTonkCardIds.size !== 1) return logFeed('Select 1 card to discard!', true);
-  const [cardId] = Array.from(selectedTonkCardIds);
-  sendTonkIntent('DISCARD', { cardId });
-  selectedTonkCardIds.clear();
-}
+function tonkLaySpread() { if (selectedTonkCardIds.size < 3) return logFeed('Select 3+ cards!', true); sendTonkIntent('SPREAD', { cardIds: Array.from(selectedTonkCardIds) }); selectedTonkCardIds.clear(); }
+function tonkHitSpread(spreadIdx) { if (selectedTonkCardIds.size !== 1) return logFeed('Select 1 card to hit!', true); sendTonkIntent('HIT', { spreadIdx, cardId: Array.from(selectedTonkCardIds)[0] }); selectedTonkCardIds.clear(); }
+function tonkDiscardSelected() { if (selectedTonkCardIds.size !== 1) return logFeed('Select 1 card to discard!', true); sendTonkIntent('DISCARD', { cardId: Array.from(selectedTonkCardIds)[0] }); selectedTonkCardIds.clear(); }
 
 function hostAddTonkBot() {
   if (!isRoomHost) return;
-  const emptyIdx = tonkState.players.findIndex(p => p === null);
-  if (emptyIdx === -1) return;
-  tonkState.players[emptyIdx] = { id: 'tonk_bot_' + emptyIdx, name: `TonkBot_${emptyIdx + 1}`, isBot: true, hand: [], wins: 0, dropLockTurns: 0 };
-  tonkState.statusMsg = `TonkBot_${emptyIdx + 1} joined Seat ${emptyIdx + 1}.`;
+  const idx = tonkState.players.findIndex(p => p === null); if (idx === -1) return;
+  tonkState.players[idx] = { id: 'tonk_bot_' + idx, name: `TonkBot_${idx + 1}`, isBot: true, hand: [], wins: 0, dropLockTurns: 0 };
   syncTonkState();
 }
 
 function hostDealTonk() {
   if (!isRoomHost) return;
-  const activeIndices = tonkState.players.map((p, i) => p ? i : -1).filter(i => i !== -1);
-  if (activeIndices.length < 2) {
-    tonkState.statusMsg = 'Need at least 2 seated players (or Add Bot) to deal Tonk!';
-    return syncTonkState();
-  }
+  const active = tonkState.players.map((p, i) => p ? i : -1).filter(i => i !== -1);
+  if (active.length < 2) { tonkState.statusMsg = 'Need 2+ seated players!'; return syncTonkState(); }
   const deck = buildTonkDeck();
   tonkState.spreads = [];
   tonkState.players.forEach(p => { if (p) { p.hand = deck.splice(0, 5); p.dropLockTurns = 0; } });
-  tonkState.discard = [deck.pop()];
-  tonkState.stock = deck;
-  tonkState.turnIdx = activeIndices[0];
-  tonkState.phase = 'DRAW';
-
-  for (let idx of activeIndices) {
-    const pts = calcTonkPoints(tonkState.players[idx].hand);
-    if (pts === 49 || pts === 50) {
-      tonkState.players[idx].wins += 2;
-      tonkState.phase = 'ROUND_OVER';
-      tonkState.statusMsg = `🔥 NATURAL TONK (${pts} pts)! ${tonkState.players[idx].name} wins automatically!`;
-      return syncTonkState();
-    }
+  tonkState.discard = [deck.pop()]; tonkState.stock = deck; tonkState.turnIdx = active[0]; tonkState.phase = 'DRAW';
+  for (let i of active) {
+    const pts = calcTonkPoints(tonkState.players[i].hand);
+    if (pts === 49 || pts === 50) { tonkState.players[i].wins += 2; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🔥 NATURAL TONK (${pts} pts)! ${tonkState.players[i].name} wins!`; return syncTonkState(); }
   }
-  tonkState.statusMsg = `Cards dealt! ${tonkState.players[tonkState.turnIdx].name}'s turn to Draw (or Drop).`;
-  syncTonkState();
-  checkTonkBotTurn();
+  tonkState.statusMsg = `Dealt! ${tonkState.players[tonkState.turnIdx].name}'s turn.`;
+  syncTonkState(); checkTonkBotTurn();
 }
 
 function isValidTonkSpread(cards) {
   if (cards.length < 3) return false;
   if (cards.every(c => c.rank === cards[0].rank)) return true;
   if (!cards.every(c => c.suit === cards[0].suit)) return false;
-  const sorted = [...cards].sort((a, b) => a.rank - b.rank);
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i].rank !== sorted[i - 1].rank + 1) return false;
-  }
+  const s = [...cards].sort((a, b) => a.rank - b.rank);
+  for (let i = 1; i < s.length; i++) if (s[i].rank !== s[i - 1].rank + 1) return false;
   return true;
 }
 
-function getNextTonkTurn(currIdx) {
-  for (let step = 1; step <= 4; step++) {
-    const candidate = (currIdx + step) % 4;
-    if (tonkState.players[candidate]) return candidate;
-  }
-  return currIdx;
-}
 function hostProcessTonkIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
   if (action === 'SIT') {
@@ -1509,229 +970,126 @@ function hostProcessTonkIntent({ action, senderId, senderName, payload }) {
     if (tonkState.players[idx] && !tonkState.players[idx].isBot && tonkState.players[idx].id !== senderId) return;
     tonkState.players = tonkState.players.map(p => (p?.id === senderId ? null : p));
     tonkState.players[idx] = { id: senderId, name: senderName, isBot: false, hand: [], wins: 0, dropLockTurns: 0 };
-    tonkState.statusMsg = `${senderName} took Tonk Seat ${idx + 1}.`;
     return syncTonkState();
   }
-
-  const currPlayer = tonkState.players[tonkState.turnIdx];
-  if (!currPlayer || currPlayer.id !== senderId) return;
+  const curr = tonkState.players[tonkState.turnIdx];
+  if (!curr || curr.id !== senderId) return;
 
   if (action === 'DROP' && (tonkState.phase === 'DRAW' || tonkState.phase === 'ACTION')) {
-    if (currPlayer.dropLockTurns > 0) {
-      tonkState.statusMsg = `${currPlayer.name} cannot Drop yet (${currPlayer.dropLockTurns} turn lock)!`;
-      return syncTonkState();
-    }
-    const active = tonkState.players.filter(p => p !== null);
-    const dropperPts = calcTonkPoints(currPlayer.hand);
-    let lowestPts = dropperPts, winner = currPlayer, caught = false;
-    active.forEach(p => {
-      if (p.id !== currPlayer.id) {
-        const pts = calcTonkPoints(p.hand);
-        if (pts <= lowestPts) { lowestPts = pts; winner = p; caught = true; }
-      }
-    });
-    winner.wins += caught ? 2 : 1;
-    tonkState.phase = 'ROUND_OVER';
-    const breakdown = active.map(p => `${p.name}: ${calcTonkPoints(p.hand)}pts`).join(' | ');
-    tonkState.statusMsg = caught
-      ? `🚨 CAUGHT! ${currPlayer.name} dropped (${dropperPts}pts), ${winner.name} had ${lowestPts}pts! [${breakdown}]`
-      : `🔔 CLEAN DROP! ${currPlayer.name} wins with ${dropperPts}pts! [${breakdown}]`;
+    if (curr.dropLockTurns > 0) { tonkState.statusMsg = `${curr.name} is Drop Locked!`; return syncTonkState(); }
+    const active = tonkState.players.filter(p => p !== null), dPts = calcTonkPoints(curr.hand);
+    let low = dPts, win = curr, caught = false;
+    active.forEach(p => { if (p.id !== curr.id && calcTonkPoints(p.hand) <= low) { low = calcTonkPoints(p.hand); win = p; caught = true; } });
+    win.wins += caught ? 2 : 1; tonkState.phase = 'ROUND_OVER';
+    tonkState.statusMsg = caught ? `🚨 CAUGHT! ${curr.name} (${dPts}pts) beaten by ${win.name} (${low}pts)!` : `🔔 CLEAN DROP! ${curr.name} wins (${dPts}pts)!`;
     return syncTonkState();
   }
-
   if (action === 'DRAW' && tonkState.phase === 'DRAW') {
     if (payload.source === 'stock') {
-      if (tonkState.stock.length === 0) {
-        if (tonkState.discard.length <= 1) { tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = 'Stock empty! Draw.'; return syncTonkState(); }
-        const top = tonkState.discard.pop();
-        tonkState.stock = tonkState.discard.sort(() => Math.random() - 0.5);
-        tonkState.discard = [top];
-      }
-      currPlayer.hand.push(tonkState.stock.pop());
-    } else if (payload.source === 'discard' && tonkState.discard.length > 0) {
-      currPlayer.hand.push(tonkState.discard.pop());
-    } else return;
-    tonkState.phase = 'ACTION';
-    tonkState.statusMsg = `${currPlayer.name} drew a card. Lay spread, hit, or discard.`;
-    syncTonkState();
+      if (!tonkState.stock.length) { const top = tonkState.discard.pop(); tonkState.stock = tonkState.discard.sort(() => Math.random() - 0.5); tonkState.discard = [top]; }
+      curr.hand.push(tonkState.stock.pop());
+    } else if (payload.source === 'discard' && tonkState.discard.length) curr.hand.push(tonkState.discard.pop());
+    else return;
+    tonkState.phase = 'ACTION'; syncTonkState();
   }
-
   if (action === 'SPREAD' && tonkState.phase === 'ACTION') {
-    const chosen = currPlayer.hand.filter(c => payload.cardIds.includes(c.id));
-    if (!isValidTonkSpread(chosen)) { tonkState.statusMsg = 'Invalid spread! Needs 3+ of a kind or same-suit run.'; return syncTonkState(); }
-    currPlayer.hand = currPlayer.hand.filter(c => !payload.cardIds.includes(c.id));
-    tonkState.spreads.push({ ownerId: currPlayer.id, cards: chosen.sort((a, b) => a.rank - b.rank) });
-    if (currPlayer.hand.length === 0) { currPlayer.wins += 1; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🏆 TONK OUT! ${currPlayer.name} wins!`; }
-    else tonkState.statusMsg = `${currPlayer.name} laid a spread!`;
+    const ch = curr.hand.filter(c => payload.cardIds.includes(c.id));
+    if (!isValidTonkSpread(ch)) { tonkState.statusMsg = 'Invalid spread!'; return syncTonkState(); }
+    curr.hand = curr.hand.filter(c => !payload.cardIds.includes(c.id));
+    tonkState.spreads.push({ ownerId: curr.id, cards: ch.sort((a, b) => a.rank - b.rank) });
+    if (!curr.hand.length) { curr.wins += 1; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🏆 TONK OUT! ${curr.name} wins!`; }
     syncTonkState();
   }
-
   if (action === 'HIT' && tonkState.phase === 'ACTION') {
-    const spreadObj = tonkState.spreads[payload.spreadIdx];
-    const cardIdx = currPlayer.hand.findIndex(c => c.id === payload.cardId);
-    if (!spreadObj || cardIdx === -1) return;
-    const card = currPlayer.hand[cardIdx];
-    if (!isValidTonkSpread([...spreadObj.cards, card])) { tonkState.statusMsg = 'Cannot hit that spread!'; return syncTonkState(); }
-    currPlayer.hand.splice(cardIdx, 1);
-    spreadObj.cards.push(card);
-    spreadObj.cards.sort((a, b) => a.rank - b.rank);
-    currPlayer.dropLockTurns = 2;
-    if (currPlayer.hand.length === 0) { currPlayer.wins += 1; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🏆 TONK OUT! ${currPlayer.name} wins!`; }
-    else tonkState.statusMsg = `${currPlayer.name} hit a spread! (Drop locked 1 round)`;
+    const sp = tonkState.spreads[payload.spreadIdx], ci = curr.hand.findIndex(c => c.id === payload.cardId);
+    if (!sp || ci === -1 || !isValidTonkSpread([...sp.cards, curr.hand[ci]])) return;
+    sp.cards.push(curr.hand.splice(ci, 1)[0]); sp.cards.sort((a, b) => a.rank - b.rank); curr.dropLockTurns = 2;
+    if (!curr.hand.length) { curr.wins += 1; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🏆 TONK OUT! ${curr.name} wins!`; }
     syncTonkState();
   }
-
   if (action === 'DISCARD' && tonkState.phase === 'ACTION') {
-    const cardIdx = currPlayer.hand.findIndex(c => c.id === payload.cardId);
-    if (cardIdx === -1) return;
-    const [discarded] = currPlayer.hand.splice(cardIdx, 1);
-    tonkState.discard.push(discarded);
-    if (currPlayer.hand.length === 0) { currPlayer.wins += 1; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🏆 TONK OUT! ${currPlayer.name} wins!`; return syncTonkState(); }
-    if (currPlayer.dropLockTurns > 0) currPlayer.dropLockTurns -= 1;
-    tonkState.turnIdx = getNextTonkTurn(tonkState.turnIdx);
-    tonkState.phase = 'DRAW';
-    tonkState.statusMsg = `${tonkState.players[tonkState.turnIdx].name}'s turn to Draw (or Drop).`;
-    syncTonkState();
-    checkTonkBotTurn();
+    const ci = curr.hand.findIndex(c => c.id === payload.cardId); if (ci === -1) return;
+    tonkState.discard.push(curr.hand.splice(ci, 1)[0]);
+    if (!curr.hand.length) { curr.wins += 1; tonkState.phase = 'ROUND_OVER'; tonkState.statusMsg = `🏆 TONK OUT! ${curr.name} wins!`; return syncTonkState(); }
+    if (curr.dropLockTurns > 0) curr.dropLockTurns -= 1;
+    for (let s = 1; s <= 4; s++) { const n = (tonkState.turnIdx + s) % 4; if (tonkState.players[n]) { tonkState.turnIdx = n; break; } }
+    tonkState.phase = 'DRAW'; tonkState.statusMsg = `${tonkState.players[tonkState.turnIdx].name}'s turn.`;
+    syncTonkState(); checkTonkBotTurn();
   }
 }
 
 function checkTonkBotTurn() {
-  if (!isRoomHost || tonkState.phase === 'ROUND_OVER' || tonkState.phase === 'WAITING') return;
-  const bot = tonkState.players[tonkState.turnIdx];
-  if (!bot || !bot.isBot) return;
+  if (!isRoomHost || tonkState.phase !== 'DRAW') return;
+  const bot = tonkState.players[tonkState.turnIdx]; if (!bot || !bot.isBot) return;
   setTimeout(() => {
-    if (tonkState.players[tonkState.turnIdx]?.id !== bot.id) return;
-    if (calcTonkPoints(bot.hand) <= 11 && bot.dropLockTurns === 0 && tonkState.phase === 'DRAW') {
-      return hostProcessTonkIntent({ action: 'DROP', senderId: bot.id, senderName: bot.name, payload: {} });
-    }
+    if (calcTonkPoints(bot.hand) <= 11 && bot.dropLockTurns === 0) return hostProcessTonkIntent({ action: 'DROP', senderId: bot.id, senderName: bot.name, payload: {} });
     hostProcessTonkIntent({ action: 'DRAW', senderId: bot.id, senderName: bot.name, payload: { source: 'stock' } });
     setTimeout(() => {
-      if (tonkState.phase !== 'ACTION' || tonkState.players[tonkState.turnIdx]?.id !== bot.id) return;
-      const highest = [...bot.hand].sort((a, b) => b.pts - a.pts)[0];
-      if (highest) hostProcessTonkIntent({ action: 'DISCARD', senderId: bot.id, senderName: bot.name, payload: { cardId: highest.id } });
-    }, 650);
-  }, 850);
+      const hi = [...bot.hand].sort((a, b) => b.pts - a.pts)[0];
+      if (hi) hostProcessTonkIntent({ action: 'DISCARD', senderId: bot.id, senderName: bot.name, payload: { cardId: hi.id } });
+    }, 600);
+  }, 800);
 }
 
-function syncTonkState() {
-  renderTonkUI();
-  if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
-}
+function syncTonkState() { renderTonkUI(); if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState }); }
 
 function renderTonkUI() {
   document.getElementById('tonk-status-text').textContent = tonkState.statusMsg;
   document.getElementById('tonk-stock-count').textContent = tonkState.stock.length;
   document.getElementById('btn-deal-tonk').style.display = isRoomHost ? 'inline-block' : 'none';
   document.getElementById('btn-tonk-bot').style.display = isRoomHost ? 'inline-block' : 'none';
-
-  const seatsRow = document.getElementById('tonk-seats-row');
-  seatsRow.innerHTML = '';
-  let myPlayer = null;
+  const sr = document.getElementById('tonk-seats-row'); sr.innerHTML = '';
+  let me = null;
   for (let i = 0; i < 4; i++) {
-    const p = tonkState.players[i];
-    const isTurn = (tonkState.phase === 'DRAW' || tonkState.phase === 'ACTION') && tonkState.turnIdx === i;
-    if (p?.id === myUserId) myPlayer = p;
-    const div = document.createElement('div');
-    div.className = `table-seat-card ${isTurn ? 'active-turn' : ''}`;
-    const infoLine = p ? `${p.name} (${p.hand.length}🃏 | ${p.wins}W)` : 'Open';
-    const sitBtn = (!p || p.isBot) ? `<button class="btn-secondary" style="font-size:0.72rem; padding:3px 8px;" onclick="requestTonkSit(${i})">Sit Here</button>` : '';
-    div.innerHTML = `<div style="font-size:0.78rem; font-weight:700;">Seat ${i + 1}</div><div style="font-size:0.82rem; margin:3px 0; color:${p ? '#fff' : '#9ca3af'};">${infoLine}</div>${sitBtn}`;
-    seatsRow.appendChild(div);
+    const p = tonkState.players[i]; if (p?.id === myUserId) me = p;
+    const d = document.createElement('div');
+    d.className = `table-seat-card ${(tonkState.phase === 'DRAW' || tonkState.phase === 'ACTION') && tonkState.turnIdx === i ? 'active-turn' : ''}`;
+    const info = p ? `${p.name} (${p.hand.length}🃏 | ${p.wins}W)` : 'Open';
+    const btn = (!p || p.isBot) ? `<button class="btn-secondary" style="font-size:0.72rem; padding:3px 8px;" onclick="requestTonkSit(${i})">Sit Here</button>` : '';
+    d.innerHTML = `<div style="font-size:0.78rem; font-weight:700;">Seat ${i + 1}</div><div style="font-size:0.82rem; margin:3px 0;">${info}</div>${btn}`;
+    sr.appendChild(d);
   }
+  const top = tonkState.discard[tonkState.discard.length - 1];
+  document.getElementById('tonk-discard-slot').innerHTML = top ? renderCardHTML(top, false) : 'Empty';
+   const sa = document.getElementById('tonk-spreads-area');
+  sa.innerHTML = tonkState.spreads.length ? '' : '<span style="color:rgba(255,255,255,0.45); font-size:0.8rem;">No spreads yet.</span>';
+  tonkState.spreads.forEach((sp, i) => {
+    const b = document.createElement('div');
+    b.style.cssText = 'display:flex; gap:4px; background:rgba(255,255,255,0.12); padding:6px; border-radius:8px; cursor:pointer; border:1px solid #10b981;';
+    b.onclick = () => tonkHitSpread(i);
+    b.innerHTML = sp.cards.map(c => renderCardHTML(c, false)).join('');
+    sa.appendChild(b);
+  });
 
-  const dropLockBadge = document.getElementById('tonk-drop-lock-badge');
-  const dropBtn = document.getElementById('btn-tonk-drop');
-  if (myPlayer && myPlayer.dropLockTurns > 0) {
-    dropLockBadge.textContent = `🔒 Drop Locked (${myPlayer.dropLockTurns} turn)`;
-    dropBtn.style.opacity = '0.5';
-  } else {
-    dropLockBadge.textContent = '';
-    dropBtn.style.opacity = '1';
-  }
-
-  const topDiscard = tonkState.discard[tonkState.discard.length - 1];
-  document.getElementById('tonk-discard-slot').innerHTML = topDiscard ? renderCardHTML(topDiscard, false) : 'Empty';
-
-  const spreadsArea = document.getElementById('tonk-spreads-area');
-  spreadsArea.innerHTML = '';
-  if (tonkState.spreads.length === 0) {
-    spreadsArea.innerHTML = '<span style="color:rgba(255,255,255,0.45); font-size:0.8rem;">No spreads laid yet.</span>';
-  } else {
-    tonkState.spreads.forEach((spObj, sIdx) => {
-      const spBox = document.createElement('div');
-      spBox.style.cssText = 'display:flex; gap:4px; background:rgba(255,255,255,0.12); padding:6px; border-radius:8px; cursor:pointer; border:1px solid #10b981;';
-      spBox.onclick = () => tonkHitSpread(sIdx);
-      spBox.innerHTML = spObj.cards.map(c => renderCardHTML(c, false)).join('');
-      spreadsArea.appendChild(spBox);
+  const mh = document.getElementById('my-tonk-hand');
+  mh.innerHTML = '';
+  if (me) {
+    document.getElementById('tonk-my-points').textContent = calcTonkPoints(me.hand);
+    me.hand.forEach(c => {
+      const w = document.createElement('div');
+      w.innerHTML = renderCardHTML(c, true, selectedTonkCardIds.has(c.id));
+      w.onclick = () => { selectedTonkCardIds.has(c.id) ? selectedTonkCardIds.delete(c.id) : selectedTonkCardIds.add(c.id); renderTonkUI(); };
+      mh.appendChild(w);
     });
-  }
-
-  const myHandDiv = document.getElementById('my-tonk-hand');
-  myHandDiv.innerHTML = '';
-  if (myPlayer) {
-    document.getElementById('tonk-my-points').textContent = calcTonkPoints(myPlayer.hand);
-    myPlayer.hand.forEach(c => {
-      const wrap = document.createElement('div');
-      wrap.innerHTML = renderCardHTML(c, true, selectedTonkCardIds.has(c.id));
-      wrap.onclick = () => {
-        if (selectedTonkCardIds.has(c.id)) selectedTonkCardIds.delete(c.id);
-        else selectedTonkCardIds.add(c.id);
-        renderTonkUI();
-      };
-      myHandDiv.appendChild(wrap);
-    });
-  } else {
-    document.getElementById('tonk-my-points').textContent = '0';
   }
 }
 
-function answerTrivia(isCorrect) {
+function answerTrivia(ok) {
   const fb = document.getElementById('trivia-feedback');
-  if (isCorrect) { addCoins(100); fb.textContent = '✅ Correct! +100 Bonus Coins added!'; fb.style.color = '#6ee7b7'; }
-  else { fb.textContent = '❌ Not quite! A successful Nil bid pays +100 points.'; fb.style.color = '#fca5a5'; }
+  if (ok) { addCoins(100); fb.textContent = '✅ Correct! +100 Bonus Coins!'; fb.style.color = '#6ee7b7'; }
+  else { fb.textContent = '❌ Not quite! Nil pays +100 points.'; fb.style.color = '#fca5a5'; }
 }
 
 function spinLoungeWheel() {
-  const prizes = ['👑 Claim the Hot Seat for 10 Minutes!', '🪙 +250 Bonus Coins!', '😈 Free Table Sabotage Token!', '🎤 Freestyle / Roast the Table!', '♠️ Pick the Next Spades Partner!'];
-  const pick = prizes[Math.floor(Math.random() * prizes.length)];
+  const p = ['👑 Claim Hot Seat 10 Mins!', '🪙 +250 Bonus Coins!', '😈 Free Sabotage Token!', '🎤 Roast the Table 30 Secs!', '♠️ Pick Next Spades Partner!'];
+  const pick = p[Math.floor(Math.random() * p.length)];
   document.getElementById('wheel-result').textContent = pick;
-  logFeed(`🎡 <strong>${myDisplayName}</strong> spun the Wheel: <em>${pick}</em>`, true);
-}
-
-let maxStageSeats = 5;
-
-function toggleStageSize() {
-  maxStageSeats = (maxStageSeats === 5) ? 10 : 5;
-  while (stageSeats.length < maxStageSeats) stageSeats.push(null);
-  stageSeats = stageSeats.slice(0, maxStageSeats);
-  document.getElementById('btn-seat-mode').textContent = `🪑 ${maxStageSeats} Seats`;
-  renderStage();
-  if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-}
-
-function renderStage() {
-  const grid = document.getElementById('stage-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  for (let i = 0; i < maxStageSeats; i++) {
-    const occ = stageSeats[i];
-    const card = document.createElement('div');
-    card.className = `stage-seat ${i === 0 ? 'hot-seat' : ''}`;
-    card.innerHTML = `
-      ${i === 0 ? '<div class="hot-badge">🔥 HOT SEAT</div>' : ''}
-      <div class="seat-avatar">${occ ? occ.name.slice(0, 2).toUpperCase() : (i + 1)}</div>
-      <div style="font-size:0.82rem; font-weight:700; margin:6px 0;">${occ ? occ.name : 'Seat ' + (i + 1)}</div>
-      <button class="seat-btn" onclick="toggleStageSeat(${i})">${occ?.id === myUserId ? 'Leave Seat' : 'Grab Seat'}</button>
-    `;
-    grid.appendChild(card);
-  }
+  logFeed(`🎡 <strong>${myDisplayName}</strong> spun: <em>${pick}</em>`, true);
 }
 
 renderStage();
 renderSpadesUI();
 renderTonkUI();
-initRealtime();
 </script>
 </body>
 </html>
