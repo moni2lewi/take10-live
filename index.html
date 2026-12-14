@@ -995,9 +995,6 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
       syncSpadesState(); checkSpadesBotTurn();
     }
   }
-} // <-- ADD THIS CLOSING BRACE RIGHT ABOVE function evaluateSpadesTrick / chooseSmartBotSpadesCard
-
-
 
 function isLegalSpadesPlay(card, hand, leadSuit, broken) {
   if (!leadSuit) return (card.suit === '♠' && !broken) ? !hand.some(c => c.suit !== '♠') : true;
