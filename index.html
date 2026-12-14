@@ -284,7 +284,7 @@
               <button id="btn-next-trivia" class="btn-primary" onclick="nextTriviaQuestion()">➡️ Next Question</button>
             </div>
           </div>
-        </div>
+               </div>
 
         <!-- WHEEL TAB -->
         <div id="tab-wheel" class="game-panel" style="text-align:center;">
@@ -1594,10 +1594,63 @@ function renderTonkUI() {
   }
 }
 
-function answerTrivia(ok) {
-  const fb = document.getElementById('trivia-feedback');
-  if (ok) { addCoins(100); fb.textContent = '✅ Correct! +100 Bonus Coins!'; fb.style.color = '#6ee7b7'; }
-  else { fb.textContent = '❌ Not quite! Nil pays +100 points.'; fb.style.color = '#fca5a5'; }
+const TRIVIA_BANK = [
+  { q: "In Spades, how many points is a successful Nil bid worth?", opts: ["+100 Points", "+50 Points", "+200 Points", "+10 Points"], ans: 0 },
+  { q: "In Spades, what happens when a partnership accumulates 10 sandbags (overtricks)?", opts: ["-100 Points", "+100 Points", "Lose next deal", "Automatic Boston"], ans: 0 },
+  { q: "What is a 'Boston' in Spades?", opts: ["Winning all 13 books", "Bidding Blind Nil", "Winning 10 books", "Getting set twice"], ans: 0 },
+  { q: "In Tonk, how many cards are dealt to each player at the start of a hand?", opts: ["5 cards", "7 cards", "10 cards", "13 cards"], ans: 0 },
+  { q: "In Tonk, what is the point value of a King, Queen, or Jack?", opts: ["10 points", "15 points", "1 point", "11 points"], ans: 0 },
+  { q: "In Tonk, how many points is an Ace worth?", opts: ["1 point", "11 points", "15 points", "0 points"], ans: 0 },
+  { q: "In Spades, which card is the highest trump when playing with Jokers (Big/Little)?", opts: ["Big Joker", "Ace of Spades", "2 of Spades", "Little Joker"], ans: 0 },
+  { q: "If you bid 4 and your partner bids 4 in Spades, what is your team's combined contract?", opts: ["8 books (80 pts)", "4 books each", "10 books (100 pts)", "8 books (40 pts)"], ans: 0 }
+];
+let triviaIdx = 0;
+let triviaAnswered = false;
+
+function renderTriviaQuestion() {
+  const item = TRIVIA_BANK[triviaIdx % TRIVIA_BANK.length];
+  triviaAnswered = false;
+  const qEl = document.getElementById('trivia-question');
+  const cEl = document.getElementById('trivia-counter');
+  const optEl = document.getElementById('trivia-options');
+  const fbEl = document.getElementById('trivia-feedback');
+  if (!qEl || !optEl) return;
+
+  cEl.textContent = `Question ${(triviaIdx % TRIVIA_BANK.length) + 1} of ${TRIVIA_BANK.length}`;
+  qEl.textContent = item.q;
+  fbEl.textContent = '';
+  optEl.innerHTML = '';
+
+  item.opts.forEach((label, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-secondary';
+    btn.textContent = label;
+    btn.onclick = () => answerTrivia(i === item.ans, btn, item.opts[item.ans]);
+    optEl.appendChild(btn);
+  });
+}
+
+function answerTrivia(isCorrect, clickedBtn, correctLabel) {
+  if (triviaAnswered) return;
+  triviaAnswered = true;
+  const fbEl = document.getElementById('trivia-feedback');
+  document.querySelectorAll('#trivia-options button').forEach(b => (b.disabled = true));
+
+  if (isCorrect) {
+    if (clickedBtn) clickedBtn.style.background = '#16a34a';
+    fbEl.style.color = '#4ade80';
+    fbEl.textContent = '✅ Correct! +25 Lounge Coins!';
+    if (typeof addCoins === 'function') addCoins(25);
+  } else {
+    if (clickedBtn) clickedBtn.style.background = '#dc2626';
+    fbEl.style.color = '#f87171';
+    fbEl.textContent = `❌ Missed! Answer: ${correctLabel}`;
+  }
+}
+
+function nextTriviaQuestion() {
+  triviaIdx = (triviaIdx + 1) % TRIVIA_BANK.length;
+  renderTriviaQuestion();
 }
 
 function spinLoungeWheel() {
