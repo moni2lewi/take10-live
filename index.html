@@ -1109,9 +1109,9 @@ function checkSpadesBotTurn() {
     return map[String(c.rank)] || Number(c.rank) || 0;
   };
 
-  const partnerMap = { N: 'S', S: 'N', E: 'W', W: 'E' };
+  const partnerMap = { north: 'south', south: 'north', east: 'west', west: 'east' };
   const partnerSeat = partnerMap[seat];
-  const myTeamSeats = (seat === 'N' || seat === 'S') ? ['N', 'S'] : ['E', 'W'];
+  const myTeamSeats = (seat === 'north' || seat === 'south') ? ['north', 'south'] : ['east', 'west'];
 
   const teamBid = myTeamSeats.reduce((sum, s) => sum + (spadesState.seats[s]?.bid || 0), 0);
   const teamTricks = myTeamSeats.reduce((sum, s) => sum + (spadesState.seats[s]?.tricks || 0), 0);
@@ -1615,7 +1615,7 @@ function spinLoungeWheel() {
   document.getElementById('wheel-result').textContent = pick;
   logFeed(`🎡 <strong>${myDisplayName}</strong> spun: <em>${pick}</em>`, true);
 }
- }
+
 renderStage();
 renderSpadesUI(); 
 renderTonkUI();
