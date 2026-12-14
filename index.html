@@ -500,7 +500,7 @@ function initRealtime() {
           }
           if (isRoomHost) {
             roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-            roomChannel.send({ type: 'broadcast', event: 'spades_state', toggleStageSize });
+            roomChannel.send({ type: 'broadcast', event: 'spades_state', toggleStageSize }); 
             roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
           }
         }
