@@ -1192,6 +1192,7 @@ function renderSpadesUI() {
     }
     document.getElementById(`played-${s}`).innerHTML = spadesState.currentTrick[s] ? renderCardHTML(spadesState.currentTrick[s], false) : '';
   });
+  document.getElementById('btn-leave-spades').style.display = mySeat ? 'inline-block' : 'none';
   document.getElementById('trick-placeholder').style.display = Object.keys(spadesState.currentTrick).length ? 'none' : 'block';
 
   const bidBar = document.getElementById('spades-bidding-bar');
@@ -1299,11 +1300,33 @@ function isValidTonkSpread(cards) {
 
 function hostProcessTonkIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
-  if (action === 'SIT') {
+   if (action === 'SIT') {
     const { idx } = payload;
     if (tonkState.players[idx] && !tonkState.players[idx].isBot && tonkState.players[idx].id !== senderId) return;
     tonkState.players = tonkState.players.map(p => (p?.id === senderId ? null : p));
     tonkState.players[idx] = { id: senderId, name: senderName, isBot: false, hand: [], wins: 0, dropLockTurns: 0 };
+    return syncTonkState();
+  }
+
+  // ADD THIS BLOCK FOR TONK LEAVE TABLE:
+  if (action === 'STAND') {
+    const idx = tonkState.players.findIndex(p => p?.id === senderId);
+    if (idx === -1) return;
+    const wasTheirTurn = tonkState.turnIdx === idx;
+    tonkState.players[idx] = null;
+    tonkState.statusMsg = `${senderName} left the Tonk table.`;
+
+    const active = tonkState.players.map((p, i) => (p ? i : -1)).filter(i => i !== -1);
+    if (active.length < 2) {
+      tonkState.phase = 'WAITING';
+      tonkState.statusMsg = `${senderName} left. Need 2+ players to deal.`;
+    } else if (wasTheirTurn && (tonkState.phase === 'DRAW' || tonkState.phase === 'ACTION')) {
+      tonkState.turnIdx = active[0];
+      tonkState.phase = 'DRAW';
+      tonkState.statusMsg = `${senderName} left. ${tonkState.players[tonkState.turnIdx].name}'s turn.`;
+      syncTonkState();
+      return checkTonkBotTurn();
+    }
     return syncTonkState();
   }
   const curr = tonkState.players[tonkState.turnIdx];
@@ -1389,7 +1412,8 @@ function renderTonkUI() {
     const btn = (!p || p.isBot) ? `<button class="btn-secondary" style="font-size:0.72rem; padding:3px 8px;" onclick="requestTonkSit(${i})">Sit Here</button>` : '';
     d.innerHTML = `<div style="font-size:0.78rem; font-weight:700;">Seat ${i + 1}</div><div style="font-size:0.82rem; margin:3px 0;">${info}</div>${btn}`;
     sr.appendChild(d);
-  }
+  } 
+  document.getElementById('btn-leave-tonk').style.display = me ? 'inline-block' : 'none';
   const top = tonkState.discard[tonkState.discard.length - 1];
   document.getElementById('tonk-discard-slot').innerHTML = top ? renderCardHTML(top, false) : 'Empty';
    const sa = document.getElementById('tonk-spreads-area');
