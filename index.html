@@ -272,16 +272,17 @@
 
         <!-- TRIVIA TAB -->
         <div id="tab-trivia" class="game-panel">
-          <h3>💡 Live Lounge Trivia</h3>
-          <div style="background:var(--bg-dark); padding:16px; border-radius:12px; margin-top:10px;">
-            <div style="font-weight:700; margin-bottom:12px;">In Spades, how many points is a successful Nil bid worth?</div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <button class="btn-secondary" onclick="answerTrivia(true)">+100 Points</button>
-              <button class="btn-secondary" onclick="answerTrivia(false)">+50 Points</button>
-              <button class="btn-secondary" onclick="answerTrivia(false)">+200 Points</button>
-              <button class="btn-secondary" onclick="answerTrivia(false)">+10 Points</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3>🧠 Live Lounge Trivia</h3>
+            <span id="trivia-counter" style="font-size:0.85rem; color:var(--text-muted);">Question 1</span>
+          </div>
+          <div style="background:var(--bg-dark); padding:16px; border-radius:12px; margin-top:8px;">
+            <div id="trivia-question" style="font-weight:700; font-size:1.05rem; margin-bottom:14px;">Loading question...</div>
+            <div id="trivia-options" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:8px;">
+              <div id="trivia-feedback" style="font-weight:700;"></div>
+              <button id="btn-next-trivia" class="btn-primary" onclick="nextTriviaQuestion()">➡️ Next Question</button>
             </div>
-            <div id="trivia-feedback" style="margin-top:10px; font-weight:700;"></div>
           </div>
         </div>
 
@@ -1137,6 +1138,80 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   function isLegalSpadesPlay(card, hand, leadSuit, broken) {
   if (!leadSuit) return (card.suit === '♠' && !broken) ? !hand.some(c => c.suit !== '♠') : true;
   return hand.some(c => c.suit === leadSuit) ? card.suit === leadSuit : true;
+} 
+    function chooseSmartBotSpadesCard(seat, hand) {
+  const legal = hand.filter(c => isLegalSpadesPlay(c, hand, spadesState.leadSuit, spadesState.spadesBroken));
+  if (!legal.length) return hand[0];
+  if (legal.length === 1) return legal[0];
+
+  const partnerMap = { north: 'south', south: 'north', east: 'west', west: 'east' };
+  const partnerSeat = partnerMap[seat];
+  const myTeamSeats = (seat === 'north' || seat === 'south') ? ['north', 'south'] : ['east', 'west'];
+
+  // Combined partnership bid & books taken so far
+  const teamBid = myTeamSeats.reduce((sum, s) => sum + (spadesState.seats[s]?.bid || 0), 0);
+  const teamTricks = myTeamSeats.reduce((sum, s) => sum + (spadesState.seats[s]?.tricks || 0), 0);
+  const mySeatObj = spadesState.seats[seat];
+  const isNil = mySeatObj?.bid === 0;
+  const needBooks = !isNil && teamTricks < teamBid;
+
+  // Sort legal cards lowest-to-highest (non-spades before spades)
+  const sortLow = arr => [...arr].sort((a, b) => {
+    if (a.suit === '♠' && b.suit !== '♠') return 1;
+    if (a.suit !== '♠' && b.suit === '♠') return -1;
+    return a.rank - b.rank;
+  });
+  const lowCards = sortLow(legal);
+
+  // If bot bid Nil, always duck with the lowest safe card
+  if (isNil) return lowCards[0];
+
+  const trickKeys = Object.keys(spadesState.currentTrick);
+
+  // 1. LEADING A TRICK
+  if (trickKeys.length === 0) {
+    if (!needBooks) return lowCards[0];
+    // Lead highest off-suit Ace/King first, otherwise lowest card
+    const highOffSuit = legal.filter(c => c.suit !== '♠' && c.rank >= 13).sort((a, b) => b.rank - a.rank);
+    if (highOffSuit.length) return highOffSuit[0];
+    return lowCards[0];
+  }
+
+  // 2. FOLLOWING IN A TRICK — check who is currently winning
+  const currentWinner = evaluateSpadesTrick(spadesState.currentTrick);
+  const winningCard = spadesState.currentTrick[currentWinner];
+  const partnerWinning = currentWinner === partnerSeat;
+  const isLastToAct = trickKeys.length === 3;
+
+  // NEVER steal a book from your partner if they are already winning!
+  // (Especially if partner played Ace/King, a Spade, or bot is 4th seat)
+  if (partnerWinning) {
+    const partnerLockedIt =
+      isLastToAct ||
+      winningCard.suit === '♠' ||
+      winningCard.rank >= 13; // Ace or King
+    if (partnerLockedIt || !needBooks) {
+      return lowCards[0]; // Slough lowest throwaway card
+    }
+  }
+
+  // If team already made its combined bid, duck to avoid bags
+  if (!needBooks) return lowCards[0];
+
+  // Try to win the trick with the cheapest winning card
+  const winners = lowCards.filter(c => {
+    const testTrick = { ...spadesState.currentTrick, [seat]: c };
+    return evaluateSpadesTrick(testTrick) === seat;
+  });
+
+  if (winners.length) {
+    // Prefer winning with led suit over burning a Spade unless void in led suit
+    const nonSpadeWinners = winners.filter(c => c.suit !== '♠');
+    return nonSpadeWinners.length ? nonSpadeWinners[0] : winners[0];
+  }
+
+  // Can't beat current winner -> throw lowest trash card
+  return lowCards[0];
 }
 function evaluateSpadesTrick(trick) {
   let win = null, best = null;
@@ -1165,7 +1240,6 @@ function scoreSpadesTeam(seatA, seatB, bags) {
   if (newBags >= 10) { delta -= 100; newBags -= 10; hitSandbag = true; }
   return { delta, newBags, hitBoston, hitSandbag };
 }
-
 function hostScoreSpadesHand() {
   const t1 = scoreSpadesTeam(spadesState.seats.south, spadesState.seats.north, spadesState.bags.team1);
   const t2 = scoreSpadesTeam(spadesState.seats.west, spadesState.seats.east, spadesState.bags.team2);
