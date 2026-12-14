@@ -1144,26 +1144,29 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!legal.length) return hand[0];
   if (legal.length === 1) return legal[0];
 
-  const partnerMap = { north: 'south', south: 'north', east: 'west', west: 'east' };
-  const partnerSeat = partnerMap[seat];
-  const myTeamSeats = (seat === 'north' || seat === 'south') ? ['north', 'south'] : ['east', 'west'];
+  const rankVal = c => {
+    if (typeof c.val === 'number') return c.val;
+    if (typeof CARD_VALUES !== 'undefined' && CARD_VALUES[c.rank] !== undefined) return CARD_VALUES[c.rank];
+    const map = { '2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14,'LJ':15,'BJ':16 };
+    return map[String(c.rank)] || Number(c.rank) || 0;
+  };
 
-  // Combined partnership bid & books taken so far
+  const partnerMap = { N: 'S', S: 'N', E: 'W', W: 'E' };
+  const partnerSeat = partnerMap[seat];
+  const myTeamSeats = (seat === 'N' || seat === 'S') ? ['N', 'S'] : ['E', 'W'];
+
   const teamBid = myTeamSeats.reduce((sum, s) => sum + (spadesState.seats[s]?.bid || 0), 0);
   const teamTricks = myTeamSeats.reduce((sum, s) => sum + (spadesState.seats[s]?.tricks || 0), 0);
-  const mySeatObj = spadesState.seats[seat];
-  const isNil = mySeatObj?.bid === 0;
+  const isNil = spadesState.seats[seat]?.bid === 0;
   const needBooks = !isNil && teamTricks < teamBid;
 
-  // Sort legal cards lowest-to-highest (non-spades before spades)
-  const sortLow = arr => [...arr].sort((a, b) => {
+  // Sort lowest-to-highest (non-spades before spades)
+  const lowCards = [...legal].sort((a, b) => {
     if (a.suit === '♠' && b.suit !== '♠') return 1;
     if (a.suit !== '♠' && b.suit === '♠') return -1;
-    return a.rank - b.rank;
+    return rankVal(a) - rankVal(b);
   });
-  const lowCards = sortLow(legal);
 
-  // If bot bid Nil, always duck with the lowest safe card
   if (isNil) return lowCards[0];
 
   const trickKeys = Object.keys(spadesState.currentTrick);
@@ -1171,10 +1174,42 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   // 1. LEADING A TRICK
   if (trickKeys.length === 0) {
     if (!needBooks) return lowCards[0];
-    // Lead highest off-suit Ace/King first, otherwise lowest card
-    const highOffSuit = legal.filter(c => c.suit !== '♠' && c.rank >= 13).sort((a, b) => b.rank - a.rank);
-    if (highOffSuit.length) return highOffSuit[0];
-    return lowCards[0];
+    const highOffSuit = legal.filter(c => c.suit !== '♠' && rankVal(c) >= 13).sort((a, b) => rankVal(b) - rankVal(a));
+    return highOffSuit.length ? highOffSuit[0] : lowCards[0];
+  }
+
+  // 2. FOLLOWING IN A TRICK
+  const currentWinner = evaluateSpadesTrick(spadesState.currentTrick);
+  const winningCard = spadesState.currentTrick[currentWinner];
+  const partnerWinning = currentWinner === partnerSeat;
+  const isLastToAct = trickKeys.length === 3;
+
+  // NEVER steal a book your partner is already winning!
+  if (partnerWinning && winningCard) {
+    const partnerLockedIt =
+      isLastToAct ||
+      winningCard.suit === '♠' ||
+      rankVal(winningCard) >= 13; // Ace or King
+    if (partnerLockedIt || !needBooks) {
+      return lowCards[0]; // Slough lowest throwaway card
+    }
+  }
+
+  if (!needBooks) return lowCards[0];
+
+  // Try to win with the cheapest winning card
+  const winners = lowCards.filter(c => {
+    const testTrick = { ...spadesState.currentTrick, [seat]: c };
+    return evaluateSpadesTrick(testTrick) === seat;
+  });
+
+  if (winners.length) {
+    const nonSpadeWinners = winners.filter(c => c.suit !== '♠');
+    return nonSpadeWinners.length ? nonSpadeWinners[0] : winners[0];
+  }
+
+  return lowCards[0];
+}
   }
 
   // 2. FOLLOWING IN A TRICK — check who is currently winning
