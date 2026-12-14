@@ -992,9 +992,10 @@ function checkSpadesBotTurn() {
       hostProcessSpadesIntent({ action: 'BID', senderId: occ.id, senderName: occ.name, payload: { bid: smartBid } });
     } else if (spadesState.phase === 'PLAYING') {
       const hand = spadesState.hands[seat] || [];
-      const card = typeof chooseSmartBotSpadesCard === 'function'
-        ? chooseSmartBotSpadesCard(seat, hand)
-        : (hand.find(c => isLegalSpadesPlay(c, hand, spadesState.leadSuit, spadesState.spadesBroken)) || hand[0]);
+      let card = typeof chooseSmartBotSpadesCard === 'function' ? chooseSmartBotSpadesCard(seat, hand) : null;
+    if (!card || !isLegalSpadesPlay(card, hand, spadesState.leadSuit, spadesState.spadesBroken)) {
+      card = hand.find(c => isLegalSpadesPlay(c, hand, spadesState.leadSuit, spadesState.spadesBroken)) || hand[0];
+    }
       if (card) {
         hostProcessSpadesIntent({ action: 'PLAY_CARD', senderId: occ.id, senderName: occ.name, payload: { cardId: card.id } });
       }
