@@ -457,7 +457,8 @@ function submitWelcomeEntry() {
     window.history.replaceState({}, '', `${window.location.pathname}?room=${ROOM_CODE}`);
     if (roomChannel) { roomChannel.unsubscribe(); roomChannel = null; }
     initRealtime();
-  }  else if (roomChannel) {
+  }  else if (roomChannel) { 
+    
     roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
   }
   logFeed(`🎙️ <strong>${myDisplayName}</strong> joined Room <strong>${ROOM_CODE}</strong>!`, true);
@@ -488,7 +489,7 @@ function initRealtime() {
       .on('broadcast', { event: 'request_sync' }, () => {
       if (isRoomHost) {
         roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-        roomChannel.send({ type: 'broadcast', event: 'spades_state', toggleStageSize });
+        roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
         roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
       }
     })
@@ -503,7 +504,7 @@ function initRealtime() {
           }
           if (isRoomHost) {
             roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-            roomChannel.send({ type: 'broadcast', event: 'spades_state', toggleStageSize }); 
+            roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState }); 
             roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
           }
         }
@@ -999,8 +1000,10 @@ function checkSpadesBotTurn() {
     } else if (spadesState.phase === 'PLAYING') {
       const hand = spadesState.hands[seat] || [];
       let card = typeof chooseSmartBotSpadesCard === 'function' ? chooseSmartBotSpadesCard(seat, hand) : null;
-    if (!card || !isLegalSpadesPlay(card, hand, spadesState.leadSuit, spadesState.spadesBroken)) {
-      card = hand.find(c => isLegalSpadesPlay(c, hand, spadesState.leadSuit, spadesState.spadesBroken)) || hand[0];
+    let card = typeof chooseSmartBotSpadesCard === 'function' ? chooseSmartBotSpadesCard(seat, hand) : null;
+    if (!card || !isLegalSpadesPlay(seat, card)) {
+      card = hand.find(c => isLegalSpadesPlay(seat, c)) || hand[0];
+    }
     }
       if (card) {
         hostProcessSpadesIntent({ action: 'PLAY_CARD', senderId: occ.id, senderName: occ.name, payload: { cardId: card.id } });
@@ -1179,12 +1182,21 @@ function checkSpadesBotTurn() {
 }
   
 function evaluateSpadesTrick(trick) {
-  let win = null, best = null;
-  for (let s of SPADES_ORDER) {
+  const keys = Object.keys(trick || {});
+  if (!keys.length) return spadesState.turn || 'south';
+  const lead = trick[keys[0]].suit;
+  let winSeat = keys[0], bestVal = -1;
+  keys.forEach(s => {
     const c = trick[s];
-    if (!best || (c.suit === '♠' && best.suit !== '♠') || (c.suit === best.suit && c.rank > best.rank)) { win = s; best = c; }
-  }
-  return win;
+    if (!c) return;
+    let val = c.rank;
+    if (c.id === 'BJ') val = 100;
+    else if (c.id === 'LJ') val = 99;
+    else if (c.suit === '♠') val = 50 + c.rank;
+    else if (c.suit !== lead) val = 0;
+    if (val > bestVal) { bestVal = val; winSeat = s; }
+  });
+  return winSeat;
 }
 
 // Individual Book Scoring (Each partner must make their own bid!)
