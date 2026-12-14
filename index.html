@@ -987,15 +987,15 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
       setTimeout(() => {
         spadesState.currentTrick = {}; spadesState.leadSuit = null;
         if (spadesState.hands.south.length === 0) hostScoreSpadesHand();
-        else { spadesState.turn = winner; spadesState.statusMsg = `${spadesState.seats[winner].name} leads.`; syncSpadesState(); checkSpadesBotTurn(); }
+      } else { spadesState.turn = winner; spadesState.statusMsg = `${spadesState.seats[winner].name} leads.`; syncSpadesState(); checkSpadesBotTurn(); }
       }, 1200);
-    } else {
+   } else {
       spadesState.turn = SPADES_ORDER[(SPADES_ORDER.indexOf(seat) + 1) % 4];
-      spadesState.statusMsg = `${spadesState.seats[spadesState.turn].name}'s turn.`;
+      spadesState.statusMsg = `${spadesState.seats[seat].name}'s turn.`;
       syncSpadesState(); checkSpadesBotTurn();
     }
   }
-}
+} // <-- ADD THIS CLOSING BRACE RIGHT ABOVE function evaluateSpadesTrick / chooseSmartBotSpadesCard
 
 
 
@@ -1003,7 +1003,7 @@ function isLegalSpadesPlay(card, hand, leadSuit, broken) {
   if (!leadSuit) return (card.suit === '♠' && !broken) ? !hand.some(c => c.suit !== '♠') : true;
   return hand.some(c => c.suit === leadSuit) ? card.suit === leadSuit : true;
 }
-
+}
 function evaluateSpadesTrick(trick) {
   let win = null, best = null;
   for (let s of SPADES_ORDER) {
@@ -1380,6 +1380,6 @@ function spinLoungeWheel() {
 renderStage();
 renderSpadesUI();
 renderTonkUI();
-</script>
+  </script>
 </body>
 </html>
