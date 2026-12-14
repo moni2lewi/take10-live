@@ -1303,7 +1303,7 @@ if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', p
     tonkState.phase = 'DRAW'; tonkState.statusMsg = `${tonkState.players[tonkState.turnIdx].name}'s turn.`;
     syncTonkState(); checkTonkBotTurn();
   }
-
+}
 function checkTonkBotTurn() {
   if (!isRoomHost || tonkState.phase !== 'DRAW') return;
   const bot = tonkState.players[tonkState.turnIdx]; if (!bot || !bot.isBot) return;
