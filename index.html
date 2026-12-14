@@ -406,7 +406,8 @@
       </div>
       <button class="btn-primary" style="width:100%; padding:10px;" onclick="submitWelcomeEntry()">🚀 Enter Lounge</button>
     </div>
-  </div>
+  </div> 
+  
   <script>
 const SUPABASE_URL = window.SUPABASE_URL || 'https://objospoagpzrvivscqlu.supabase.co';
 const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || 'sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu';
@@ -539,7 +540,7 @@ function initRealtime() {
     .on('broadcast', { event: 'request_sync' }, () => {
       if (isRoomHost) {
         roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-        roomChannel.send({ type: 'broadcast', event: 'spades_state', toggleStageSize });
+        roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
         roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
       }
     })
