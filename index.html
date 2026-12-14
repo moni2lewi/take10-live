@@ -1006,50 +1006,8 @@ function checkSpadesBotTurn() {
         hostProcessSpadesIntent({ action: 'PLAY_CARD', senderId: occ.id, senderName: occ.name, payload: { cardId: card.id } });
       }
     } 
-    if (action === 'SIT') {
-    const { seatKey } = payload;
-    const existing = spadesState.seats[seatKey];
-    if (existing && !existing.isBot && existing.id !== senderId) return;
-    // Remove player from any previous seat at the table
-    SPADES_ORDER.forEach(s => {
-      if (spadesState.seats[s]?.id === senderId) spadesState.seats[s] = null;
-    });
-    // Preserve existing bid/tricks/hand if replacing a bot mid-game
-    spadesState.seats[seatKey] = {
-      id: senderId,
-      name: senderName,
-      isBot: false,
-      bid: existing?.isBot ? existing.bid : null,
-      tricks: existing?.isBot ? existing.tricks : 0
-    };
-    spadesState.statusMsg = `${senderName} took ${seatKey.toUpperCase()}.`;
-    return syncSpadesState();
-  }
-
-  if (action === 'STAND') {
-    let stoodUp = false;
-    SPADES_ORDER.forEach(s => {
-      if (spadesState.seats[s]?.id === senderId) {
-        spadesState.seats[s] = null;
-        spadesState.hands[s] = [];
-        stoodUp = true;
-      }
-    });
-    if (stoodUp) {
-      if (spadesState.phase === 'BIDDING' || spadesState.phase === 'PLAYING') {
-        spadesState.phase = 'WAITING';
-        spadesState.currentTrick = {};
-        spadesState.leadSuit = null;
-        spadesState.statusMsg = `${senderName} left the table. Round paused — fill seat & deal again.`;
-      } else {
-        spadesState.statusMsg = `${senderName} left the Spades table.`;
-      }
-      return syncSpadesState();
-    }
-  }
-  }, 650);
-}
-function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
+    
+    function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
   if (action === 'SIT') {
     const { seatKey } = payload;
@@ -1200,7 +1158,7 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   // Try to win with the cheapest winning card
   const winners = lowCards.filter(c => {
     const testTrick = { ...spadesState.currentTrick, [seat]: c };
-    return evaluateSpadesTrick(testTrick) === seat;
+    return evaluateSpadesTrick(testTrick, spadesState.leadSuit) === seat;
   });
 
   if (winners.length) {
@@ -1213,7 +1171,7 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   }
 
   // 2. FOLLOWING IN A TRICK — check who is currently winning
-  const currentWinner = evaluateSpadesTrick(spadesState.currentTrick);
+  const currentWinner = evaluateSpadesTrick(spadesState.currentTrick, spadesState.leadSuit);
   const winningCard = spadesState.currentTrick[currentWinner];
   const partnerWinning = currentWinner === partnerSeat;
   const isLastToAct = trickKeys.length === 3;
