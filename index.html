@@ -463,7 +463,13 @@ function submitWelcomeEntry() {
   }
   logFeed(`🎙️ <strong>${myDisplayName}</strong> joined Room <strong>${ROOM_CODE}</strong>!`, true);
 }
-
+const savedStageName = localStorage.getItem('take10_stage_name');
+if (savedStageName) {
+  myDisplayName = savedStageName;
+  const badge = document.getElementById('user-badge');
+  if (badge) badge.textContent = myDisplayName;
+  loadOrCreateProfile(myDisplayName);
+}
 function initRealtime() {
   if (!window.supabase || !SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) return;
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -558,6 +564,26 @@ function initRealtime() {
           }, 1500);
         }
       });
+  // Host Bot-Turn Watchdog: prevents Spades or Tonk bots from ever stalling
+setInterval(() => {
+  if (!isRoomHost) return;
+  if (typeof spadesState !== 'undefined' && (spadesState.phase === 'BIDDING' || spadesState.phase === 'PLAYING')) {
+    const s = spadesState.turn;
+    if (s && spadesState.seats[s]?.isBot && !spadesState._botPending) {
+      spadesState._botPending = true;
+      checkSpadesBotTurn();
+      setTimeout(() => { spadesState._botPending = false; }, 1500);
+    }
+  }
+  if (typeof tonkState !== 'undefined' && tonkState.phase === 'PLAYING') {
+    const curr = tonkState.players?.[tonkState.turn];
+    if (curr?.isBot && !tonkState._botPending && typeof checkTonkBotTurn === 'function') {
+      tonkState._botPending = true;
+      checkTonkBotTurn();
+      setTimeout(() => { tonkState._botPending = false; }, 1500);
+    }
+  }
+}, 2000);
 }
 
 function updateHostBadges() {
@@ -792,10 +818,28 @@ function sendChat() {
 
 function updateDisplayName() {
   const v = document.getElementById('name-input').value.trim(); if (!v) return;
-  myDisplayName = v; document.getElementById('user-badge').textContent = myDisplayName; document.getElementById('name-input').value = '';
+  myDisplayName = v;
+  localStorage.setItem('take10_stage_name', myDisplayName);
+  document.getElementById('user-badge').textContent = myDisplayName;
+  document.getElementById('name-input').value = '';
+  loadOrCreateProfile(myDisplayName);
 }
-function copyRoomLink() { navigator.clipboard?.writeText(window.location.href); showFxBanner(`📋 Room ${ROOM_CODE} link copied!`); }
-function addCoins(n) { myCoins += n; document.getElementById('coin-balance').textContent = myCoins.toLocaleString(); document.getElementById('modal-coin-balance').textContent = myCoins.toLocaleString(); }
+function copyRoomLink() { navigator.clipboard?.writeText(window.location.href); showBanner(`🔗 Room ${ROOM_CODE} link copied!`); }
+async function addCoins(n) {
+  myCoins = Math.max(0, (Number(myCoins) || 0) + Number(n));
+  localStorage.setItem('take10_coins', String(myCoins));
+  const b1 = document.getElementById('coin-balance'); if (b1) b1.textContent = myCoins.toLocaleString();
+  const b2 = document.getElementById('modal-coin-balance'); if (b2) b2.textContent = myCoins.toLocaleString();
+  if (supabaseClient && myDisplayName && !myDisplayName.startsWith('Guest_')) {
+    await supabaseClient.from('profiles').upsert({
+      stage_name: myDisplayName,
+      coins: myCoins,
+      spades_wins: myStats?.spades_wins || 0,
+      boston_count: myStats?.boston_count || 0,
+      tonk_wins: myStats?.tonk_wins || 0
+    }, { onConflict: 'stage_name' });
+  }
+}
     async function loadOrCreateProfile(stageName) {
   if (!supabaseClient && window.supabase && SUPABASE_URL.includes('supabase.co')) {
     supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
