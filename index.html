@@ -1001,7 +1001,6 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!leadSuit) return (card.suit === '♠' && !broken) ? !hand.some(c => c.suit !== '♠') : true;
   return hand.some(c => c.suit === leadSuit) ? card.suit === leadSuit : true;
 }
-}
 function evaluateSpadesTrick(trick) {
   let win = null, best = null;
   for (let s of SPADES_ORDER) {
