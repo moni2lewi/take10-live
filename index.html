@@ -1006,7 +1006,8 @@ function checkSpadesBotTurn() {
         hostProcessSpadesIntent({ action: 'PLAY_CARD', senderId: occ.id, senderName: occ.name, payload: { cardId: card.id } });
       }
     } 
-    
+    }, 650);
+}
     function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
   if (action === 'SIT') {
