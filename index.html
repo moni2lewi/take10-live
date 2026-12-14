@@ -916,12 +916,13 @@ function hostToggleJokers(checked) {
 }
 
 function hostFillSpadesBots() { 
-  
+
   if (!isRoomHost) return;
   const names = { north: 'Bot_North', south: 'Bot_South', east: 'Bot_East', west: 'Bot_West' };
   SPADES_ORDER.forEach(s => { if (!spadesState.seats[s]) spadesState.seats[s] = { id: 'bot_' + s, name: names[s], isBot: true, bid: null, tricks: 0 }; });
   spadesState.statusMsg = 'Bots seated. Ready to Deal!';
   syncSpadesState();
+  checkSpadesBotTurn();
 }
 
 function hostDealSpades() {
@@ -929,6 +930,7 @@ function hostDealSpades() {
   if (!SPADES_ORDER.every(s => spadesState.seats[s] !== null)) {
     spadesState.statusMsg = 'Fill all 4 seats (or click Fill Bots) first!';
     return syncSpadesState();
+           checkSpadesBotTurn();
   }
   const deck = buildSpadesDeck(spadesState.useJokers);
   SPADES_ORDER.forEach((s, i) => {
