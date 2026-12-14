@@ -987,7 +987,7 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
       setTimeout(() => {
         spadesState.currentTrick = {}; spadesState.leadSuit = null;
         if (spadesState.hands.south.length === 0) hostScoreSpadesHand();
-} else { spadesState.turn = winner; spadesState.statusMsg = spadesState.seats[winner].name + ' leads.'; syncSpadesState(); checkSpadesBotTurn(); }   } else {
+} else { spadesState.turn = winner; spadesState.statusMsg = spadesState.seats[winner].name + ' leads.'; syncSpadesState(); checkSpadesBotTurn(); }   } else { 
       spadesState.turn = SPADES_ORDER[(SPADES_ORDER.indexOf(seat) + 1) % 4];
       spadesState.statusMsg = `${spadesState.seats[seat].name}'s turn.`;
       syncSpadesState(); checkSpadesBotTurn();
