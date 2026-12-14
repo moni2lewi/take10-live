@@ -994,7 +994,7 @@ function checkSpadesBotTurn() {
       const hand = spadesState.hands[seat] || [];
       const card = typeof chooseSmartBotSpadesCard === 'function'
         ? chooseSmartBotSpadesCard(seat, hand)
-        : (hand.find(c => isLegalSpadesPlay(seat, c)) || hand[0]);
+        : (hand.find(c => isLegalSpadesPlay(c, hand, spadesState.leadSuit, spadesState.spadesBroken)) || hand[0]);
       if (card) {
         hostProcessSpadesIntent({ action: 'PLAY_CARD', senderId: occ.id, senderName: occ.name, payload: { cardId: card.id } });
       }
