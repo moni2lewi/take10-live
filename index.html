@@ -1303,7 +1303,7 @@ if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', p
     syncTonkState(); checkTonkBotTurn();
   }
 }
-function checkTonkBotTurn() {
+  function checkTonkBotTurn() {
   if (!isRoomHost || tonkState.phase !== 'DRAW') return;
   const bot = tonkState.players[tonkState.turnIdx]; if (!bot || !bot.isBot) return;
   setTimeout(() => {
@@ -1374,7 +1374,7 @@ function spinLoungeWheel() {
 renderStage();
 renderSpadesUI(); 
 renderTonkUI();
-                            
+   }                         
   </script>
 </body>
 </html>
