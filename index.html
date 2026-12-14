@@ -989,7 +989,7 @@ function checkSpadesBotTurn() {
         else if (c.suit === '♠' && c.rank >= 10) est += 0.7;
       });
       const smartBid = Math.max(1, Math.min(7, Math.round(est)));
-      hostProcessSpadesIntent({ action: 'PLACE_BID', senderId: occ.id, senderName: occ.name, payload: { bid: smartBid } });
+      hostProcessSpadesIntent({ action: 'BID', senderId: occ.id, senderName: occ.name, payload: { bid: smartBid } });
     } else if (spadesState.phase === 'PLAYING') {
       const hand = spadesState.hands[seat] || [];
       const card = typeof chooseSmartBotSpadesCard === 'function'
