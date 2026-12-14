@@ -1011,6 +1011,14 @@ function checkSpadesBotTurn() {
     function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
   if (action === 'SIT') {
+  const s = payload.seat;
+  if (!spadesState.seats[s] || spadesState.seats[s].isBot) {
+    spadesState.seats[s] = { id: senderId, name: senderName, isBot: false, bid: null, tricks: 0 };
+    spadesState.statusMsg = `${senderName} joined ${s.toUpperCase()}.`;
+    syncSpadesState();
+  }
+  return;
+}
     const { seatKey } = payload;
     const existing = spadesState.seats[seatKey];
     if (existing && !existing.isBot && existing.id !== senderId) return;
