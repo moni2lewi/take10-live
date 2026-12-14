@@ -546,11 +546,16 @@ function initRealtime() {
       }
     })
          .subscribe(async status => {
-      if (status === 'SUBSCRIBED') {
-        await roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
-        roomChannel.send({ type: 'broadcast', event: 'request_sync', payload: { requesterId: myUserId } });
-      }
-     });
+        if (status === 'SUBSCRIBED') {
+          await roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
+          roomChannel.send({ type: 'broadcast', event: 'request_sync', payload: { requesterId: myUserId } });
+          setTimeout(() => {
+            if (!isRoomHost && roomChannel) {
+              roomChannel.send({ type: 'broadcast', event: 'request_sync', payload: { requesterId: myUserId } });
+            }
+          }, 1500);
+        }
+      });
 }
 
 function updateHostBadges() {
@@ -1006,11 +1011,44 @@ function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
   if (action === 'SIT') {
     const { seatKey } = payload;
-    if (spadesState.seats[seatKey] && !spadesState.seats[seatKey].isBot && spadesState.seats[seatKey].id !== senderId) return;
-    SPADES_ORDER.forEach(s => { if (spadesState.seats[s]?.id === senderId) spadesState.seats[s] = null; });
-    spadesState.seats[seatKey] = { id: senderId, name: senderName, isBot: false, bid: null, tricks: 0 };
+    const existing = spadesState.seats[seatKey];
+    if (existing && !existing.isBot && existing.id !== senderId) return;
+    // Remove player from any previous seat at the table
+    SPADES_ORDER.forEach(s => {
+      if (spadesState.seats[s]?.id === senderId) spadesState.seats[s] = null;
+    });
+    // Preserve existing bid/tricks/hand if replacing a bot mid-game
+    spadesState.seats[seatKey] = {
+      id: senderId,
+      name: senderName,
+      isBot: false,
+      bid: existing?.isBot ? existing.bid : null,
+      tricks: existing?.isBot ? existing.tricks : 0
+    };
     spadesState.statusMsg = `${senderName} took ${seatKey.toUpperCase()}.`;
     return syncSpadesState();
+  }
+
+  if (action === 'STAND') {
+    let stoodUp = false;
+    SPADES_ORDER.forEach(s => {
+      if (spadesState.seats[s]?.id === senderId) {
+        spadesState.seats[s] = null;
+        spadesState.hands[s] = [];
+        stoodUp = true;
+      }
+    });
+    if (stoodUp) {
+      if (spadesState.phase === 'BIDDING' || spadesState.phase === 'PLAYING') {
+        spadesState.phase = 'WAITING';
+        spadesState.currentTrick = {};
+        spadesState.leadSuit = null;
+        spadesState.statusMsg = `${senderName} left the table. Round paused — fill seat & deal again.`;
+      } else {
+        spadesState.statusMsg = `${senderName} left the Spades table.`;
+      }
+      return syncSpadesState();
+    }
   }
   if (action === 'BID' && spadesState.phase === 'BIDDING') {
     const seat = spadesState.turn;
