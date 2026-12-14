@@ -1168,44 +1168,7 @@ function checkSpadesBotTurn() {
 
   return lowCards[0];
 }
-  }
-
-  // 2. FOLLOWING IN A TRICK — check who is currently winning
-  const currentWinner = evaluateSpadesTrick(spadesState.currentTrick, spadesState.leadSuit);
-  const winningCard = spadesState.currentTrick[currentWinner];
-  const partnerWinning = currentWinner === partnerSeat;
-  const isLastToAct = trickKeys.length === 3;
-
-  // NEVER steal a book from your partner if they are already winning!
-  // (Especially if partner played Ace/King, a Spade, or bot is 4th seat)
-  if (partnerWinning) {
-    const partnerLockedIt =
-      isLastToAct ||
-      winningCard.suit === '♠' ||
-      winningCard.rank >= 13; // Ace or King
-    if (partnerLockedIt || !needBooks) {
-      return lowCards[0]; // Slough lowest throwaway card
-    }
-  }
-
-  // If team already made its combined bid, duck to avoid bags
-  if (!needBooks) return lowCards[0];
-
-  // Try to win the trick with the cheapest winning card
-  const winners = lowCards.filter(c => {
-    const testTrick = { ...spadesState.currentTrick, [seat]: c };
-    return evaluateSpadesTrick(testTrick) === seat;
-  });
-
-  if (winners.length) {
-    // Prefer winning with led suit over burning a Spade unless void in led suit
-    const nonSpadeWinners = winners.filter(c => c.suit !== '♠');
-    return nonSpadeWinners.length ? nonSpadeWinners[0] : winners[0];
-  }
-
-  // Can't beat current winner -> throw lowest trash card
-  return lowCards[0];
-}
+  
 function evaluateSpadesTrick(trick) {
   let win = null, best = null;
   for (let s of SPADES_ORDER) {
