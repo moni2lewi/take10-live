@@ -292,7 +292,29 @@
             <button class="btn-primary" onclick="spinLoungeWheel()">🎡 Spin Wheel</button>
           </div>
         </div>
-      </div>
+      </div> 
+      <!-- LEADERBOARD TAB -->
+        <div id="tab-leaderboard" class="game-panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3>🏆 Take10 Lounge Leaderboard</h3>
+            <button class="btn-secondary" onclick="loadLeaderboard()">🔄 Refresh</button>
+          </div>
+          <div style="background:var(--bg-dark); border-radius:12px; padding:12px; overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.85rem;">
+              <thead>
+                <tr style="border-bottom:1px solid var(--border-subtle); color:var(--text-muted);">
+                  <th style="padding:8px;">Rank</th>
+                  <th style="padding:8px;">Stage Name</th>
+                  <th style="padding:8px;">Coins</th>
+                  <th style="padding:8px;">Bostons</th>
+                  <th style="padding:8px;">Spades W</th>
+                  <th style="padding:8px;">Tonk W</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboard-tbody"></tbody>
+            </table>
+          </div>
+        </div>
     </div>
 
     <aside class="sidebar">
@@ -463,7 +485,7 @@ function initRealtime() {
       .on('broadcast', { event: 'request_sync' }, () => {
       if (isRoomHost) {
         roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-        roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
+        roomChannel.send({ type: 'broadcast', event: 'spades_state', toggleStageSize()
         roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
       }
     })
@@ -478,7 +500,7 @@ function initRealtime() {
           }
           if (isRoomHost) {
             roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-            roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
+            roomChannel.send({ type: 'broadcast', event: 'spades_state', toggleStageSize()
             roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
           }
         }
@@ -517,7 +539,7 @@ function initRealtime() {
     .on('broadcast', { event: 'request_sync' }, () => {
       if (isRoomHost) {
         roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-        roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
+        roomChannel.send({ type: 'broadcast', event: 'spades_state', toggleStageSize()
         roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
       }
     })
@@ -687,7 +709,7 @@ function renderStage() {
   }
 }
 
-function toggleStageSeat(idx) {
+function toggleStageSeat(idx) { 
   if (stageSeats[idx]?.id === myUserId) stageSeats[idx] = null;
   else if (!stageSeats[idx]) {
     stageSeats = stageSeats.map(s => (s?.id === myUserId ? null : s));
@@ -698,7 +720,12 @@ function toggleStageSeat(idx) {
   renderStage(); updateHostBadges();
   if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
 }
-
+function toggleStageSize() {
+  maxStageSeats = maxStageSeats === 5 ? 10 : 5;
+  while (stageSeats.length < maxStageSeats) stageSeats.push(null);
+  document.getElementById('btn-seat-mode').textContent = `🪑 ${maxStageSeats} Seats`;
+  renderStage();
+}
 async function ensureMedia(needA, needV) {
   if (!localStream) {
     try { localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
@@ -912,7 +939,7 @@ function hostToggleJokers(checked) {
   if (!isRoomHost) return;
   spadesState.useJokers = checked;
   spadesState.statusMsg = checked ? 'Jokers ENABLED (2♣ & 2♦ removed).' : 'Standard 52-card Spades deck.';
-  syncSpadesState();
+  syncSpadesState();}
 }
 
 function hostFillSpadesBots() { 
@@ -1134,7 +1161,7 @@ function triggerSpadesSplash({ type, team, score }) {
 function closeSpadesSplash() { document.getElementById('spades-splash-overlay').classList.remove('open'); }
 function shareSpadesSplash() { navigator.clipboard?.writeText(lastSplashText); showFxBanner('📋 Brag message copied!'); }
 
-function syncSpadesState() { renderSpadesUI(); if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
+function syncSpadesState() { renderSpadesUI(); if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', toggleStage}
 
 function renderSpadesUI() {
   document.getElementById('spades-status-text').textContent = spadesState.statusMsg;
@@ -1404,7 +1431,7 @@ function spinLoungeWheel() {
 renderStage();
 renderSpadesUI(); 
 renderTonkUI();
-   }                         
+                     
   </script>
 </body>
 </html>
