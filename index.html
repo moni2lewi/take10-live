@@ -944,7 +944,35 @@ function hostDealSpades() {
   spadesState.statusMsg = `Dealt! ${spadesState.seats[spadesState.turn].name} bids first.`;
   syncSpadesState(); checkSpadesBotTurn();
 }
+function checkSpadesBotTurn() {
+  if (!isRoomHost) return;
+  if (spadesState.phase !== 'BIDDING' && spadesState.phase !== 'PLAYING') return;
+  const seat = spadesState.turn;
+  const occ = spadesState.seats[seat];
+  if (!occ || !occ.isBot) return;
 
+  setTimeout(() => {
+    if (!isRoomHost || spadesState.turn !== seat) return;
+    if (spadesState.phase === 'BIDDING') {
+      const hand = spadesState.hands[seat] || [];
+      let est = 0;
+      hand.forEach(c => {
+        if (c.id === 'BJ' || c.id === 'LJ' || c.rank >= 13) est += 1;
+        else if (c.suit === '♠' && c.rank >= 10) est += 0.7;
+      });
+      const smartBid = Math.max(1, Math.min(7, Math.round(est)));
+      hostProcessSpadesIntent({ action: 'PLACE_BID', senderId: occ.id, senderName: occ.name, payload: { bid: smartBid } });
+    } else if (spadesState.phase === 'PLAYING') {
+      const hand = spadesState.hands[seat] || [];
+      const card = typeof chooseSmartBotSpadesCard === 'function'
+        ? chooseSmartBotSpadesCard(seat, hand)
+        : (hand.find(c => isLegalSpadesPlay(seat, c)) || hand[0]);
+      if (card) {
+        hostProcessSpadesIntent({ action: 'PLAY_CARD', senderId: occ.id, senderName: occ.name, payload: { cardId: card.id } });
+      }
+    }
+  }, 650);
+}
 function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
   if (action === 'SIT') {
