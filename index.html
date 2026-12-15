@@ -1616,7 +1616,7 @@ function hostScoreSpadesHand() {
     if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: splash });
   }
   syncSpadesState();
-}
+
 
 let lastSplashText = '', _splashStep = 0;
 function previewNextSplash() {
