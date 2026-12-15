@@ -217,7 +217,7 @@ body {
       <span class="badge-18">18+</span>
     </div>
     <div class="header-controls">
-      <div class="pill" onclick="copyRoomLink()" title="Copy Room Link">Room: <strong id="room-code-display" style="color:#ec4899;">NK8Y</strong> 📋</div>
+      <div class="pill" onclick="copyRoomLink()" title="Copy Room Link">Room: <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="openRoomSwitcher()">🚪 Switch Room</button>
       <button id="btn-seat-mode" class="pill" onclick="toggleStageSize()">🪑 5 Seats</button>
       <div class="pill active-gold" onclick="openLoungeModal('store')">🪙 <span id="coin-balance">1,500</span> <span style="font-size:0.7rem; background:#f59e0b; color:#000; padding:1px 6px; border-radius:10px; font-weight:800;">+ Buy</span></div>
       <button id="btn-mic" class="pill" onclick="toggleMic()">🎙️ Mic Off</button>
@@ -259,8 +259,9 @@ body {
               </label>
               <button class="btn-secondary" onclick="previewNextSplash()">🎉 Test Splash</button>
               <button id="btn-spades-bots" class="btn-secondary" onclick="hostFillSpadesBots()">🤖 Fill Bots</button> 
-              <button id="btn-leave-spades" class="btn-secondary" style="display:none; border-color:#ef4444; color:#fca5a5;" onclick="sendSpadesIntent('STAND', {})">🚪 Leave Table</button>
-              <button id="btn-deal-spades" class="btn-primary" onclick="hostDealSpades()">Deal Cards</button>
+              <button id="btn-leave-spades" class="btn-secondary" style="display:none; border-color:#ef4444; color:#fca5a5;" onclick="sendSpadesIntent('STAND', {})">🚪 Leave Table</button> 
+              <button id="btn-deal-spades" class="btn-primary" onclick="hostDealSpades()">Deal Cards</button> 
+              <button type="button" class="btn-secondary" style="border-color:#fbbf24; color:#fde68a;" onclick="resetGameTable('spades')">🔄 Reset Table</button>
             </div>
           </div> 
           <div style="display:flex; align-items:center; justify-content:space-between; background:rgba(15,23,42,0.85); border:1px solid rgba(236,72,153,0.45); border-radius:999px; padding:4px 14px; margin-bottom:6px; font-size:0.75rem;">
@@ -515,7 +516,7 @@ body {
       </div>
       <div style="text-align:left; margin-bottom:16px;">
         <label style="font-size:0.75rem; font-weight:700; color:#d1d5db;">ROOM CODE (Blank = New Room)</label>
-        <input id="welcome-room-input" type="text" maxlength="6" placeholder="e.g. NK8Y" style="width:100%; margin-top:4px; background:var(--bg-dark); border:1px solid var(--border-subtle); color:#fff; padding:9px; border-radius:8px; text-transform:uppercase;" />
+        <input id="welcome-room-input" type="text" maxlength="6" placeholder="e.g. ----" style="width:100%; margin-top:4px; background:var(--bg-dark); border:1px solid var(--border-subtle); color:#fff; padding:9px; border-radius:8px; text-transform:uppercase;" />
       </div>
       <button class="btn-primary" style="width:100%; padding:10px;" onclick="submitWelcomeEntry()">🚀 Enter Lounge</button>
     </div>
@@ -526,11 +527,11 @@ const SUPABASE_URL = window.SUPABASE_URL || 'https://objospoagpzrvivscqlu.supaba
 const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || 'sb_publishable_MYKUhACT95_7Key02FQBLA_G_tL3lEu';
 
 const urlParams = new URLSearchParams(window.location.search);
-let ROOM_CODE = (urlParams.get('room') || '').toUpperCase();
-if (!ROOM_CODE) {
-  document.getElementById('room-code-display').textContent = ROOM_CODE;
-  document.getElementById('welcome-room-input').value = ROOM_CODE;
-}
+let ROOM_CODE = (urlParams.get('room') || '').trim().toUpperCase();
+const rDisp = document.getElementById('room-code-display');
+if (rDisp) rDisp.textContent = ROOM_CODE || 'NONE';
+const rInp = document.getElementById('welcome-room-input');
+if (rInp) rInp.value = ROOM_CODE;
 
 const myUserId = 'user_' + Math.random().toString(36).substring(2, 8);
 let myDisplayName = 'Guest_' + myUserId.slice(-4).toUpperCase();
@@ -554,13 +555,22 @@ document.getElementById('user-badge').textContent = myDisplayName;
     document.head.appendChild(s);
   });
 })();
-
+function openRoomSwitcher() {
+  const wm = document.getElementById('welcome-modal-backdrop');
+  if (wm) {
+    wm.classList.add('open');
+    wm.style.display = 'flex';
+    wm.style.opacity = '1';
+    wm.style.visibility = 'visible';
+  }
+}
 function submitWelcomeEntry() { 
   const n = document.getElementById('welcome-name-input').value.trim();
   const r = document.getElementById('welcome-room-input').value.trim().toUpperCase();
   if (n) { myDisplayName = n; localStorage.setItem('take10_stage_name', myDisplayName); document.getElementById('user-badge').textContent = myDisplayName; loadOrCreateProfile(myDisplayName); }
   const finalRoom = r || Math.random().toString(36).substring(2, 6).toUpperCase();
   const wm = document.getElementById('welcome-modal-backdrop');
+  
 if (wm) { wm.classList.remove('open'); wm.style.display = 'none'; }
   if (finalRoom !== ROOM_CODE) {
     ROOM_CODE = finalRoom;
@@ -990,13 +1000,13 @@ function renderJackpotUI() {
 }
 
 function hostSetVipBuyIn(val) {
-  if (!isRoomHost) return;
   vipBuyIn = Math.max(0, parseInt(val, 10) || 0);
   renderJackpotUI();
-  syncJackpotState();
+  if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'jackpot_sync', payload: { vipBuyIn, matchJackpot } });
+  }
   showFxBanner(`🎟️ Table VIP Buy-In set to ${vipBuyIn.toLocaleString()} Coins!`);
 }
-
 function syncJackpotState() {
   if (isRoomHost && roomChannel) {
     roomChannel.send({ type: 'broadcast', event: 'jackpot_sync', payload: { vipBuyIn, matchJackpot } });
@@ -2078,7 +2088,7 @@ renderTonkUI();
     }
   }
 }
-    
+   function resetGameTable(game) 
   </script>
 </body>
 </html>
