@@ -967,13 +967,8 @@ function payoutMatchJackpot(winnerNamesArray) {
     syncJackpotState();
   }
 }
-  if (typeof ROOM_CODE !== 'undefined' && ROOM_CODE) {
-    localStorage.setItem('take10_return_room', ROOM_CODE);
-  }
-  window.location.href = url;
 
-
-// Auto-restore Stage Name, Room Code, and credit coins after Stripe checkout
+  // Auto-restore Stage Name, Room Code, and credit coins after Stripe checkout
 (function handleStripeReturn() {
   const params = new URLSearchParams(window.location.search);
   const savedName = localStorage.getItem('take10_stage_name');
