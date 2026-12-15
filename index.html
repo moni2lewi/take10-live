@@ -858,7 +858,12 @@ function updateDisplayName() {
 }
 function copyRoomLink() {
   navigator.clipboard?.writeText(window.location.href);
-  appendChat('System', `🔗 Room ${ROOM_CODE} link copied to clipboard!`);
+  const badge = document.getElementById('room-code-display');
+  if (badge) {
+    const orig = badge.textContent;
+    badge.textContent = 'Copied!';
+    setTimeout(() => { badge.textContent = orig; }, 1500);
+  }
 }
 async function addCoins(n) { 
   myCoins = Math.max(0, (Number(myCoins) || 0) + Number(n));
@@ -1075,7 +1080,7 @@ function checkSpadesBotTurn() {
         else if (c.suit === '♠' && c.rank >= 10) est += 0.7;
       });
       const smartBid = Math.max(1, Math.min(7, Math.round(est)));
-      hostProcessSpadesIntent({ action: 'PLACE_BID', senderId: occ.id, senderName: occ.name, payload: { bid: smartBid } });
+      hostProcessSpadesIntent({ action: 'BID', senderId: occ.id, senderName: occ.name, payload: { bid: smartBid } });
     } else if (spadesState.phase === 'PLAYING') {
       const hand = spadesState.hands[seat] || [];
       if (!hand.length) return;
