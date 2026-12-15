@@ -2098,7 +2098,7 @@ renderTonkUI();
     } else if (typeof sendSpadesIntent === 'function') {
       sendSpadesIntent('STAND', { seatKey });
     }
-  } else if (game === 'tonk') {
+   else if (game === 'tonk') {
     const myIdx = (tonkState?.seats || []).findIndex(occ => occ && occ.id === myUserId);
     if (myIdx === -1) {
       showFxBanner('You are not seated at the Tonk table.');
