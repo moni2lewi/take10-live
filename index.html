@@ -2091,7 +2091,7 @@ renderTonkUI();
     } else {
       showFxBanner('🚪 You stood up from the Spades table.');
     }
-
+   
     const intent = { action: 'STAND', senderId: myUserId, senderName: myDisplayName, payload: { seatKey } };
     if (isRoomHost && typeof hostProcessSpadesIntent === 'function') {
       hostProcessSpadesIntent(intent);
