@@ -2097,7 +2097,7 @@ renderTonkUI();
       hostProcessSpadesIntent(intent);
     } else if (typeof sendSpadesIntent === 'function') {
       sendSpadesIntent('STAND', { seatKey });
-    }
+    
    else if (game === 'tonk') {
     const myIdx = (tonkState?.seats || []).findIndex(occ => occ && occ.id === myUserId);
     if (myIdx === -1) {
@@ -2122,7 +2122,7 @@ renderTonkUI();
     } else if (typeof sendTonkIntent === 'function') {
       sendTonkIntent('STAND', { seatIdx: myIdx });
     }
-  }
+ } } 
 }
   </script>
 </body>
