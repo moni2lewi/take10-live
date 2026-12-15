@@ -1137,7 +1137,7 @@ function checkSpadesBotTurn() {
       return syncSpadesState();
     } 
     }
-  }  if (action === 'BID' && spadesState.phase === 'BIDDING') {
+    if (action === 'BID' && spadesState.phase === 'BIDDING') {
     const seat = spadesState.turn;
     if (spadesState.seats[seat]?.id !== senderId) return;
     spadesState.seats[seat].bid = payload.bid;
