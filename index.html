@@ -860,7 +860,7 @@ function updateDisplayName() {
 function copyRoomLink() {
   navigator.clipboard?.writeText(window.location.href);
   showFxBanner(`🔗 Room ${ROOM_CODE} link copied!`);
-}
+
   const badge = document.getElementById('room-code-display');
   if (badge) {
     const orig = badge.textContent;
