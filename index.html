@@ -1181,7 +1181,18 @@ function sendSpadesIntent(action, payload) {
   else if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_intent', payload: pkt });
 }
 
-function requestSpadesSit(seatKey) { if (!chargeVipTableBuyIn()) return; sendSpadesIntent('SIT', { seatKey }); }
+function requestSpadesSit(seatKey) {
+  const alreadySeated = Object.values(spadesState.seats || {}).some(s => s && s.id === myUserId);
+  if (!alreadySeated) {
+    if (!chargeVipTableBuyIn()) return;
+  }
+  const intent = { action: 'SIT', senderId: myUserId, senderName: myDisplayName, payload: { seatKey, seat: seatKey } };
+  if (isRoomHost) {
+    hostProcessSpadesIntent(intent);
+  } else {
+    sendSpadesIntent('SIT', { seatKey, seat: seatKey });
+  }
+}
 function submitSpadesBid(bid) { sendSpadesIntent('BID', { bid }); }
 function playSpadesCard(cardId) { sendSpadesIntent('PLAY_CARD', { cardId }); }
 
