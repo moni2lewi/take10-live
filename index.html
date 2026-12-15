@@ -835,21 +835,42 @@ function buyCoinPack(amount) {
   window.location.href = url;
 }
 
-// Auto-credit coins when returning from Stripe (?paid_pack=...)
-(function checkStripeReturn() {
+// Auto-restore Stage Name, Room Code, and credit coins after Stripe checkout
+(function handleStripeReturn() {
   const params = new URLSearchParams(window.location.search);
+  const savedName = localStorage.getItem('take10_stage_name');
+  const savedRoom = localStorage.getItem('take10_return_room');
   const paid = parseInt(params.get('paid_pack'), 10);
+
+  if (savedName) {
+    myDisplayName = savedName;
+    const badge = document.getElementById('user-badge');
+    if (badge) badge.textContent = myDisplayName;
+    const nameInp = document.getElementById('welcome-name-input');
+    if (nameInp) nameInp.value = myDisplayName;
+  }
+
   if ([500, 1500, 3500, 8000].includes(paid)) {
-    const savedRoom = localStorage.getItem('take10_return_room');
+    const wm = document.getElementById('welcome-modal-backdrop');
+    if (wm) { wm.classList.remove('open'); wm.style.display = 'none'; }
+
+    if (savedRoom && savedRoom !== ROOM_CODE) {
+      ROOM_CODE = savedRoom;
+      const rDisp = document.getElementById('room-code-display');
+      if (rDisp) rDisp.textContent = ROOM_CODE;
+    }
+    localStorage.removeItem('take10_return_room');
+
     const cleanUrl = savedRoom ? `${window.location.pathname}?room=${savedRoom}` : window.location.pathname;
     window.history.replaceState({}, '', cleanUrl);
+
     setTimeout(() => {
       addCoins(paid);
       showFxBanner(`🎉 Payment confirmed! +${paid.toLocaleString()} Coins added!`);
     }, 800);
   }
 })();
-function updateDisplayName() {
+   function updateDisplayName() {
   const v = document.getElementById('name-input').value.trim(); if (!v) return;
   myDisplayName = v;
   localStorage.setItem('take10_stage_name', myDisplayName);
