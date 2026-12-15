@@ -370,13 +370,13 @@
         </div>
       </div>
       <div id="mview-store" style="display:none;">
-        <div class="store-grid">
-          <div class="store-card"><div style="font-weight:800;">Starter</div><div style="color:#fcd34d; margin:6px 0;">450 Coins</div><button class="btn-secondary" style="width:100%;" onclick="purchaseCoinPack('Starter', 450, '$4.99')">$4.99</button></div>
-          <div class="store-card popular"><div class="store-badge">POPULAR</div><div style="font-weight:800;">High Roller</div><div style="color:#fcd34d; margin:6px 0;">2,750 Coins</div><button class="btn-primary" style="width:100%;" onclick="purchaseCoinPack('High Roller', 2750, '$24.99')">$24.99</button></div>
-          <div class="store-card"><div style="font-weight:800;">Whale Vault</div><div style="color:#fcd34d; margin:6px 0;">12,000 Coins</div><button class="btn-secondary" style="width:100%;" onclick="purchaseCoinPack('Whale Vault', 12000, '$99.99')">$99.99</button></div>
-        </div>
-      </div>
-    </div>
+  <div class="store-grid">
+    <div class="store-card"><div style="font-weight:800;">Starter</div><div style="color:#fcd34d; margin:6px 0;">500 Coins</div><button class="btn-secondary" style="width:100%;" onclick="buyCoinPack(500)">$1.99</button></div>
+    <div class="store-card popular"><div class="store-badge">POPULAR</div><div style="font-weight:800;">Club Stack</div><div style="color:#fcd34d; margin:6px 0;">1,500 Coins</div><button class="btn-primary" style="width:100%;" onclick="buyCoinPack(1500)">$4.99</button></div>
+    <div class="store-card"><div style="font-weight:800;">VIP Vault</div><div style="color:#fcd34d; margin:6px 0;">3,500 Coins</div><button class="btn-secondary" style="width:100%;" onclick="buyCoinPack(3500)">$9.99</button></div>
+    <div class="store-card"><div style="font-weight:800;">High Roller</div><div style="color:#fcd34d; margin:6px 0;">8,000 Coins</div><button class="btn-secondary" style="width:100%;" onclick="buyCoinPack(8000)">$19.99</button></div>
+  </div>
+</div>
   </div>
 
   <!-- BOSTON & SANDBAGGED SPLASH POP-UP -->
@@ -1136,8 +1136,7 @@ function checkSpadesBotTurn() {
       }
       return syncSpadesState();
     }
-  }
-  if (action === 'BID' && spadesState.phase === 'BIDDING') {
+  }  if (action === 'BID' && spadesState.phase === 'BIDDING') {
     const seat = spadesState.turn;
     if (spadesState.seats[seat]?.id !== senderId) return;
     spadesState.seats[seat].bid = payload.bid;
