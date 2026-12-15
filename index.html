@@ -1114,7 +1114,7 @@ function checkSpadesBotTurn() {
     };
     spadesState.statusMsg = `${senderName} took ${seatKey.toUpperCase()}.`;
     return syncSpadesState();
-  }
+  
 
   if (action === 'STAND') {
     let stoodUp = false;
@@ -1135,6 +1135,7 @@ function checkSpadesBotTurn() {
         spadesState.statusMsg = `${senderName} left the Spades table.`;
       }
       return syncSpadesState();
+    } 
     }
   }  if (action === 'BID' && spadesState.phase === 'BIDDING') {
     const seat = spadesState.turn;
