@@ -2078,52 +2078,7 @@ renderTonkUI();
     }
   }
 }
-    const [seatKey] = mySeatEntry;
-    // Refund VIP Buy-In if leaving during LOBBY before cards are dealt
-    if (spadesState.phase === 'LOBBY' && typeof vipBuyIn === 'number' && vipBuyIn > 0) {
-      addCoins(vipBuyIn);
-      if (isRoomHost && typeof matchJackpot === 'number' && matchJackpot >= vipBuyIn) {
-        matchJackpot -= vipBuyIn;
-        if (typeof renderJackpotUI === 'function') renderJackpotUI();
-        if (typeof syncJackpotState === 'function') syncJackpotState();
-      }
-      showFxBanner(`🚪 Left Spades table — ${vipBuyIn.toLocaleString()} Coins buy-in refunded!`);
-    } else {
-      showFxBanner('🚪 You stood up from the Spades table.');
-    }
-   
-    const intent = { action: 'STAND', senderId: myUserId, senderName: myDisplayName, payload: { seatKey } };
-    if (isRoomHost && typeof hostProcessSpadesIntent === 'function') {
-      hostProcessSpadesIntent(intent);
-    } else if (typeof sendSpadesIntent === 'function') {
-      sendSpadesIntent('STAND', { seatKey });
     
-    } else if (game === 'tonk') {
-    const myIdx = (tonkState?.seats || []).findIndex(occ => occ && occ.id === myUserId);
-    if (myIdx === -1) {
-      showFxBanner('You are not seated at the Tonk table.');
-      return;
-    }
-    if (tonkState.phase === 'LOBBY' && typeof vipBuyIn === 'number' && vipBuyIn > 0) {
-      addCoins(vipBuyIn);
-      if (isRoomHost && typeof matchJackpot === 'number' && matchJackpot >= vipBuyIn) {
-        matchJackpot -= vipBuyIn;
-        if (typeof renderJackpotUI === 'function') renderJackpotUI();
-        if (typeof syncJackpotState === 'function') syncJackpotState();
-      }
-      showFxBanner(`🚪 Left Tonk table — ${vipBuyIn.toLocaleString()} Coins buy-in refunded!`);
-    } else {
-      showFxBanner('🚪 You stood up from the Tonk table.');
-    }
-
-    const intent = { action: 'STAND', senderId: myUserId, senderName: myDisplayName, payload: { seatIdx: myIdx } };
-    if (isRoomHost && typeof hostProcessTonkIntent === 'function') {
-      hostProcessTonkIntent(intent);
-    } else if (typeof sendTonkIntent === 'function') {
-      sendTonkIntent('STAND', { seatIdx: myIdx });
-   }
-} 
-}
   </script>
 </body>
 </html>
