@@ -416,7 +416,7 @@ const SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || 'sb_publishable_MYKUhACT95
 
 const urlParams = new URLSearchParams(window.location.search);
 let ROOM_CODE = (urlParams.get('room') || '').toUpperCase();
-if (ROOM_CODE) {
+if (!ROOM_CODE) {
   document.getElementById('room-code-display').textContent = ROOM_CODE;
   document.getElementById('welcome-room-input').value = ROOM_CODE;
 }
@@ -1741,7 +1741,20 @@ renderStage();
 renderSpadesUI(); 
 renderTonkUI();
 
-  
+// Force Stage Name & Room Code modal open on landing (unless returning from Stripe)
+(function enforceLandingModal() {
+  const params = new URLSearchParams(window.location.search);
+  const wm = document.getElementById('welcome-modal-backdrop');
+  if (!wm) return;
+
+  if (params.has('paid_pack')) {
+    wm.classList.remove('open');
+    wm.style.display = 'none';
+  } else {
+    wm.classList.add('open');
+    wm.style.display = 'flex';
+  }
+  })();
   </script>
 </body>
 </html>
