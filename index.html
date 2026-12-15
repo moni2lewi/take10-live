@@ -394,7 +394,7 @@
   </div>
 
   <!-- WELCOME STAGE NAME & ROOM MODAL -->
-  <div id="welcome-modal-backdrop" class="modal-backdrop open" style="z-index:10001;">
+  <div id="welcome-modal-backdrop" class="modal-backdrop open" style="display:flex; z-index:10001;">
     <div class="lounge-modal" style="max-width:390px; padding:24px; text-align:center;">
       <h2 style="margin-bottom:6px;">🎙️ Enter Take10 <span style="color:#ec4899;">-Live</span></h2>
       <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:14px;">Set your Stage Name and Room Code to join or host.</p>
@@ -449,7 +449,8 @@ function submitWelcomeEntry() {
   const r = document.getElementById('welcome-room-input').value.trim().toUpperCase();
   if (n) { myDisplayName = n; localStorage.setItem('take10_stage_name', myDisplayName); document.getElementById('user-badge').textContent = myDisplayName; loadOrCreateProfile(myDisplayName); }
   const finalRoom = r || Math.random().toString(36).substring(2, 6).toUpperCase();
-  document.getElementById('welcome-modal-backdrop').classList.remove('open');
+  const wm = document.getElementById('welcome-modal-backdrop');
+if (wm) { wm.classList.remove('open'); wm.style.display = 'none'; }
   if (finalRoom !== ROOM_CODE) {
     ROOM_CODE = finalRoom;
     isRoomHost = !r;
