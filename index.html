@@ -815,7 +815,39 @@ function sendChat() {
   logFeed(`<strong>${myDisplayName}:</strong> ${txt}`);
   if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'chat_msg', payload: { sender: myDisplayName, text: txt } });
  }
+const STRIPE_COIN_LINKS = {
+  500:  'https://buy.stripe.com/28E8wQebV3Bv8Y9b60co000',
+  1500: 'https://buy.stripe.com/5kQ28sc3N6NHdepde8co001',
+  3500: 'https://buy.stripe.com/9B6dRa9VFfkda2d6PKco002',
+  8000: 'https://buy.stripe.com/3cI9AUffZfkd2zL8XSco003'
+};
 
+function buyCoinPack(amount) {
+  const url = STRIPE_COIN_LINKS[amount];
+  if (!url || url.includes('YOUR_')) {
+    alert('Stripe checkout link for ' + amount + ' coins is being configured.');
+    return;
+  }
+  if (typeof ROOM_CODE !== 'undefined' && ROOM_CODE) {
+    localStorage.setItem('take10_return_room', ROOM_CODE);
+  }
+  window.location.href = url;
+}
+
+// Auto-credit coins when returning from Stripe (?paid_pack=...)
+(function checkStripeReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const paid = parseInt(params.get('paid_pack'), 10);
+  if ([500, 1500, 3500, 8000].includes(paid)) {
+    const savedRoom = localStorage.getItem('take10_return_room');
+    const cleanUrl = savedRoom ? `${window.location.pathname}?room=${savedRoom}` : window.location.pathname;
+    window.history.replaceState({}, '', cleanUrl);
+    setTimeout(() => {
+      addCoins(paid);
+      showBanner(`🎉 Payment confirmed! +${paid.toLocaleString()} Coins added!`);
+    }, 800);
+  }
+})();
 function updateDisplayName() {
   const v = document.getElementById('name-input').value.trim(); if (!v) return;
   myDisplayName = v;
@@ -825,7 +857,7 @@ function updateDisplayName() {
   loadOrCreateProfile(myDisplayName);
 }
 function copyRoomLink() { navigator.clipboard?.writeText(window.location.href); showBanner(`🔗 Room ${ROOM_CODE} link copied!`); }
-async function addCoins(n) {
+async function addCoins(n) { 
   myCoins = Math.max(0, (Number(myCoins) || 0) + Number(n));
   localStorage.setItem('take10_coins', String(myCoins));
   const b1 = document.getElementById('coin-balance'); if (b1) b1.textContent = myCoins.toLocaleString();
@@ -1044,7 +1076,7 @@ function checkSpadesBotTurn() {
     } else if (spadesState.phase === 'PLAYING') {
       const hand = spadesState.hands[seat] || [];
       let card = typeof chooseSmartBotSpadesCard === 'function' ? chooseSmartBotSpadesCard(seat, hand) : null;
-    let card = typeof chooseSmartBotSpadesCard === 'function' ? chooseSmartBotSpadesCard(seat, hand) : null;
+    
     if (!card || !isLegalSpadesPlay(seat, card)) {
       card = hand.find(c => isLegalSpadesPlay(seat, c)) || hand[0];
     }
