@@ -1072,20 +1072,19 @@ function checkSpadesBotTurn() {
         else if (c.suit === '♠' && c.rank >= 10) est += 0.7;
       });
       const smartBid = Math.max(1, Math.min(7, Math.round(est)));
-      hostProcessSpadesIntent({ action: 'BID', senderId: occ.id, senderName: occ.name, payload: { bid: smartBid } });
+      hostProcessSpadesIntent({ action: 'PLACE_BID', senderId: occ.id, senderName: occ.name, payload: { bid: smartBid } });
     } else if (spadesState.phase === 'PLAYING') {
       const hand = spadesState.hands[seat] || [];
+      if (!hand.length) return;
       let card = typeof chooseSmartBotSpadesCard === 'function' ? chooseSmartBotSpadesCard(seat, hand) : null;
-    
-    if (!card || !isLegalSpadesPlay(seat, card)) {
-      card = hand.find(c => isLegalSpadesPlay(seat, c)) || hand[0];
-    }
-    }
+      if (!card || !isLegalSpadesPlay(seat, card)) {
+        card = hand.find(c => isLegalSpadesPlay(seat, c)) || hand[0];
+      }
       if (card) {
         hostProcessSpadesIntent({ action: 'PLAY_CARD', senderId: occ.id, senderName: occ.name, payload: { cardId: card.id } });
       }
-    } 
-    }, 650);
+    }
+  }, 650);
 }
     function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
