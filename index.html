@@ -1462,28 +1462,62 @@ function scoreSpadesTeam(seatA, seatB, bags) {
   return { delta, newBags, hitBoston, hitSandbag };
 }
 function hostScoreSpadesHand() {
-  const t1 = scoreSpadesTeam(spadesState.seats.south, spadesState.seats.north, spadesState.bags.team1);
-  const t2 = scoreSpadesTeam(spadesState.seats.west, spadesState.seats.east, spadesState.bags.team2);
-  spadesState.scores.team1 += t1.delta; spadesState.bags.team1 = t1.newBags;
-  spadesState.scores.team2 += t2.delta; spadesState.bags.team2 = t2.newBags;
-  spadesState.phase = 'HAND_OVER';
+  const s = spadesState.seats;
+  // Team 1 = South + North
+  const t1Bid = (Number(s.south?.bid) || 0) + (Number(s.north?.bid) || 0);
+  const t1Tricks = (Number(s.south?.tricks) || 0) + (Number(s.north?.tricks) || 0);
+  // Team 2 = West + East
+  const t2Bid = (Number(s.west?.bid) || 0) + (Number(s.east?.bid) || 0);
+  const t2Tricks = (Number(s.west?.tricks) || 0) + (Number(s.east?.tricks) || 0);
 
-  const t1Names = `Team 1 (${spadesState.seats.south.name} & ${spadesState.seats.north.name})`;
-  const t2Names = `Team 2 (${spadesState.seats.west.name} & ${spadesState.seats.east.name})`;
+  let t1Delta = 0, t2Delta = 0;
 
-  let splash = null;
-  if (spadesState.scores.team1 >= 500 || spadesState.scores.team2 >= 500) {
-    const winTeam = spadesState.scores.team1 >= 500 ? t1Names : t2Names;
-    const winScore = Math.max(spadesState.scores.team1, spadesState.scores.team2);
-    splash = { type: 'win', team: winTeam, score: winScore };
-    spadesState.statusMsg = `🏆 GAME OVER! ${winTeam} wins (${winScore} pts)! Host click 'Deal Cards' for a rematch.`;
+  // Score Team 1
+  if (t1Tricks >= t1Bid) {
+    const over1 = t1Tricks - t1Bid;
+    t1Delta = (t1Bid * 10) + over1;
+    spadesState.t1Bags = (spadesState.t1Bags || 0) + over1;
+    if (spadesState.t1Bags >= 10) {
+      t1Delta -= 100;
+      spadesState.t1Bags -= 10;
+      logFeed(`🎒 SANDBAGGED! Team 1 (${s.south?.name || 'South'} & ${s.north?.name || 'North'}) hit 10 bags (-100 pts)!`, true);
+    }
   } else {
-    if (t1.hitBoston) splash = { type: 'boston', team: t1Names };
-    else if (t2.hitBoston) splash = { type: 'boston', team: t2Names };
-    else if (t1.hitSandbag) splash = { type: 'sandbagged', team: t1Names };
-    else if (t2.hitSandbag) splash = { type: 'sandbagged', team: t2Names };
-    spadesState.statusMsg = `Hand Scored! T1: ${t1.delta >= 0 ? '+' : ''}${t1.delta} | T2: ${t2.delta >= 0 ? '+' : ''}${t2.delta}. Host click 'Deal Cards'.`;
+    t1Delta = -(t1Bid * 10);
   }
+
+  // Score Team 2
+  if (t2Tricks >= t2Bid) {
+    const over2 = t2Tricks - t2Bid;
+    t2Delta = (t2Bid * 10) + over2;
+    spadesState.t2Bags = (spadesState.t2Bags || 0) + over2;
+    if (spadesState.t2Bags >= 10) {
+      t2Delta -= 100;
+      spadesState.t2Bags -= 10;
+      logFeed(`🎒 SANDBAGGED! Team 2 (${s.west?.name || 'West'} & ${s.east?.name || 'East'}) hit 10 bags (-100 pts)!`, true);
+    }
+  } else {
+    t2Delta = -(t2Bid * 10);
+  }
+
+  spadesState.t1Score = (spadesState.t1Score || 0) + t1Delta;
+  spadesState.t2Score = (spadesState.t2Score || 0) + t2Delta;
+  spadesState.phase = 'LOBBY';
+  logFeed(`Hand Scored! T1: ${t1Delta >= 0 ? '+' : ''}${t1Delta} | T2: ${t2Delta >= 0 ? '+' : ''}${t2Delta}. Host click 'Deal Cards'.`);
+
+  // Check for 500-point Match Victory & Pay Out Live Jackpot!
+  if (spadesState.t1Score >= 500 || spadesState.t2Score >= 500) {
+    const t1Won = spadesState.t1Score >= spadesState.t2Score;
+    const winLabel = t1Won
+      ? `Team 1 (${s.south?.name || 'South'} & ${s.north?.name || 'North'})`
+      : `Team 2 (${s.west?.name || 'West'} & ${s.east?.name || 'East'})`;
+    const winNames = t1Won ? [s.south?.name, s.north?.name] : [s.west?.name, s.east?.name];
+    logFeed(`🏆 MATCH VICTORY! ${winLabel} won the match!`, true);
+    if (typeof payoutMatchJackpot === 'function') payoutMatchJackpot(winNames);
+  }
+
+  syncSpadesState();
+}
 
   if (splash) {
     triggerSpadesSplash(splash);
