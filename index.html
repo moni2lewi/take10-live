@@ -856,7 +856,10 @@ function updateDisplayName() {
   document.getElementById('name-input').value = '';
   loadOrCreateProfile(myDisplayName);
 }
-function copyRoomLink() { navigator.clipboard?.writeText(window.location.href); showBanner(`🔗 Room ${ROOM_CODE} link copied!`); }
+function copyRoomLink() {
+  navigator.clipboard?.writeText(window.location.href);
+  appendChat('System', `🔗 Room ${ROOM_CODE} link copied to clipboard!`);
+}
 async function addCoins(n) { 
   myCoins = Math.max(0, (Number(myCoins) || 0) + Number(n));
   localStorage.setItem('take10_coins', String(myCoins));
@@ -1088,16 +1091,9 @@ function checkSpadesBotTurn() {
 }
     function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
-  if (action === 'SIT') {
-  const s = payload.seat;
-  if (!spadesState.seats[s] || spadesState.seats[s].isBot) {
-    spadesState.seats[s] = { id: senderId, name: senderName, isBot: false, bid: null, tricks: 0 };
-    spadesState.statusMsg = `${senderName} joined ${s.toUpperCase()}.`;
-    syncSpadesState();
-  }
-  return;
-}
-    const { seatKey } = payload;
+   if (action === 'SIT') {
+   const seatKey = payload.seatKey || payload.seat;
+    
     const existing = spadesState.seats[seatKey];
     if (existing && !existing.isBot && existing.id !== senderId) return;
     // Remove player from any previous seat at the table
@@ -1113,7 +1109,7 @@ function checkSpadesBotTurn() {
       tricks: existing?.isBot ? existing.tricks : 0
     };
     spadesState.statusMsg = `${senderName} took ${seatKey.toUpperCase()}.`;
-    return syncSpadesState();
+    return syncSpadesState();}
   
 
   if (action === 'STAND') {
