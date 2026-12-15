@@ -175,7 +175,26 @@
               <button id="btn-deal-spades" class="btn-primary" onclick="hostDealSpades()">Deal Cards</button>
             </div>
           </div>
-
+<!-- VIP BUY-IN & LIVE JACKPOT BAR -->
+<div id="vip-jackpot-bar" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; background:linear-gradient(90deg,#1e1b4b,#4c1d95,#1e1b4b); border:1px solid #fbbf24; border-radius:10px; padding:8px 12px; margin:8px 0;">
+  <div style="display:flex; align-items:center; gap:8px;">
+    <span style="font-size:1.1rem;">🏆</span>
+    <div>
+      <div style="font-size:0.7rem; color:#fde68a; font-weight:800; letter-spacing:0.6px;">LIVE MATCH JACKPOT</div>
+      <div id="live-jackpot-amount" style="font-size:1.05rem; font-weight:900; color:#fff;">0 COINS</div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+    <label style="font-size:0.75rem; color:#e2e8f0; font-weight:700;">VIP Buy-In:</label>
+    <select id="vip-buyin-select" onchange="hostSetVipBuyIn(this.value)" style="background:#0f172a; color:#fcd34d; border:1px solid #fbbf24; border-radius:6px; padding:4px 8px; font-weight:800; font-size:0.78rem;">
+      <option value="0">Free Play (0 🪙)</option>
+      <option value="500" selected>VIP Table (500 🪙)</option>
+      <option value="1500">High Stakes (1,500 🪙)</option>
+      <option value="3500">High Roller (3,500 🪙)</option>
+    </select>
+    <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.75rem; border-color:#fbbf24; color:#fef08a;" onclick="boostJackpot(100)">➕ Boost Pot (+100 🪙)</button>
+  </div>
+</div>
           <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; background:var(--bg-dark); padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:0.86rem;">
             <div><strong>Team 1 (S &amp; N):</strong> <span id="t1-score">0</span> pts (<span id="t1-bags">0</span>/10 bags) | Bid: <span id="t1-bid">-</span></div>
             <div><strong>Trump:</strong> <span id="spades-broken-status">♠️ Unbroken</span></div>
@@ -534,7 +553,22 @@ function initRealtime() {
     .on('broadcast', { event: 'chat_msg' }, ({ payload }) => logFeed(`<strong>${payload.sender}:</strong> ${payload.text}`))
     .on('broadcast', { event: 'stage_update' }, ({ payload }) => { stageSeats = payload; renderStage(); callSeatedPeers(); })
     .on('broadcast', { event: 'spades_intent' }, ({ payload }) => { if (isRoomHost) hostProcessSpadesIntent(payload); })
-    .on('broadcast', { event: 'spades_state' }, ({ payload }) => { if (!isRoomHost) { spadesState = payload; renderSpadesUI(); } })
+    .on('broadcast', { event: 'spades_state' }, ({ payload }) => { if (!isRoomHost) { spadesState = payload; renderSpadesUI(); } }) 
+    .on('broadcast', { event: 'jackpot_sync' }, ({ payload }) => {
+  if (!isRoomHost && payload) {
+    vipBuyIn = payload.vipBuyIn ?? vipBuyIn;
+    matchJackpot = payload.matchJackpot ?? matchJackpot;
+    renderJackpotUI();
+  }
+})
+.on('broadcast', { event: 'jackpot_contribution' }, ({ payload }) => {
+  if (isRoomHost && payload?.amount) {
+    matchJackpot += Number(payload.amount) || 0;
+    renderJackpotUI();
+    syncJackpotState();
+    showFxBanner(`💰 +${payload.amount} Coins added to Jackpot by ${payload.from}!`);
+  }
+})
     .on('broadcast', { event: 'tonk_intent' }, ({ payload }) => { if (isRoomHost) hostProcessTonkIntent(payload); })
     .on('broadcast', { event: 'tonk_state' }, ({ payload }) => { if (!isRoomHost) { tonkState = payload; renderTonkUI(); } })
     .on('broadcast', { event: 'spades_splash' }, ({ payload }) => triggerSpadesSplash(payload))
@@ -823,12 +857,116 @@ const STRIPE_COIN_LINKS = {
   8000: 'https://buy.stripe.com/3cI9AUffZfkd2zL8XSco003'
 };
 
+// 1. Capture Host Referral Code from URL (?host=HOSTCODE) & persist it
+const ACTIVE_HOST_CODE = (() => {
+  const urlHost = new URLSearchParams(window.location.search).get('host');
+  if (urlHost) {
+    const clean = urlHost.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    localStorage.setItem('take10_host_code', clean);
+    return clean;
+  }
+  return localStorage.getItem('take10_host_code') || 'HOUSE';
+})();
+
+// 2. Pass StageName|RoomCode|HostCode to Stripe Checkout via client_reference_id
 function buyCoinPack(amount) {
-  const url = STRIPE_COIN_LINKS[amount];
-  if (!url || url.includes('YOUR_')) {
+  const baseUrl = STRIPE_COIN_LINKS[amount];
+  if (!baseUrl || baseUrl.includes('YOUR_')) {
     alert('Stripe checkout link for ' + amount + ' coins is being configured.');
     return;
   }
+  if (typeof ROOM_CODE !== 'undefined' && ROOM_CODE) {
+    localStorage.setItem('take10_return_room', ROOM_CODE);
+  }
+  const ref = `${encodeURIComponent(myDisplayName || 'Guest')}|${ROOM_CODE || 'LOBBY'}|${ACTIVE_HOST_CODE}`;
+  const sep = baseUrl.includes('?') ? '&' : '?';
+  window.location.href = `${baseUrl}${sep}client_reference_id=${encodeURIComponent(ref)}`;
+}
+
+// 3. VIP Table Buy-In & Live Match Jackpot Engine
+let vipBuyIn = 500;
+let matchJackpot = 0;
+
+function renderJackpotUI() {
+  const potEl = document.getElementById('live-jackpot-amount');
+  if (potEl) potEl.textContent = `${matchJackpot.toLocaleString()} COINS`;
+  const sel = document.getElementById('vip-buyin-select');
+  if (sel) {
+    sel.value = String(vipBuyIn);
+    sel.disabled = !isRoomHost;
+  }
+}
+
+function hostSetVipBuyIn(val) {
+  if (!isRoomHost) return;
+  vipBuyIn = Math.max(0, parseInt(val, 10) || 0);
+  renderJackpotUI();
+  syncJackpotState();
+  showFxBanner(`🎟️ Table VIP Buy-In set to ${vipBuyIn.toLocaleString()} Coins!`);
+}
+
+function syncJackpotState() {
+  if (isRoomHost && roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'jackpot_sync', payload: { vipBuyIn, matchJackpot } });
+  }
+}
+
+function chargeVipTableBuyIn() {
+  if (vipBuyIn <= 0) return true;
+  if ((Number(myCoins) || 0) < vipBuyIn) {
+    showFxBanner(`🪙 Need ${vipBuyIn.toLocaleString()} Coins to buy in! Opening Grand Opening Store...`);
+    if (typeof openLoungeModal === 'function') openLoungeModal('store');
+    return false;
+  }
+  addCoins(-vipBuyIn);
+  if (isRoomHost) {
+    matchJackpot += vipBuyIn;
+    renderJackpotUI();
+    syncJackpotState();
+  } else if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'jackpot_contribution', payload: { amount: vipBuyIn, from: myDisplayName } });
+  }
+  showFxBanner(`🎟️ Paid ${vipBuyIn.toLocaleString()} Coins VIP Buy-In!`);
+  return true;
+}
+
+function boostJackpot(amount) {
+  const amt = Math.max(10, parseInt(amount, 10) || 100);
+  if ((Number(myCoins) || 0) < amt) {
+    showFxBanner(`🪙 Not enough coins to boost! Grab a Grand Opening pack.`);
+    if (typeof openLoungeModal === 'function') openLoungeModal('store');
+    return;
+  }
+  addCoins(-amt);
+  if (isRoomHost) {
+    matchJackpot += amt;
+    renderJackpotUI();
+    syncJackpotState();
+  } else if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'jackpot_contribution', payload: { amount: amt, from: myDisplayName } });
+  }
+  showFxBanner(`🔥 ${myDisplayName} boosted the Live Jackpot by +${amt.toLocaleString()} Coins!`);
+}
+
+function payoutMatchJackpot(winnerNamesArray) {
+  if (matchJackpot <= 0) return;
+  const totalPot = matchJackpot;
+  const hostCut = Math.floor(totalPot * 0.10);
+  const winnerPool = totalPot - hostCut;
+  const winners = (winnerNamesArray || []).filter(Boolean);
+  const eachShare = winners.length > 0 ? Math.floor(winnerPool / winners.length) : winnerPool;
+
+  if (isRoomHost && hostCut > 0) addCoins(hostCut);
+  if (winners.includes(myDisplayName) && eachShare > 0) {
+    addCoins(eachShare);
+    showFxBanner(`🏆 JACKPOT WINNER! +${eachShare.toLocaleString()} Coins credited!`);
+  }
+  if (isRoomHost) {
+    matchJackpot = 0;
+    renderJackpotUI();
+    syncJackpotState();
+  }
+}
   if (typeof ROOM_CODE !== 'undefined' && ROOM_CODE) {
     localStorage.setItem('take10_return_room', ROOM_CODE);
   }
@@ -1048,7 +1186,7 @@ function sendSpadesIntent(action, payload) {
   else if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_intent', payload: pkt });
 }
 
-function requestSpadesSit(seatKey) { sendSpadesIntent('SIT', { seatKey }); }
+function requestSpadesSit(seatKey) { if (!chargeVipTableBuyIn()) return; sendSpadesIntent('SIT', { seatKey }); }
 function submitSpadesBid(bid) { sendSpadesIntent('BID', { bid }); }
 function playSpadesCard(cardId) { sendSpadesIntent('PLAY_CARD', { cardId }); }
 
@@ -1489,7 +1627,7 @@ function sendTonkIntent(action, payload) {
   else if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'tonk_intent', payload: pkt });
 }
 
-function requestTonkSit(idx) { sendTonkIntent('SIT', { idx }); }
+function requestTonkSit(idx) { if (!chargeVipTableBuyIn()) return; sendTonkIntent('SIT', { idx }); }
 function tonkDraw(source) { sendTonkIntent('DRAW', { source }); }
 function tonkCallDrop() { sendTonkIntent('DROP', {}); }
 function tonkLaySpread() { if (selectedTonkCardIds.size < 3) return logFeed('Select 3+ cards!', true); sendTonkIntent('SPREAD', { cardIds: Array.from(selectedTonkCardIds) }); selectedTonkCardIds.clear(); }
