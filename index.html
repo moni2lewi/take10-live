@@ -447,7 +447,7 @@ document.getElementById('user-badge').textContent = myDisplayName;
 function submitWelcomeEntry() { 
   const n = document.getElementById('welcome-name-input').value.trim();
   const r = document.getElementById('welcome-room-input').value.trim().toUpperCase();
-  if (n) { myDisplayName = n; document.getElementById('user-badge').textContent = myDisplayName; }loadOrCreateProfile(myDisplayName);
+  if (n) { myDisplayName = n; localStorage.setItem('take10_stage_name', myDisplayName); document.getElementById('user-badge').textContent = myDisplayName; loadOrCreateProfile(myDisplayName); }
   const finalRoom = r || Math.random().toString(36).substring(2, 6).toUpperCase();
   document.getElementById('welcome-modal-backdrop').classList.remove('open');
   if (finalRoom !== ROOM_CODE) {
