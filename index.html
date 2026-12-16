@@ -1794,8 +1794,10 @@ function renderSpadesUI() {
   document.getElementById('t2-bags').textContent = spadesState.bags.team2;
   document.getElementById('spades-broken-status').textContent = spadesState.spadesBroken ? '♠️ Broken' : '♠️ Unbroken';
   const jt = document.getElementById('toggle-jokers'); jt.checked = spadesState.useJokers; jt.disabled = !isRoomHost || spadesState.phase === 'PLAYING';
-  document.getElementById('btn-deal-spades').style.display = (spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
-  document.getElementById('btn-spades-bots').style.display = (spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
+  const dealBtn = document.getElementById('btn-deal-spades');
+const botsBtn = document.getElementById('btn-spades-bots');
+if (dealBtn) dealBtn.style.display = (spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
+if (botsBtn) botsBtn.style.display = (spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
   const fmt = (a, b) => (!a || !b || a.bid === null || b.bid === null) ? '-' : `${a.bid === 0 ? 'Nil' : a.bid} & ${b.bid === 0 ? 'Nil' : b.bid}`;
   document.getElementById('t1-bid').textContent = fmt(spadesState.seats.south, spadesState.seats.north);
   document.getElementById('t2-bid').textContent = fmt(spadesState.seats.west, spadesState.seats.east);
