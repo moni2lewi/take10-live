@@ -2121,14 +2121,16 @@ renderTonkUI();
       phase: 'LOBBY',
       turn: 'south',
       trumpBroken: false,
-      t1Score: 0,
-      t2Score: 0,
-      t1Bags: 0,
-      t2Bags: 0,
+      scores: { team1: 0, team2: 0 },
+      bags: { team1: 0, team2: 0 },
       trick: [],
       hands: { south: [], west: [], north: [], east: [] },
       seats: { south: null, west: null, north: null, east: null }
     };
+    if (typeof renderSpadesUI === 'function') renderSpadesUI();
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
+    showFxBanner('🔄 Spades table & scores reset to Lobby!');
+  } else if (game === 'tonk') {
     if (typeof renderSpadesUI === 'function') renderSpadesUI();
     if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
     showFxBanner('🔄 Spades table & scores reset to Lobby!');
