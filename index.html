@@ -920,7 +920,8 @@ function renderStage() {
     const occ = stageSeats[i];
     const isMe = occ?.id === myUserId;
     const targetPeerId = seat.peerId || getDeterministicPeerId(seat.id);
-    Sconst rStream = seat.id === myUserId ? localStream : remoteStreams[targetPeerId];    const hasVideo = stream && stream.getVideoTracks().some(t => t.enabled);
+    Sconst rStream = seat.id === myUserId ? localStream : remoteStreams[targetPeerId];    
+    const hasVideo = stream && stream.getVideoTracks().some(t => t.enabled);
     const card = document.createElement('div');
     card.className = `stage-seat ${i === 0 ? 'hot-seat' : ''}`;
     card.innerHTML = `
