@@ -919,8 +919,7 @@ function renderStage() {
   for (let i = 0; i < maxStageSeats; i++) {
     const occ = stageSeats[i];
     const isMe = occ?.id === myUserId;
-    const targetPeerId = seat.peerId || getDeterministicPeerId(seat.id);
-    const rStream = seat.id === myUserId ? localStream : remoteStreams[targetPeerId];    
+     const stream = isMe ? localStream : (occ ? remoteStreams[occ.id] : null);   
     const hasVideo = stream && stream.getVideoTracks().some(t => t.enabled);
     const card = document.createElement('div');
     card.className = `stage-seat ${i === 0 ? 'hot-seat' : ''}`;
