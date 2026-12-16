@@ -652,9 +652,11 @@ function initRealtime() {
         roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
         roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
         roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
-      }
+      } 
     }) 
-    
+    .on('broadcast', { event: 'webrtc_signal' }, ({ payload }) => {
+        handleWebRtcSignal(payload);
+      })
      .on('presence', { event: 'join' }, ({ key, newPresences }) => {
       const state = roomChannel.presenceState();
       newPresences.forEach(p => {
@@ -797,22 +799,119 @@ let stageSeats = [null, null, null, null, null], maxStageSeats = 5;
 let localStream = null, micEnabled = false, camEnabled = false, myPeer = null, myPeerId = null, remoteStreams = {};
 
 const ICE_SERVERS = [
+  { urls: 'stun:https://google.com' },
+  { urls: 'stun:https://google.com' },
   {
-    urls: 'turn:' + 'openrelay.metered.ca:80',
+    urls: 'turn:openrelay.metered.ca:80',
     username: 'openrelayproject',
     credential: 'openrelayproject'
   },
   {
-    urls: 'turn:' + 'openrelay.metered.ca:443?transport=tcp',
+    urls: 'turn:openrelay.metered.ca:443?transport=tcp',
     username: 'openrelayproject',
     credential: 'openrelayproject'
   }
 ];
 
-let speakingMonitors = {};
+const rtcPeers = {}; // remoteUserId -> RTCPeerConnection
 
 function getOrCreateOutboundStream() {
   if (localStream && localStream.getTracks().length > 0) return localStream;
+  const canvas = document.createElement('canvas');
+  canvas.width = 16; canvas.height = 16;
+  const ctx = canvas.getContext('2d');
+  if (ctx) ctx.fillRect(0, 0, 16, 16);
+  const dummy = canvas.captureStream(1);
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = ac.createMediaStreamDestination();
+    dest.stream.getAudioTracks().forEach(t => dummy.addTrack(t));
+  } catch (e) {}
+  return dummy;
+}
+
+function createRtcConnection(remoteUserId) {
+  if (rtcPeers[remoteUserId]) {
+    try { rtcPeers[remoteUserId].close(); } catch (e) {}
+  }
+  const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+  rtcPeers[remoteUserId] = pc;
+
+  const outStream = getOrCreateOutboundStream();
+  outStream.getTracks().forEach(track => pc.addTrack(track, outStream));
+
+  pc.ontrack = (event) => {
+    const [remoteStream] = event.streams;
+    if (remoteStream) {
+      remoteStreams[remoteUserId] = remoteStream;
+      renderStage();
+    }
+  };
+
+  pc.onicecandidate = (event) => {
+    if (event.candidate && roomChannel) {
+      roomChannel.send({
+        type: 'broadcast',
+        event: 'webrtc_signal',
+        payload: { from: myUserId, to: remoteUserId, candidate: event.candidate }
+      });
+    }
+  };
+
+  return pc;
+}
+
+function initPeerMedia() {
+  callSeatedPeers();
+}
+
+async function callSeatedPeers() {
+  if (!roomChannel) return;
+  const outStream = getOrCreateOutboundStream();
+  for (const seat of stageSeats) {
+    if (!seat || seat.id === myUserId) continue;
+    // Only the user with the lexicographically smaller ID initiates the offer to avoid glare
+    if (String(myUserId) > String(seat.id)) continue;
+    let pc = rtcPeers[seat.id];
+    if (!pc || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+      pc = createRtcConnection(seat.id);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      roomChannel.send({
+        type: 'broadcast',
+        event: 'webrtc_signal',
+        payload: { from: myUserId, to: seat.id, sdp: pc.localDescription }
+      });
+    } else {
+      // Replace tracks if camera/mic was just toggled on
+      const senders = pc.getSenders();
+      outStream.getTracks().forEach(track => {
+        const match = senders.find(s => s.track && s.track.kind === track.kind);
+        if (match) match.replaceTrack(track);
+      });
+    }
+  }
+}
+
+async function handleWebRtcSignal(payload) {
+  if (!payload || payload.to !== myUserId || !payload.from) return;
+  let pc = rtcPeers[payload.from] || createRtcConnection(payload.from);
+
+  if (payload.sdp) {
+    await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+    if (payload.sdp.type === 'offer') {
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      roomChannel.send({
+        type: 'broadcast',
+        event: 'webrtc_signal',
+        payload: { from: myUserId, to: payload.from, sdp: pc.localDescription }
+      });
+    }
+  } else if (payload.candidate) {
+    try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (e) {}
+  }
+}
   
   // Create a silent audio + black canvas video track so PeerJS always negotiates media channels
   const canvas = document.createElement('canvas');
@@ -841,10 +940,8 @@ function initPeerMedia() {
     callSeatedPeers();
     if (roomChannel) {
       roomChannel.send({ type: 'broadcast', event: 'peer_ready', payload: { userId: myUserId, peerId: myPeerId } });
-    }
-  });
-
-  myPeer.on('call', call => {
+    } 
+  
     const streamToSend = getOrCreateOutboundStream();
     call.answer(streamToSend);
     call.on('stream', remoteStream => {
@@ -879,8 +976,8 @@ function renderStage() {
   for (let i = 0; i < maxStageSeats; i++) {
     const occ = stageSeats[i];
     const isMe = occ?.id === myUserId;
-    const stream = isMe ? localStream : (occ?.peerId ? remoteStreams[occ.peerId] : null);
-    const hasVideo = stream && stream.getVideoTracks().some(t => t.enabled);
+    const targetPeerId = seat.peerId || getDeterministicPeerId(seat.id);
+    Sconst rStream = seat.id === myUserId ? localStream : remoteStreams[targetPeerId];    const hasVideo = stream && stream.getVideoTracks().some(t => t.enabled);
     const card = document.createElement('div');
     card.className = `stage-seat ${i === 0 ? 'hot-seat' : ''}`;
     card.innerHTML = `
