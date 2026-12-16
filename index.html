@@ -2088,7 +2088,33 @@ renderTonkUI();
     }
   }
 }
-  function resetGameTable(game) 
+  function resetGameTable(game) {
+  if (game === 'spades') {
+    spadesState = {
+      phase: 'LOBBY',
+      turn: 'south',
+      trumpBroken: false,
+      t1Score: 0,
+      t2Score: 0,
+      t1Bags: 0,
+      t2Bags: 0,
+      trick: [],
+      hands: { south: [], west: [], north: [], east: [] },
+      seats: { south: null, west: null, north: null, east: null }
+    };
+    if (typeof renderSpadesUI === 'function') renderSpadesUI();
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
+    showFxBanner('🔄 Spades table & scores reset to Lobby!');
+  } else if (game === 'tonk') {
+    tonkState.phase = 'LOBBY';
+    tonkState.seats = [null, null, null, null];
+    tonkState.hands = [[], [], [], []];
+    tonkState.spreads = [[], [], [], []];
+    if (typeof renderTonkUI === 'function') renderTonkUI();
+    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
+    showFxBanner('🔄 Tonk table reset to Lobby!');
+  }
+}
     </script>
 </body>
 </html>
