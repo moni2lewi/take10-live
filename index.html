@@ -872,26 +872,7 @@ function callSeatedPeers() {
     });
   });
 }
-      const seatEl = document.getElementById(`stage-seat-box-${seatIndex}`);
-      const avatarEl = document.getElementById(`avatar-slot-${seatIndex}`);
-      if (!seatEl || !avatarEl) {
-        clearInterval(speakingMonitors[key]);
-        ctx.close();
-        return;
-      }
-      if (isMutedLocal && !micEnabled) {
-        seatEl.classList.remove('speaking');
-        avatarEl.classList.remove('speaking-ring');
-        return;
-      }
-      analyser.getByteFrequencyData(data);
-      const avg = data.reduce((sum, val) => sum + val, 0) / data.length;
-      const isTalking = avg > 18;
-      seatEl.classList.toggle('speaking', isTalking);
-      avatarEl.classList.toggle('speaking-ring', isTalking);
-    }, 120);
-  } catch (e) {}
-}
+      
 function renderStage() {
   const grid = document.getElementById('stage-grid');
   grid.innerHTML = '';
