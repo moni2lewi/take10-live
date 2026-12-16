@@ -802,6 +802,7 @@ let localStream = null, micEnabled = false, camEnabled = false, myPeer = null, m
 const ICE_SERVERS = [
   { urls: 'stun:https://google.com' },
   { urls: 'stun:https://google.com' },
+  { urls: 'stun:https://google.com' },
   {
     urls: 'turn:openrelay.metered.ca:80',
     username: 'openrelayproject',
@@ -865,16 +866,23 @@ function createRtcConnection(remoteUserId) {
 function initPeerMedia() {
   callSeatedPeers();
 }
-
 async function callSeatedPeers() {
   if (!roomChannel) return;
   const outStream = getOrCreateOutboundStream();
   for (const seat of stageSeats) {
     if (!seat || seat.id === myUserId) continue;
-    // Only the user with the lexicographically smaller ID initiates the offer to avoid glare
-    if (String(myUserId) > String(seat.id)) continue;
+    if (String(myUserId) > String(seat.id)) {
+      if (!remoteStreams[seat.id]) {
+        roomChannel.send({
+          type: 'broadcast',
+          event: 'webrtc_signal',
+          payload: { from: myUserId, to: seat.id, ping: true }
+        });
+      }
+      continue;
+    }
     let pc = rtcPeers[seat.id];
-    if (!pc || pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+    if (!pc || pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.connectionState === 'disconnected') {
       pc = createRtcConnection(seat.id);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
@@ -884,7 +892,6 @@ async function callSeatedPeers() {
         payload: { from: myUserId, to: seat.id, sdp: pc.localDescription }
       });
     } else {
-      // Replace tracks if camera/mic was just toggled on
       const senders = pc.getSenders();
       outStream.getTracks().forEach(track => {
         const match = senders.find(s => s.track && s.track.kind === track.kind);
@@ -896,8 +903,15 @@ async function callSeatedPeers() {
 
 async function handleWebRtcSignal(payload) {
   if (!payload || payload.to !== myUserId || !payload.from) return;
+  if (payload.ping) {
+    if (rtcPeers[payload.from]) {
+      try { rtcPeers[payload.from].close(); } catch (e) {}
+      delete rtcPeers[payload.from];
+    }
+    callSeatedPeers();
+    return;
+  }
   let pc = rtcPeers[payload.from] || createRtcConnection(payload.from);
-
   if (payload.sdp) {
     await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
     if (payload.sdp.type === 'offer') {
@@ -912,6 +926,7 @@ async function handleWebRtcSignal(payload) {
   } else if (payload.candidate) {
     try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (e) {}
   }
+}
 }
        
 function renderStage() {
