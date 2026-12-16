@@ -1384,22 +1384,32 @@ function hostFillSpadesBots() {
 
 function hostDealSpades() {
   if (!isRoomHost) return;
-  if (!SPADES_ORDER.every(s => spadesState.seats[s] !== null)) {
-    spadesState.statusMsg = 'Fill all 4 seats (or click Fill Bots) first!';
-    return syncSpadesState();
-           checkSpadesBotTurn();
-  }
+  SPADES_ORDER.forEach(s => {
+    if (!spadesState.seats[s]) {
+      spadesState.seats[s] = {
+        id: 'bot_' + s,
+        name: 'Bot_' + s.charAt(0).toUpperCase() + s.slice(1),
+        isBot: true,
+        bid: null,
+        tricks: 0
+      };
+    }
+  });
   const deck = buildSpadesDeck(spadesState.useJokers);
   SPADES_ORDER.forEach((s, i) => {
     spadesState.hands[s] = sortSpadesHand(deck.slice(i * 13, (i + 1) * 13));
     spadesState.seats[s].bid = null;
     spadesState.seats[s].tricks = 0;
   });
-  spadesState.phase = 'BIDDING'; spadesState.spadesBroken = false; spadesState.leadSuit = null; spadesState.currentTrick = {};
-  spadesState.dealerIndex = (spadesState.dealerIndex + 1) % 4;
+  spadesState.phase = 'BIDDING';
+  spadesState.spadesBroken = false;
+  spadesState.leadSuit = null;
+  spadesState.currentTrick = {};
+  spadesState.dealerIndex = ((Number(spadesState.dealerIndex) || 0) + 1) % 4;
   spadesState.turn = SPADES_ORDER[(spadesState.dealerIndex + 1) % 4];
   spadesState.statusMsg = `Dealt! ${spadesState.seats[spadesState.turn].name} bids first.`;
-  syncSpadesState(); checkSpadesBotTurn();
+  syncSpadesState();
+  checkSpadesBotTurn();
 }
 function checkSpadesBotTurn() {
   if (!isRoomHost) return;
