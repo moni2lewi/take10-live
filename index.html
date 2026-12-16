@@ -1748,7 +1748,7 @@ function hostScoreSpadesHand() {
   if (res2.hitSandbag) {
     logFeed(`🎒 SANDBAGGED! Team 2 (${s.west?.name || 'West'} & ${s.east?.name || 'East'}) hit 10 bags (-100 pts)!`, true);
   }
-
+ 
   spadesState.phase = 'LOBBY';
   spadesState.statusMsg = `Hand Scored! T1: ${res1.delta >= 0 ? '+' : ''}${res1.delta} | T2: ${res2.delta >= 0 ? '+' : ''}${res2.delta}. Click 'Deal Cards'.`;
   logFeed(spadesState.statusMsg);
