@@ -1519,9 +1519,25 @@ function checkSpadesBotTurn() {
   }
 }
   function isLegalSpadesPlay(card, hand, leadSuit, broken) {
-  if (!leadSuit) return (card.suit === '♠' && !broken) ? !hand.some(c => c.suit !== '♠') : true;
-  return hand.some(c => c.suit === leadSuit) ? card.suit === leadSuit : true;
-} 
+  if (!card || !Array.isArray(hand)) return false;
+  const isTrump = (c) => c.suit === '♠' || c.rank === 'BJ' || c.rank === 'LJ' || c.suit === 'JOKER';
+  const effSuit = (c) => (isTrump(c) ? '♠' : c.suit);
+
+  // 1. Leading a trick: cannot lead Spades/Jokers until broken unless holding ONLY Spades/Jokers
+  if (!leadSuit) {
+    if (isTrump(card) && !broken) {
+      return !hand.some(c => !isTrump(c));
+    }
+    return true;
+  }
+
+  // 2. Following a trick: MUST follow effective lead suit if held
+  const hasLeadSuit = hand.some(c => effSuit(c) === leadSuit);
+  if (hasLeadSuit) {
+    return effSuit(card) === leadSuit;
+  }
+  return true;
+}
     function chooseSmartBotSpadesCard(seat, hand) {
   const legal = hand.filter(c => isLegalSpadesPlay(c, hand, spadesState.leadSuit, spadesState.spadesBroken));
   if (!legal.length) return hand[0];
@@ -1630,68 +1646,95 @@ function scoreSpadesTeam(seatA, seatB, bags) {
   if (newBags >= 10) { delta -= 100; newBags -= 10; hitSandbag = true; }
   return { delta, newBags, hitBoston, hitSandbag };
 }
+function scoreSpadesPartnership(p1, p2, currentBags) {
+  let delta = 0;
+  let bags = Number(currentBags) || 0;
+  let hitSandbag = false;
+
+  const p1Bid = Number(p1?.bid) || 0;
+  const p1Tricks = Number(p1?.tricks) || 0;
+  const p2Bid = Number(p2?.bid) || 0;
+  const p2Tricks = Number(p2?.tricks) || 0;
+
+  // Handle Nil (0) bids individually first
+  let teamBid = 0;
+  let teamTricks = 0;
+
+  if (p1 && p1Bid === 0) {
+    delta += (p1Tricks === 0) ? 100 : -100;
+    bags += p1Tricks; // Nil overtricks still count as bags
+  } else {
+    teamBid += p1Bid;
+    teamTricks += p1Tricks;
+  }
+
+  if (p2 && p2Bid === 0) {
+    delta += (p2Tricks === 0) ? 100 : -100;
+    bags += p2Tricks;
+  } else {
+    teamBid += p2Bid;
+    teamTricks += p2Tricks;
+  }
+
+  // Score non-Nil team contract
+  if (teamBid > 0) {
+    if (teamTricks >= teamBid) {
+      const over = teamTricks - teamBid;
+      delta += (teamBid * 10) + over;
+      bags += over;
+    } else {
+      delta -= (teamBid * 10);
+    }
+  }
+
+  // 10-Bag Sandbag Penalty
+  if (bags >= 10) {
+    delta -= 100;
+    bags -= 10;
+    hitSandbag = true;
+  }
+
+  return { delta, bags, hitSandbag };
+}
+
 function hostScoreSpadesHand() {
+  if (!spadesState.scores) spadesState.scores = { team1: 0, team2: 0 };
+  if (!spadesState.bags) spadesState.bags = { team1: 0, team2: 0 };
+
   const s = spadesState.seats;
-  // Team 1 = South + North
-  const t1Bid = (Number(s.south?.bid) || 0) + (Number(s.north?.bid) || 0);
-  const t1Tricks = (Number(s.south?.tricks) || 0) + (Number(s.north?.tricks) || 0);
-  // Team 2 = West + East
-  const t2Bid = (Number(s.west?.bid) || 0) + (Number(s.east?.bid) || 0);
-  const t2Tricks = (Number(s.west?.tricks) || 0) + (Number(s.east?.tricks) || 0);
+  const res1 = scoreSpadesPartnership(s.south, s.north, spadesState.bags.team1);
+  const res2 = scoreSpadesPartnership(s.west, s.east, spadesState.bags.team2);
 
-  let t1Delta = 0, t2Delta = 0;
+  spadesState.scores.team1 = (Number(spadesState.scores.team1) || 0) + res1.delta;
+  spadesState.scores.team2 = (Number(spadesState.scores.team2) || 0) + res2.delta;
+  spadesState.bags.team1 = res1.bags;
+  spadesState.bags.team2 = res2.bags;
 
-  // Score Team 1
-  if (t1Tricks >= t1Bid) {
-    const over1 = t1Tricks - t1Bid;
-    t1Delta = (t1Bid * 10) + over1;
-    spadesState.t1Bags = (spadesState.t1Bags || 0) + over1;
-    if (spadesState.t1Bags >= 10) {
-      t1Delta -= 100;
-      spadesState.t1Bags -= 10;
-      logFeed(`🎒 SANDBAGGED! Team 1 (${s.south?.name || 'South'} & ${s.north?.name || 'North'}) hit 10 bags (-100 pts)!`, true);
-    }
-  } else {
-    t1Delta = -(t1Bid * 10);
+  // Mirror flat fields for backward compatibility
+  spadesState.t1Score = spadesState.scores.team1;
+  spadesState.t2Score = spadesState.scores.team2;
+  spadesState.t1Bags = spadesState.bags.team1;
+  spadesState.t2Bags = spadesState.bags.team2;
+
+  if (res1.hitSandbag) {
+    logFeed(`🎒 SANDBAGGED! Team 1 (${s.south?.name || 'South'} & ${s.north?.name || 'North'}) hit 10 bags (-100 pts)!`, true);
+  }
+  if (res2.hitSandbag) {
+    logFeed(`🎒 SANDBAGGED! Team 2 (${s.west?.name || 'West'} & ${s.east?.name || 'East'}) hit 10 bags (-100 pts)!`, true);
   }
 
-  // Score Team 2
-  if (t2Tricks >= t2Bid) {
-    const over2 = t2Tricks - t2Bid;
-    t2Delta = (t2Bid * 10) + over2;
-    spadesState.t2Bags = (spadesState.t2Bags || 0) + over2;
-    if (spadesState.t2Bags >= 10) {
-      t2Delta -= 100;
-      spadesState.t2Bags -= 10;
-      logFeed(`🎒 SANDBAGGED! Team 2 (${s.west?.name || 'West'} & ${s.east?.name || 'East'}) hit 10 bags (-100 pts)!`, true);
-    }
-  } else {
-    t2Delta = -(t2Bid * 10);
-  }
-
-  spadesState.t1Score = (spadesState.t1Score || 0) + t1Delta;
-  spadesState.t2Score = (spadesState.t2Score || 0) + t2Delta;
   spadesState.phase = 'LOBBY';
-  logFeed(`Hand Scored! T1: ${t1Delta >= 0 ? '+' : ''}${t1Delta} | T2: ${t2Delta >= 0 ? '+' : ''}${t2Delta}. Host click 'Deal Cards'.`);
+  spadesState.statusMsg = `Hand Scored! T1: ${res1.delta >= 0 ? '+' : ''}${res1.delta} | T2: ${res2.delta >= 0 ? '+' : ''}${res2.delta}. Click 'Deal Cards'.`;
+  logFeed(spadesState.statusMsg);
 
-  // Check for 500-point Match Victory & Pay Out Live Jackpot!
-  if (spadesState.t1Score >= 500 || spadesState.t2Score >= 500) {
-    const t1Won = spadesState.t1Score >= spadesState.t2Score;
-    const winLabel = t1Won
-      ? `Team 1 (${s.south?.name || 'South'} & ${s.north?.name || 'North'})`
-      : `Team 2 (${s.west?.name || 'West'} & ${s.east?.name || 'East'})`;
+  // Check for 500-Point Match Victory & Pay Out Live Jackpot
+  if (spadesState.scores.team1 >= 500 || spadesState.scores.team2 >= 500) {
+    const t1Won = spadesState.scores.team1 >= spadesState.scores.team2;
     const winNames = t1Won ? [s.south?.name, s.north?.name] : [s.west?.name, s.east?.name];
-    logFeed(`🏆 MATCH VICTORY! ${winLabel} won the match!`, true);
+    logFeed(`🏆 MATCH VICTORY! ${t1Won ? 'Team 1' : 'Team 2'} wins (${spadesState.scores.team1} to ${spadesState.scores.team2})!`, true);
     if (typeof payoutMatchJackpot === 'function') payoutMatchJackpot(winNames);
   }
 
-  syncSpadesState();
-
-
-  if (splash) {
-    triggerSpadesSplash(splash);
-    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: splash });
-  }
   syncSpadesState();
 }
 
@@ -1750,8 +1793,8 @@ function renderSpadesUI() {
   document.getElementById('t2-bags').textContent = spadesState.bags.team2;
   document.getElementById('spades-broken-status').textContent = spadesState.spadesBroken ? '♠️ Broken' : '♠️ Unbroken';
   const jt = document.getElementById('toggle-jokers'); jt.checked = spadesState.useJokers; jt.disabled = !isRoomHost || spadesState.phase === 'PLAYING';
-  document.getElementById('btn-deal-spades').style.display = isRoomHost ? 'inline-block' : 'none';
-   document.getElementById('btn-spades-bots').style.display = isRoomHost ? 'inline-block' : 'none';
+  document.getElementById('btn-deal-spades').style.display = (spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
+  document.getElementById('btn-spades-bots').style.display = (spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
   const fmt = (a, b) => (!a || !b || a.bid === null || b.bid === null) ? '-' : `${a.bid === 0 ? 'Nil' : a.bid} & ${b.bid === 0 ? 'Nil' : b.bid}`;
   document.getElementById('t1-bid').textContent = fmt(spadesState.seats.south, spadesState.seats.north);
   document.getElementById('t2-bid').textContent = fmt(spadesState.seats.west, spadesState.seats.east);
@@ -2163,7 +2206,9 @@ renderTonkUI();
       trumpBroken: false,
       scores: { team1: 0, team2: 0 },
       bags: { team1: 0, team2: 0 },
-      trick: [],
+      currentTrick: {},
+      leadSuit: null,
+      spadesBroken: false,
       hands: { south: [], west: [], north: [], east: [] },
       seats: { south: null, west: null, north: null, east: null }
     };
