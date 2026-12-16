@@ -912,64 +912,7 @@ async function handleWebRtcSignal(payload) {
     try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (e) {}
   }
 }
-  
-  // Create a silent audio + black canvas video track so PeerJS always negotiates media channels
-  const canvas = document.createElement('canvas');
-  canvas.width = 16;
-  canvas.height = 16;
-  const ctx = canvas.getContext('2d');
-  if (ctx) ctx.fillRect(0, 0, 16, 16);
-  const dummyStream = canvas.captureStream(1);
-  try {
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const dest = audioCtx.createMediaStreamDestination();
-    dest.stream.getAudioTracks().forEach(t => dummyStream.addTrack(t));
-  } catch (e) {}
-  return dummyStream;
-}
-
-function initPeerMedia() {
-  if (typeof Peer === 'undefined') return;
-  if (myPeer && !myPeer.destroyed) return;
-  myPeer = new Peer({ config: { iceServers: ICE_SERVERS } });
-
-  myPeer.on('open', id => {
-    myPeerId = id;
-    stageSeats = stageSeats.map(s => (s && s.id === myUserId ? { ...s, peerId: myPeerId } : s));
-    renderStage();
-    callSeatedPeers();
-    if (roomChannel) {
-      roomChannel.send({ type: 'broadcast', event: 'peer_ready', payload: { userId: myUserId, peerId: myPeerId } });
-    } 
-  
-    const streamToSend = getOrCreateOutboundStream();
-    call.answer(streamToSend);
-    call.on('stream', remoteStream => {
-      if (remoteStream && remoteStream.getTracks().length > 0) {
-        remoteStreams[call.peer] = remoteStream;
-        renderStage();
-      }
-    });
-  });
-}
-
-function callSeatedPeers() {
-  if (!myPeer || !myPeerId) return;
-  const streamToSend = getOrCreateOutboundStream();
-  stageSeats.forEach(seat => {
-    if (!seat || seat.id === myUserId || !seat.peerId) return;
-    if (remoteStreams[seat.peerId]) return;
-    const call = myPeer.call(seat.peerId, streamToSend);
-    if (!call) return;
-    call.on('stream', remoteStream => {
-      if (remoteStream && remoteStream.getTracks().length > 0) {
-        remoteStreams[seat.peerId] = remoteStream;
-        renderStage();
-      }
-    });
-  });
-}
-      
+       
 function renderStage() {
   const grid = document.getElementById('stage-grid');
   grid.innerHTML = '';
