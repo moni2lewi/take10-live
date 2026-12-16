@@ -927,7 +927,7 @@ async function handleWebRtcSignal(payload) {
     try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (e) {}
   }
 }
-}
+
        
 function renderStage() {
   const grid = document.getElementById('stage-grid');
