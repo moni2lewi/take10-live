@@ -653,7 +653,8 @@ function initRealtime() {
         roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
         roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
       }
-    })
+    }) 
+    
      .on('presence', { event: 'join' }, ({ key, newPresences }) => {
       const state = roomChannel.presenceState();
       newPresences.forEach(p => {
@@ -810,59 +811,67 @@ const ICE_SERVERS = [
 
 let speakingMonitors = {};
 
+function getOrCreateOutboundStream() {
+  if (localStream && localStream.getTracks().length > 0) return localStream;
+  
+  // Create a silent audio + black canvas video track so PeerJS always negotiates media channels
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 16;
+  const ctx = canvas.getContext('2d');
+  if (ctx) ctx.fillRect(0, 0, 16, 16);
+  const dummyStream = canvas.captureStream(1);
+  try {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = audioCtx.createMediaStreamDestination();
+    dest.stream.getAudioTracks().forEach(t => dummyStream.addTrack(t));
+  } catch (e) {}
+  return dummyStream;
+}
+
 function initPeerMedia() {
   if (typeof Peer === 'undefined') return;
+  if (myPeer && !myPeer.destroyed) return;
   myPeer = new Peer({ config: { iceServers: ICE_SERVERS } });
 
   myPeer.on('open', id => {
     myPeerId = id;
-    stageSeats = stageSeats.map(s => (s?.id === myUserId ? { ...s, peerId: myPeerId } : s));
+    stageSeats = stageSeats.map(s => (s && s.id === myUserId ? { ...s, peerId: myPeerId } : s));
     renderStage();
     callSeatedPeers();
-    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+    if (roomChannel) {
+      roomChannel.send({ type: 'broadcast', event: 'peer_ready', payload: { userId: myUserId, peerId: myPeerId } });
+    }
   });
 
   myPeer.on('call', call => {
-    call.answer(localStream || new MediaStream());
-    call.on('stream', s => {
-      remoteStreams[call.peer] = s;
-      renderStage();
+    const streamToSend = getOrCreateOutboundStream();
+    call.answer(streamToSend);
+    call.on('stream', remoteStream => {
+      if (remoteStream && remoteStream.getTracks().length > 0) {
+        remoteStreams[call.peer] = remoteStream;
+        renderStage();
+      }
     });
   });
 }
 
 function callSeatedPeers() {
   if (!myPeer || !myPeerId) return;
-  const outboundStream = localStream || new MediaStream();
-  stageSeats.forEach(occ => {
-    if (occ && occ.peerId && occ.peerId !== myPeerId && !remoteStreams[occ.peerId]) {
-      const call = myPeer.call(occ.peerId, outboundStream);
-      call.on('stream', s => {
-        remoteStreams[occ.peerId] = s;
+  const streamToSend = getOrCreateOutboundStream();
+  stageSeats.forEach(seat => {
+    if (!seat || seat.id === myUserId || !seat.peerId) return;
+    if (remoteStreams[seat.peerId]) return;
+    const call = myPeer.call(seat.peerId, streamToSend);
+    if (!call) return;
+    call.on('stream', remoteStream => {
+      if (remoteStream && remoteStream.getTracks().length > 0) {
+        remoteStreams[seat.peerId] = remoteStream;
         renderStage();
-      });
-    }
+      }
+    });
   });
 }
-
-function attachSpeakingDetector(stream, seatIndex, isMutedLocal) {
-  const key = `seat_${seatIndex}`;
-  if (speakingMonitors[key]) {
-    clearInterval(speakingMonitors[key]);
-    delete speakingMonitors[key];
-  }
-  if (!stream || !stream.getAudioTracks().length) return;
-
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
-    const src = ctx.createMediaStreamSource(stream);
-    const analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-    src.connect(analyser);
-    const data = new Uint8Array(analyser.frequencyBinCount);
-
-    speakingMonitors[key] = setInterval(() => {
       const seatEl = document.getElementById(`stage-seat-box-${seatIndex}`);
       const avatarEl = document.getElementById(`avatar-slot-${seatIndex}`);
       if (!seatEl || !avatarEl) {
@@ -942,7 +951,11 @@ async function ensureMedia(needA, needV) {
     const open = stageSeats.findIndex(s => s === null);
     if (open !== -1) toggleStageSeat(open);
   }
+if (myPeer) { myPeer.destroy(); myPeer = null; }
+remoteStreams = {};
+initPeerMedia();
   return localStream;
+  
 }
 
 async function toggleMic() {
