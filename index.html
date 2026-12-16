@@ -218,23 +218,17 @@ html, body {
   min-width: 0 !important;
   max-width: 100% !important;
 }
-.vip-ticker-wrap {
-  width: 100% !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-  overflow: hidden !important;
-}
-#spades-table, #tonk-table, .card-table, .felt-table {
-  min-height: 290px !important;
-  padding: 10px !important;
-}
 .vip-ticker-track {
-  display: inline-block;
+  display: inline-block !important;
+  white-space: nowrap !important;
   padding-left: 100%;
   animation: take10Ticker 22s linear infinite;
   font-size: 0.78rem;
   font-weight: 800;
-  letter-spacing: 0.4px;
+}
+#spades-table, #tonk-table, .card-table, .felt-table {
+  min-height: 290px !important;
+  padding: 10px !important;
 }
 .vip-ticker-wrap:hover .vip-ticker-track {
   animation-play-state: paused;
