@@ -2203,19 +2203,19 @@ renderTonkUI();
     spadesState = {
       phase: 'LOBBY',
       turn: 'south',
-      trumpBroken: false,
+      leadSuit: null,
+      spadesBroken: false,
+      useJokers: Boolean(spadesState?.useJokers),
+      statusMsg: 'Table reset! Take a seat or click Fill Bots, then Deal Cards.',
       scores: { team1: 0, team2: 0 },
       bags: { team1: 0, team2: 0 },
       currentTrick: {},
-      leadSuit: null,
-      spadesBroken: false,
       hands: { south: [], west: [], north: [], east: [] },
       seats: { south: null, west: null, north: null, east: null }
     };
     if (typeof renderSpadesUI === 'function') renderSpadesUI();
     if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
     showFxBanner('🔄 Spades table & scores reset to Lobby!');
-  
   } else if (game === 'tonk') {
     tonkState.phase = 'LOBBY';
     tonkState.seats = [null, null, null, null];
