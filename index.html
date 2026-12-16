@@ -243,7 +243,7 @@ body {
       <span class="badge-18">18+</span>
     </div>
     <div class="header-controls">
-      <div class="pill" onclick="copyRoomLink()" title="Copy Room Link">Room: <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="openRoomSwitcher()">🚪 Switch Room</button>
+      <div class="pill" style="display:flex; align-items:center; gap:6px;"><span onclick="copyRoomLink()" title="Copy Room Link" style="cursor:pointer;">Room: <strong id="room-code-display" style="color:#fde68a;">NONE</strong> 📋</span><button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="openRoomSwitcher()">🚪 Switch Room</button></div>
       <button id="btn-seat-mode" class="pill" onclick="toggleStageSize()">🪑 5 Seats</button>
       <div class="pill active-gold" onclick="openLoungeModal('store')">🪙 <span id="coin-balance">1,500</span> <span style="font-size:0.7rem; background:#f59e0b; color:#000; padding:1px 6px; border-radius:10px; font-weight:800;">+ Buy</span></div>
       <button id="btn-mic" class="pill" onclick="toggleMic()">🎙️ Mic Off</button>
@@ -608,7 +608,8 @@ if (wm) { wm.classList.remove('open'); wm.style.display = 'none'; }
   if (finalRoom !== ROOM_CODE) {
     ROOM_CODE = finalRoom;
     isRoomHost = !r;
-    document.getElementById('room-code-display').textContent = ROOM_CODE;
+    const roomEl = document.getElementById('room-code-display') || document.getElementById('room-display') || document.getElementById('room-code');
+if (roomEl) roomEl.textContent = ROOM_CODE;
     window.history.replaceState({}, '', `${window.location.pathname}?room=${ROOM_CODE}`);
     if (roomChannel) { roomChannel.unsubscribe(); roomChannel = null; }
     initRealtime();
