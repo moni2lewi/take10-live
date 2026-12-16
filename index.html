@@ -2170,10 +2170,7 @@ renderTonkUI();
     if (typeof renderSpadesUI === 'function') renderSpadesUI();
     if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
     showFxBanner('🔄 Spades table & scores reset to Lobby!');
-  } else if (game === 'tonk') {
-    if (typeof renderSpadesUI === 'function') renderSpadesUI();
-    if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
-    showFxBanner('🔄 Spades table & scores reset to Lobby!');
+  
   } else if (game === 'tonk') {
     tonkState.phase = 'LOBBY';
     tonkState.seats = [null, null, null, null];
