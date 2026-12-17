@@ -972,15 +972,16 @@ function renderStage() {
       const slot = document.getElementById(`avatar-slot-${i}`);
       slot.innerHTML = '';
       const vid = document.createElement('video');
-vid.srcObject = stream;
-vid.autoplay = true;
-vid.playsInline = true;
-vid.muted = isMe;
-vid.style.width = '100%';
-vid.style.height = '100%';
-vid.style.objectFit = 'cover';
-slot.appendChild(vid);
-vid.play().catch(() => {});
+      vid.srcObject = stream;
+      vid.autoplay = true;
+      vid.playsInline = true;
+      vid.muted = isMe;
+      vid.volume = 1.0;
+      vid.style.width = '100%';
+      vid.style.height = '100%';
+      vid.style.objectFit = 'cover';
+      slot.appendChild(vid);
+      vid.play().catch(() => {});
     }
   }
 }
@@ -989,13 +990,12 @@ function toggleStageSeat(idx) {
   if (stageSeats[idx]?.id === myUserId) {
     stageSeats[idx] = null;
   } else {
-    if (stageSeats[idx]) return; // Seat taken
-    // Remove user from any other seat first so no duplicate ghost seats appear
-    stageSeats = stageSeats.map(s => (s && s.id === myUserId ? null : s));
-    stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myPeerId || myUserId };
+    if (stageSeats[idx]) return;
+    stageSeats = stageSeats.map(s => (s && (s.id === myUserId || s.name === myDisplayName) ? null : s));
+    stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myUserId };
   }
   renderStage();
-  callSeatedPeers();
+  callSeatedPeers(true);
   if (roomChannel) {
     roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
   }
