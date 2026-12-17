@@ -705,7 +705,7 @@ function initRealtime() {
     renderJackpotUI();
     syncJackpotState();
     showFxBanner(`💰 +${payload.amount} Coins added to Jackpot by ${payload.from}!`);
-  } 
+  }
 })
     .on('broadcast', { event: 'tonk_intent' }, ({ payload }) => { if (isRoomHost) hostProcessTonkIntent(payload); })
     .on('broadcast', { event: 'tonk_state' }, ({ payload }) => { if (!isRoomHost) { tonkState = payload; renderTonkUI(); } })
