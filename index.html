@@ -798,9 +798,10 @@ function hostKickPlayer(targetId, targetName) {
 let stageSeats = [null, null, null, null, null], maxStageSeats = 5;
 let localStream = null, micEnabled = false, camEnabled = false, myPeer = null, myPeerId = null, remoteStreams = {};
 
-const ICE_SERVERS = [
+let ICE_SERVERS = [
   { urls: 'stun:https://google.com' },
   { urls: 'stun:https://google.com' },
+  { urls: 'stun:https://cloudflare.com' },
   {
     urls: 'turn:openrelay.metered.ca:80',
     username: 'openrelayproject',
@@ -811,7 +812,6 @@ const ICE_SERVERS = [
     username: 'openrelayproject',
     credential: 'openrelayproject'
   }
-];
 
 const rtcPeers = {}; // remoteUserId -> RTCPeerConnection
 
@@ -1008,29 +1008,25 @@ async function ensureMedia(needA, needV) {
 
 
 async function toggleMic() {
-  try {
-    const s = await ensureMedia(true, false);
-    if (!s.getAudioTracks().length) return logFeed('⚠️ No microphone detected.', true);
-    micEnabled = !micEnabled;
-    s.getAudioTracks().forEach(t => t.enabled = micEnabled);
-    const btn = document.getElementById('btn-mic');
-    btn.textContent = micEnabled ? '🎙️ Mic On' : '🎙️ Mic Off';
-    btn.classList.toggle('active-green', micEnabled);
-    renderStage(); callSeatedPeers();
-  } catch (e) { logFeed(`⚠️ Mic blocked: ${e.message}`, true); }
+  const stream = await ensureMedia(true, false);
+  if (!stream) return;
+  micEnabled = !micEnabled;
+  stream.getAudioTracks().forEach(t => t.enabled = micEnabled);
+  const btn = document.getElementById('btn-mic');
+  if (btn) btn.textContent = micEnabled ? '🎙️ Mic Off' : '🎙️ Mic On';
+  renderStage();
+  callSeatedPeers(true);
 }
 
 async function toggleCam() {
-  try {
-    const s = await ensureMedia(false, true);
-    if (!s.getVideoTracks().length) return logFeed('⚠️ No camera detected.', true);
-    camEnabled = !camEnabled;
-    s.getVideoTracks().forEach(t => t.enabled = camEnabled);
-    const btn = document.getElementById('btn-cam');
-    btn.textContent = camEnabled ? '📷 Cam On' : '📷 Cam Off';
-    btn.classList.toggle('active-green', camEnabled);
-    renderStage(); callSeatedPeers();
-  } catch (e) { logFeed(`⚠️ Camera blocked: ${e.message}`, true); }
+  const stream = await ensureMedia(false, true);
+  if (!stream) return;
+  camEnabled = !camEnabled;
+  stream.getVideoTracks().forEach(t => t.enabled = camEnabled);
+  const btn = document.getElementById('btn-cam');
+  if (btn) btn.textContent = camEnabled ? '📹 Cam Off' : '📹 Cam On';
+  renderStage();
+  callSeatedPeers(true);
 }
 
 function switchTab(t, btn) {
@@ -1833,6 +1829,8 @@ function renderSpadesUI() {
   const jt = document.getElementById('toggle-jokers'); jt.checked = spadesState.useJokers; jt.disabled = !isRoomHost || spadesState.phase === 'PLAYING';
   const dealBtn = document.getElementById('btn-deal-spades');
 const botsBtn = document.getElementById('btn-spades-bots');
+if (dealBtn) dealBtn.style.display = (isRoomHost && spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
+if (botsBtn) botsBtn.style.display = (isRoomHost && spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
 if (dealBtn) dealBtn.style.display = (spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
 if (botsBtn) botsBtn.style.display = (spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
   const fmt = (a, b) => (!a || !b || a.bid === null || b.bid === null) ? '-' : `${a.bid === 0 ? 'Nil' : a.bid} & ${b.bid === 0 ? 'Nil' : b.bid}`;
