@@ -1040,7 +1040,10 @@ async function toggleMic() {
   micEnabled = !micEnabled;
   stream.getAudioTracks().forEach(t => t.enabled = micEnabled);
   const btn = document.getElementById('btn-mic');
-  if (btn) btn.textContent = micEnabled ? '🎙️ Mic Off' : '🎙️ Mic On';
+  if (btn) {
+    btn.textContent = micEnabled ? '🎙️ Mic ON' : '🔇 Mic OFF';
+    btn.style.background = micEnabled ? '#059669' : '';
+  }
   renderStage();
   callSeatedPeers(true);
 }
@@ -1051,7 +1054,10 @@ async function toggleCam() {
   camEnabled = !camEnabled;
   stream.getVideoTracks().forEach(t => t.enabled = camEnabled);
   const btn = document.getElementById('btn-cam');
-  if (btn) btn.textContent = camEnabled ? '📹 Cam Off' : '📹 Cam On';
+  if (btn) {
+    btn.textContent = camEnabled ? '📹 Cam ON' : '🚫 Cam OFF';
+    btn.style.background = camEnabled ? '#059669' : '';
+  }
   renderStage();
   callSeatedPeers(true);
 }
