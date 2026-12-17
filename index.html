@@ -688,13 +688,6 @@ function initRealtime() {
   });
   renderStage();
 })
-            roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-          } 
-          
-        }
-     
-      });
-    })
     .on('broadcast', { event: 'chat_msg' }, ({ payload }) => logFeed(`<strong>${payload.sender}:</strong> ${payload.text}`))
     .on('broadcast', { event: 'stage_update' }, ({ payload }) => { stageSeats = payload; renderStage(); callSeatedPeers(); })
     .on('broadcast', { event: 'spades_intent' }, ({ payload }) => { if (isRoomHost) hostProcessSpadesIntent(payload); })
