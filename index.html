@@ -677,7 +677,7 @@ function initRealtime() {
           }
         }
       });
-    })
+    
     .on('presence', { event: 'leave' }, ({ leftPresences }) => {
   leftPresences.forEach(p => {
     if (p.user_id) {
