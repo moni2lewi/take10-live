@@ -981,8 +981,16 @@ function toggleStageSize() {
 }
 async function ensureMedia(needA, needV) {
   if (!localStream) {
-    try { localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
-    catch { localStream = await navigator.mediaDevices.getUserMedia({ audio: needA, video: needV }); }
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+    } catch (e1) {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: Boolean(needA), video: Boolean(needV) });
+      } catch (e2) {
+        showFxBanner('⚠️ Browser blocked Cam/Mic — tap the padlock icon in your address bar and click Allow!');
+        return null;
+      }
+    }
     localStream.getAudioTracks().forEach(t => t.enabled = false);
     localStream.getVideoTracks().forEach(t => t.enabled = false);
   }
@@ -990,11 +998,13 @@ async function ensureMedia(needA, needV) {
     const open = stageSeats.findIndex(s => s === null);
     if (open !== -1) toggleStageSeat(open);
   }
-if (myPeer) { myPeer.destroy(); myPeer = null; }
-remoteStreams = {};
-initPeerMedia();
+  Object.keys(rtcPeers).forEach(uid => {
+    try { rtcPeers[uid].close(); } catch (e) {}
+    delete rtcPeers[uid];
+  });
+  callSeatedPeers();
   return localStream;
-  
+} 
 }
 
 async function toggleMic() {
