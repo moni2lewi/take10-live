@@ -678,16 +678,16 @@ function initRealtime() {
         }
       });
     })
-    .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
-      const state = roomChannel.presenceState();
-      leftPresences.forEach(p => {
-  if (p.user_id) {
-    stageSeats = stageSeats.map(s => (s && s.id === p.user_id ? null : s));
-    if (rtcPeers[p.user_id]) { try { rtcPeers[p.user_id].close(); } catch (e) {} delete rtcPeers[p.user_id]; }
-    delete remoteStreams[p.user_id];
-  }
-});
-renderStage();
+    .on('presence', { event: 'leave' }, ({ leftPresences }) => {
+  leftPresences.forEach(p => {
+    if (p.user_id) {
+      stageSeats = stageSeats.map(s => (s && s.id === p.user_id ? null : s));
+      if (rtcPeers[p.user_id]) { try { rtcPeers[p.user_id].close(); } catch (e) {} delete rtcPeers[p.user_id]; }
+      delete remoteStreams[p.user_id];
+    }
+  });
+  renderStage();
+})
             roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
           } 
           
