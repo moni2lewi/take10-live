@@ -676,7 +676,7 @@ function initRealtime() {
             roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
           }
         }
-      });
+      );
     
     .on('presence', { event: 'leave' }, ({ leftPresences }) => {
   leftPresences.forEach(p => {
