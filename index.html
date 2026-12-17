@@ -969,21 +969,22 @@ function renderStage() {
     `;
     grid.appendChild(card);
     if (occ && stream) {
-      const slot = document.getElementById(`avatar-slot-${i}`);
-      slot.innerHTML = '';
-      const vid = document.createElement('video');
-      vid.srcObject = stream;
-      vid.autoplay = true;
-      vid.playsInline = true;
-      vid.muted = isMe;
-      vid.volume = 1.0;
-      vid.style.width = '100%';
-      vid.style.height = '100%';
-      vid.style.objectFit = 'cover';
-      slot.appendChild(vid);
-      vid.play().catch(() => {});
-    }
+  const slot = document.getElementById(`avatar-slot-${i}`);
+  if (slot) {
+    slot.innerHTML = '';
+    const vid = document.createElement('video');
+    vid.srcObject = stream;
+    vid.autoplay = true;
+    vid.playsInline = true;
+    vid.muted = isMe;
+    vid.volume = 1.0;
+    vid.style.width = '100%';
+    vid.style.height = '100%';
+    vid.style.objectFit = 'cover';
+    slot.appendChild(vid);
+    vid.play().catch(() => {});
   }
+}
 }
 
 function toggleStageSeat(idx) {
