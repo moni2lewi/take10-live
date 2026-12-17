@@ -798,7 +798,7 @@ function hostKickPlayer(targetId, targetName) {
 let stageSeats = [null, null, null, null, null], maxStageSeats = 5;
 let localStream = null, micEnabled = false, camEnabled = false, myPeer = null, myPeerId = null, remoteStreams = {};
 
-let ICE_SERVERS = 
+let ICE_SERVERS = [
   { urls: 'stun:https://google.com' },
   { urls: 'stun:https://google.com' },
   { urls: 'stun:https://cloudflare.com' },
@@ -812,6 +812,7 @@ let ICE_SERVERS =
     username: 'openrelayproject',
     credential: 'openrelayproject'
   }
+];
 
 const rtcPeers = {}; // remoteUserId -> RTCPeerConnection
 
