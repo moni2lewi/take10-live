@@ -681,13 +681,16 @@ function initRealtime() {
     .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
       const state = roomChannel.presenceState();
       leftPresences.forEach(p => {
-        if (p.id !== myUserId && (!state[key] || state[key].length === 0)) {
-          logFeed(`🚪 <strong>${p.name}</strong> left the room.`, true);
-          if (isRoomHost && stageSeats.some(s => s?.id === p.id)) {
-            stageSeats = stageSeats.map(s => (s?.id === p.id ? null : s));
-            renderStage();
+  if (p.user_id) {
+    stageSeats = stageSeats.map(s => (s && s.id === p.user_id ? null : s));
+    if (rtcPeers[p.user_id]) { try { rtcPeers[p.user_id].close(); } catch (e) {} delete rtcPeers[p.user_id]; }
+    delete remoteStreams[p.user_id];
+  }
+});
+renderStage();
             roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-          }
+          } 
+          
         }
      
       });
@@ -803,7 +806,6 @@ let stageSeats = [null, null, null, null, null], maxStageSeats = 5;
 let localStream = null, micEnabled = false, camEnabled = false, myPeer = null, myPeerId = null, remoteStreams = {};
 
 const ICE_SERVERS = [
-  { urls: 'stun:https://google.com' },
   { urls: 'stun:https://google.com' },
   { urls: 'stun:https://google.com' },
   {
@@ -963,16 +965,20 @@ function renderStage() {
   }
 }
 
-function toggleStageSeat(idx) { 
-  if (stageSeats[idx]?.id === myUserId) stageSeats[idx] = null;
-  else if (!stageSeats[idx]) {
-    stageSeats = stageSeats.map(s => (s?.id === myUserId ? null : s));
-    stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myPeerId };
-    if (idx === 0) isRoomHost = true;
-    callSeatedPeers();
+function toggleStageSeat(idx) {
+  if (stageSeats[idx]?.id === myUserId) {
+    stageSeats[idx] = null;
+  } else {
+    if (stageSeats[idx]) return; // Seat taken
+    // Remove user from any other seat first so no duplicate ghost seats appear
+    stageSeats = stageSeats.map(s => (s && s.id === myUserId ? null : s));
+    stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myPeerId || myUserId };
   }
-  renderStage(); updateHostBadges();
-  if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+  renderStage();
+  callSeatedPeers();
+  if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+  }
 }
 function toggleStageSize() {
   maxStageSeats = maxStageSeats === 5 ? 10 : 5;
