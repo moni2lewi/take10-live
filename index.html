@@ -932,6 +932,11 @@ async function handleWebRtcSignal(payload) {
     if (payload.sdp.type === 'offer') {
       const pc = createRtcConnection(payload.from);
       await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+      const queued = pendingCandidates[payload.from] || [];
+      pendingCandidates[payload.from] = [];
+      for (const c of queued) {
+        try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+      }
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       roomChannel.send({
@@ -943,12 +948,20 @@ async function handleWebRtcSignal(payload) {
       const pc = rtcPeers[payload.from];
       if (pc && pc.signalingState === 'have-local-offer') {
         await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
+        const queued = pendingCandidates[payload.from] || [];
+        pendingCandidates[payload.from] = [];
+        for (const c of queued) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) {}
+        }
       }
     }
   } else if (payload.candidate) {
     const pc = rtcPeers[payload.from];
     if (pc && pc.remoteDescription) {
       try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (e) {}
+    } else {
+      if (!pendingCandidates[payload.from]) pendingCandidates[payload.from] = [];
+      pendingCandidates[payload.from].push(payload.candidate);
     }
   }
 }
