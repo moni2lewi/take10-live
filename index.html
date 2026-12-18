@@ -1001,22 +1001,25 @@ function renderStage() {
     `;
     grid.appendChild(card);
     if (occ && stream) {
-  const slot = document.getElementById(`avatar-slot-${i}`);
-  if (slot) {
-    slot.innerHTML = '';
-    const vid = document.createElement('video');
-    vid.srcObject = stream;
-    vid.autoplay = true;
-    vid.playsInline = true;
-    vid.muted = isMe;
-    vid.volume = 1.0;
-    vid.style.width = '100%';
-    vid.style.height = '100%';
-    vid.style.objectFit = 'cover';
-    slot.appendChild(vid);
-    vid.play().catch(() => {});
-     } 
-    } 
+      const slot = document.getElementById(`avatar-slot-${i}`);
+      if (slot) {
+        let vid = slot.querySelector('video');
+        if (!vid) {
+          slot.innerHTML = '';
+          vid = document.createElement('video');
+          vid.autoplay = true;
+          vid.playsInline = true;
+          vid.volume = 1.0;
+          vid.style.cssText = 'width:100%; height:100%; object-fit:cover;';
+          slot.appendChild(vid);
+        }
+        vid.muted = isMe;
+        if (vid.srcObject !== stream) {
+          vid.srcObject = stream;
+        }
+        vid.play().catch(() => {});
+      }
+    }
   }
 }
 
