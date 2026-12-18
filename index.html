@@ -839,8 +839,10 @@ function getOrCreateOutboundStream() {
     dest.stream.getAudioTracks().forEach(t => dummy.addTrack(t));
   } catch (e) {}
   return dummy;
-}
-
+} 
+    
+const pendingCandidates = {};
+    
 function createRtcConnection(remoteUserId) {
   if (rtcPeers[remoteUserId]) {
     try { rtcPeers[remoteUserId].close(); } catch (e) {}
