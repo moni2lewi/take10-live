@@ -246,7 +246,10 @@ html, body {
       <span class="badge-18">18+</span>
     </div>
     <div class="header-controls">
-      <div class="pill" style="display:flex; align-items:center; gap:6px;"><span onclick="copyRoomLink()" title="Copy Room Link" style="cursor:pointer;">Room: <strong id="room-code-display" style="color:#fde68a;">NONE</strong> 📋</span><button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="openRoomSwitcher()">🚪 Switch Room</button></div>
+      <div class="pill" style="display:flex; align-items:center; gap:6px;">
+  <span onclick="copyRoomLink()" title="Copy Room Link" style="cursor:pointer;">Room: <strong id="room-code-display" style="color:#fde68a;">NONE</strong> 📋</span>
+  <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="event.stopPropagation(); openRoomSwitcher();">🚪 Switch Room</button>
+</div>
       <button id="btn-seat-mode" class="pill" onclick="toggleStageSize()">🪑 5 Seats</button>
       <div class="pill active-gold" onclick="openLoungeModal('store')">🪙 <span id="coin-balance">1,500</span> <span style="font-size:0.7rem; background:#f59e0b; color:#000; padding:1px 6px; border-radius:10px; font-weight:800;">+ Buy</span></div>
       <button id="btn-mic" class="pill" onclick="toggleMic()">🎙️ Mic Off</button>
@@ -592,14 +595,15 @@ document.getElementById('user-badge').textContent = myDisplayName;
   });
 })();
 function openRoomSwitcher() {
-  const wm = document.getElementById('welcome-modal-backdrop');
-  if (wm) {
-    wm.classList.add('open');
-    wm.style.display = 'flex';
-    wm.style.opacity = '1';
-    wm.style.visibility = 'visible';
-  }
+  const code = prompt('Enter a 4-letter Room Code to join (or leave blank to generate a new room):', '');
+  if (code === null) return;
+  const clean = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const nextRoom = clean || Math.random().toString(36).substring(2, 6).toUpperCase();
+  const url = new URL(window.location.href);
+  url.searchParams.set('room', nextRoom);
+  window.location.href = url.toString();
 }
+
 function submitWelcomeEntry() { 
   const n = document.getElementById('welcome-name-input').value.trim();
   const r = document.getElementById('welcome-room-input').value.trim().toUpperCase();
@@ -1074,11 +1078,18 @@ async function toggleCam() {
   const stream = await ensureMedia(false, true);
   if (!stream) return;
   camEnabled = !camEnabled;
-  if (camEnabled && stream.getVideoTracks().length === 0) {
-    try {
-      const vStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-      vStream.getVideoTracks().forEach(vt => stream.addTrack(vt));
-    } catch (e) {}
+  if (camEnabled) {
+    const liveVid = stream.getVideoTracks().filter(t => t.readyState === 'live');
+    if (liveVid.length === 0) {
+      try {
+        const vStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } } });
+        vStream.getVideoTracks().forEach(vt => stream.addTrack(vt));
+      } catch (e) {
+        camEnabled = false;
+        showFxBanner('⚠️ Camera permission denied or busy — tap the padlock icon in address bar to Allow!');
+        return;
+      }
+    }
   }
   stream.getVideoTracks().forEach(t => t.enabled = camEnabled);
   const btn = document.getElementById('btn-cam');
@@ -1087,6 +1098,7 @@ async function toggleCam() {
     btn.style.background = camEnabled ? '#059669' : '';
   }
   renderStage();
+  if (typeof renderSpadesUI === 'function') renderSpadesUI();
   callSeatedPeers(true);
 }
 function switchTab(t, btn) {
@@ -1897,10 +1909,47 @@ if (botsBtn) botsBtn.style.display = (spadesState.phase === 'LOBBY') ? 'inline-b
   document.getElementById('t1-bid').textContent = fmt(spadesState.seats.south, spadesState.seats.north);
   document.getElementById('t2-bid').textContent = fmt(spadesState.seats.west, spadesState.seats.east);
 
+  const isTeam2 = (spadesState.seats.west?.id === myUserId || spadesState.seats.east?.id === myUserId);
+  const t1El = document.getElementById('t1-score');
+  const t2El = document.getElementById('t2-score');
+  if (t1El && t1El.parentElement) {
+    t1El.parentElement.innerHTML = t1El.parentElement.innerHTML.replace(/Team 1 \(S &amp; N\)|Team 1 \(S & N\)|Us \(S &amp; N\)|Them \(S &amp; N\)/, isTeam2 ? 'Them (S &amp; N)' : 'Us (S &amp; N)');
+  }
+  if (t2El && t2El.parentElement) {
+    t2El.parentElement.innerHTML = t2El.parentElement.innerHTML.replace(/Team 2 \(W &amp; E\)|Team 2 \(W & E\)|Us \(W &amp; E\)|Them \(W &amp; E\)/, isTeam2 ? 'Us (W &amp; E)' : 'Them (W &amp; E)');
+  } 
+  
   let mySeat = null;
   SPADES_ORDER.forEach(s => {
     const occ = spadesState.seats[s];
-    document.getElementById(`seat-${s}`).classList.toggle('active-turn', spadesState.turn === s && (spadesState.phase === 'BIDDING' || spadesState.phase === 'PLAYING'));
+    const seatBox = document.getElementById(`seat-${s}`);
+    if (seatBox) {
+      seatBox.classList.toggle('active-turn', spadesState.turn === s && (spadesState.phase === 'BIDDING' || spadesState.phase === 'PLAYING'));
+      let camWrap = seatBox.querySelector('.spades-seat-cam');
+      const pStream = (occ && !occ.isBot) ? (occ.id === myUserId ? localStream : remoteStreams[occ.id]) : null;
+      if (occ && !occ.isBot && pStream) {
+        if (!camWrap) {
+          camWrap = document.createElement('div');
+          camWrap.className = 'spades-seat-cam';
+          camWrap.style.cssText = 'width:54px; height:54px; border-radius:50%; overflow:hidden; margin:4px auto; border:2px solid #10b981; background:#090d16;';
+          seatBox.insertBefore(camWrap, seatBox.firstChild);
+        }
+        let vid = camWrap.querySelector('video');
+        if (!vid) {
+          vid = document.createElement('video');
+          vid.autoplay = true;
+          vid.playsInline = true;
+          vid.muted = (occ.id === myUserId);
+          vid.volume = 1.0;
+          vid.style.cssText = 'width:100%; height:100%; object-fit:cover;';
+          camWrap.appendChild(vid);
+        }
+        if (vid.srcObject !== pStream) vid.srcObject = pStream;
+        vid.play().catch(() => {});
+      } else if (camWrap) {
+        camWrap.remove();
+      }
+    }
     if (occ) {
       if (occ.id === myUserId) mySeat = s;
       const tag = occ.bid !== null ? ` [${occ.tricks}/${occ.bid === 0 ? 'Nil' : occ.bid}]` : '';
