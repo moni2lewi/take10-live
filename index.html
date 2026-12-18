@@ -852,12 +852,17 @@ function createRtcConnection(remoteUserId) {
   outStream.getTracks().forEach(track => pc.addTrack(track, outStream));
 
   pc.ontrack = (event) => {
-    const [remoteStream] = event.streams;
-    if (remoteStream) {
-      remoteStreams[remoteUserId] = remoteStream;
-      renderStage();
+    if (!remoteStreams[remoteUserId]) {
+      remoteStreams[remoteUserId] = new MediaStream();
     }
-  };
+    const incoming = (event.streams && event.streams[0]) ? event.streams[0].getTracks() : (event.track ? [event.track] : []);
+    incoming.forEach(t => {
+      if (!remoteStreams[remoteUserId].getTracks().some(existing => existing.id === t.id)) {
+        remoteStreams[remoteUserId].addTrack(t);
+      }
+    });
+    renderStage();
+  }
 
   pc.onicecandidate = (event) => {
     if (event.candidate && roomChannel) {
