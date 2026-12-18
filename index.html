@@ -2357,9 +2357,22 @@ if (isRoomHost && typeof hostProcessSpadesIntent === 'function') {
 }
   function resetGameTable(game) {
   if (game === 'spades') {
-  isRoomHost = true;
+    isRoomHost = true;
     if (typeof updateHostBadges === 'function') updateHostBadges();
-  spadesState = 
+    spadesState = {
+      phase: 'LOBBY',
+      turn: 'south',
+      leadSuit: null,
+      spadesBroken: false,
+      dealerIndex: 0,
+      useJokers: Boolean(spadesState?.useJokers),
+      statusMsg: 'Table reset! Take a seat or click Fill Bots, then Deal Cards.',
+      scores: { team1: 0, team2: 0 },
+      bags: { team1: 0, team2: 0 },
+      currentTrick: {},
+      hands: { south: [], west: [], north: [], east: [] },
+      seats: { south: null, west: null, north: null, east: null }
+    };
     if (typeof renderSpadesUI === 'function') renderSpadesUI();
     if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
     showFxBanner('🔄 Spades table & scores reset to Lobby!');
