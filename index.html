@@ -1059,6 +1059,12 @@ async function toggleCam() {
   const stream = await ensureMedia(false, true);
   if (!stream) return;
   camEnabled = !camEnabled;
+  if (camEnabled && stream.getVideoTracks().length === 0) {
+    try {
+      const vStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      vStream.getVideoTracks().forEach(vt => stream.addTrack(vt));
+    } catch (e) {}
+  }
   stream.getVideoTracks().forEach(t => t.enabled = camEnabled);
   const btn = document.getElementById('btn-cam');
   if (btn) {
@@ -1068,7 +1074,6 @@ async function toggleCam() {
   renderStage();
   callSeatedPeers(true);
 }
-
 function switchTab(t, btn) {
   document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
