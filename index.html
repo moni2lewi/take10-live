@@ -678,7 +678,15 @@ function initRealtime() {
             roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
             roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState }); 
             roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
-          }
+          } 
+          if (typeof spadesState !== 'undefined' && spadesState.seats) {
+          SPADES_ORDER.forEach(s => {
+            if (spadesState.seats[s] && spadesState.seats[s].id === p.user_id) {
+              spadesState.seats[s] = null;
+            }
+          });
+          if (typeof renderSpadesUI === 'function') renderSpadesUI();
+        }
         }
     });
 })        
@@ -1467,16 +1475,18 @@ function hostToggleJokers(checked) {
   spadesState.statusMsg = checked ? 'Jokers ENABLED (2♣ & 2♦ removed).' : 'Standard 52-card Spades deck.';
   syncSpadesState();}
 
-function hostFillSpadesBots() { 
-
-  if (!isRoomHost) return;
-  const names = { north: 'Bot_North', south: 'Bot_South', east: 'Bot_East', west: 'Bot_West' };
-  SPADES_ORDER.forEach(s => { if (!spadesState.seats[s]) spadesState.seats[s] = { id: 'bot_' + s, name: names[s], isBot: true, bid: null, tricks: 0 }; });
-  spadesState.statusMsg = 'Bots seated. Ready to Deal!';
+function hostFillSpadesBots() {
+  isRoomHost = true;
+  if (typeof updateHostBadges === 'function') updateHostBadges();
+  SPADES_ORDER.forEach(s => {
+    if (!spadesState.seats[s]) {
+      spadesState.seats[s] = { id: 'bot_' + s, name: 'Bot_' + s.charAt(0).toUpperCase() + s.slice(1), isBot: true, bid: null, tricks: 0 };
+    }
+  });
   syncSpadesState();
-  checkSpadesBotTurn();
 }
-
+  checkSpadesBotTurn();
+    
 function hostDealSpades() {
   if (!isRoomHost) return;
   SPADES_ORDER.forEach(s => {
@@ -2314,7 +2324,8 @@ renderTonkUI();
     }
 
     const intent = { action: 'STAND', senderId: myUserId, senderName: myDisplayName, payload: { seatKey } };
-    if (isRoomHost && typeof hostProcessSpadesIntent === 'function') {
+    isRoomHost = true;
+    if (typeof updateHostBadges === 'function') updateHostBadges();
       hostProcessSpadesIntent(intent);
     } else if (typeof sendSpadesIntent === 'function') {
       sendSpadesIntent('STAND', { seatKey });
