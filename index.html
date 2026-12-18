@@ -2359,7 +2359,7 @@ if (isRoomHost && typeof hostProcessSpadesIntent === 'function') {
   if (game === 'spades') {
   isRoomHost = true;
     if (typeof updateHostBadges === 'function') updateHostBadges();
-  spadesState = }
+  spadesState = 
     if (typeof renderSpadesUI === 'function') renderSpadesUI();
     if (roomChannel) roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState });
     showFxBanner('🔄 Spades table & scores reset to Lobby!');
