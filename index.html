@@ -695,7 +695,7 @@ function initRealtime() {
     if (p.user_id) {
       stageSeats = stageSeats.map(s => (s && s.id === p.user_id ? null : s));
       if (rtcPeers[p.user_id]) { try { rtcPeers[p.user_id].close(); } catch (e) {} delete rtcPeers[p.user_id]; }
-      delete remoteStreams[p.user_id];
+      delete remoteStreams[remoteUserId];
     }
   });
   renderStage();
@@ -923,7 +923,7 @@ async function callSeatedPeers(forceReconnect = false) {
     let pc = rtcPeers[seat.id];
     if (!pc || pc.connectionState === 'failed' || pc.connectionState === 'closed' || pc.connectionState === 'disconnected') {
       pc = createRtcConnection(seat.id);
-      const offer = await pc.createOffer();
+      const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
       await pc.setLocalDescription(offer);
       roomChannel.send({
         type: 'broadcast',
