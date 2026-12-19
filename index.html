@@ -1100,13 +1100,21 @@ async function toggleCam() {
     try {
       const vStream = await navigator.mediaDevices.getUserMedia({ video: true });
       const newTrack = vStream.getVideoTracks()[0];
-      if (!localStream) {
-        localStream = new MediaStream([newTrack]);
-      } else {
-        localStream.getVideoTracks().forEach(t => { t.stop(); localStream.removeTrack(t); });
-        localStream.addTrack(newTrack);
-      }
+      if (!localStream) localStream = new MediaStream();
+      localStream.getVideoTracks().forEach(t => { t.stop(); localStream.removeTrack(t); });
+      localStream.addTrack(newTrack);
       camEnabled = true;
+
+      // Hot-swap the live video track into all active WebRTC connections without dropping incoming video!
+      let replacedAny = false;
+      Object.values(rtcPeers).forEach(pc => {
+        const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (videoSender) {
+          videoSender.replaceTrack(newTrack).catch(() => {});
+          replacedAny = true;
+        }
+      });
+      if (!replacedAny) callSeatedPeers(true);
     } catch (err) {
       camEnabled = false;
       showFxBanner('⚠️ Camera access failed (' + err.name + ') — check browser Camera permission!');
@@ -1114,9 +1122,21 @@ async function toggleCam() {
     }
   } else {
     camEnabled = false;
+    // Swap back to a black dummy canvas track so the transceiver stays alive for incoming video!
+    const canvas = document.createElement('canvas');
+    canvas.width = 16; canvas.height = 16;
+    const ctx = canvas.getContext('2d');
+    if (ctx) ctx.fillRect(0, 0, 16, 16);
+    const dummyTrack = canvas.captureStream(1).getVideoTracks()[0];
+
     if (localStream) {
       localStream.getVideoTracks().forEach(t => { t.stop(); localStream.removeTrack(t); });
+      localStream.addTrack(dummyTrack);
     }
+    Object.values(rtcPeers).forEach(pc => {
+      const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
+      if (videoSender) videoSender.replaceTrack(dummyTrack).catch(() => {});
+    });
   }
 
   const btn = document.getElementById('btn-cam');
@@ -1126,7 +1146,6 @@ async function toggleCam() {
   }
   renderStage();
   if (typeof renderSpadesUI === 'function') renderSpadesUI();
-  callSeatedPeers(true);
 }
 function switchTab(t, btn) {
   document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
