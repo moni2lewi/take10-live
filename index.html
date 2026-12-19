@@ -824,11 +824,18 @@ async function initPeerMedia() {
   lkConnectPromise = (async () => {
     try {
       const roomCode = (document.getElementById('room-code-display')?.textContent || 'TAKE10').trim();
-      const { data, error } = await supabaseClient.functions.invoke('livekit-token', {
-        body: { roomName: roomCode, participantName: myDisplayName, participantId: myUserId }
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/livekit-token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ roomName: roomCode, participantName: myDisplayName, participantId: myUserId })
       });
-      if (error || !data?.token) {
-        console.error('LiveKit token error:', error || data);
+      const data = await res.json();
+      if (!res.ok || !data?.token) {
+        console.error('LiveKit token error:', data);
         return null;
       }
 
