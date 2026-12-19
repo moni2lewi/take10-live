@@ -815,53 +815,69 @@ let localStream = null, micEnabled = false, camEnabled = false, myPeer = null, m
 const LIVEKIT_URL = 'wss://take10live-gqkkpoxt.livekit.cloud';
 let lkRoom = null;
 
+const LIVEKIT_URL = 'wss://take10live-gqkkpoxt.livekit.cloud';
+let lkRoom = null;
+let lkConnectPromise = null;
+
 async function initPeerMedia() {
-  if (lkRoom || typeof LivekitClient === 'undefined') return;
-  try {
-    const roomCode = (document.getElementById('room-code-display')?.textContent || 'TAKE10').trim();
-    const { data, error } = await supabaseClient.functions.invoke('livekit-token', {
-      body: { roomName: roomCode, participantName: myDisplayName, participantId: myUserId }
-    });
-    if (error || !data?.token) {
-      console.error('LiveKit token error:', error || data);
-      return;
-    }
+  if (lkRoom && lkRoom.state === 'connected') return lkRoom;
+  if (lkConnectPromise) return lkConnectPromise;
+  if (typeof LivekitClient === 'undefined') return null;
 
-    lkRoom = new LivekitClient.Room({
-      adaptiveStream: true,
-      dynacast: true
-    });
-
-    const syncParticipantStreams = (participant) => {
-      if (!participant || participant.identity === myUserId) return;
-      const tracks = [];
-      participant.trackPublications.forEach(pub => {
-        if (pub.track && pub.isSubscribed) tracks.push(pub.track.mediaStreamTrack);
+  lkConnectPromise = (async () => {
+    try {
+      const roomCode = (document.getElementById('room-code-display')?.textContent || 'TAKE10').trim();
+      const { data, error } = await supabaseClient.functions.invoke('livekit-token', {
+        body: { roomName: roomCode, participantName: myDisplayName, participantId: myUserId }
       });
-      if (tracks.length > 0) {
-        remoteStreams[participant.identity] = new MediaStream(tracks);
-      } else {
-        delete remoteStreams[participant.identity];
+      if (error || !data?.token) {
+        console.error('LiveKit token error:', error || data);
+        return null;
       }
-      if (typeof renderStage === 'function') renderStage();
-      if (typeof renderSpadesUI === 'function') renderSpadesUI();
-    };
 
-    lkRoom
-      .on(LivekitClient.RoomEvent.TrackSubscribed, (_track, _pub, participant) => syncParticipantStreams(participant))
-      .on(LivekitClient.RoomEvent.TrackUnsubscribed, (_track, _pub, participant) => syncParticipantStreams(participant))
-      .on(LivekitClient.RoomEvent.TrackMuted, (_pub, participant) => syncParticipantStreams(participant))
-      .on(LivekitClient.RoomEvent.TrackUnmuted, (_pub, participant) => syncParticipantStreams(participant))
-      .on(LivekitClient.RoomEvent.ParticipantDisconnected, (participant) => {
-        delete remoteStreams[participant.identity];
+      const room = new LivekitClient.Room({
+        adaptiveStream: true,
+        dynacast: true
+      });
+
+      const syncParticipantStreams = (participant) => {
+        if (!participant || participant.identity === myUserId) return;
+        const tracks = [];
+        participant.trackPublications.forEach(pub => {
+          if (pub.track && pub.isSubscribed) tracks.push(pub.track.mediaStreamTrack);
+        });
+        if (tracks.length > 0) {
+          remoteStreams[participant.identity] = new MediaStream(tracks);
+        } else {
+          delete remoteStreams[participant.identity];
+        }
         if (typeof renderStage === 'function') renderStage();
         if (typeof renderSpadesUI === 'function') renderSpadesUI();
-      });
+      };
 
-    await lkRoom.connect(LIVEKIT_URL, data.token);
-  } catch (err) {
-    console.error('LiveKit connect error:', err);
-  }
+      room
+        .on(LivekitClient.RoomEvent.TrackSubscribed, (_track, _pub, participant) => syncParticipantStreams(participant))
+        .on(LivekitClient.RoomEvent.TrackUnsubscribed, (_track, _pub, participant) => syncParticipantStreams(participant))
+        .on(LivekitClient.RoomEvent.TrackMuted, (_pub, participant) => syncParticipantStreams(participant))
+        .on(LivekitClient.RoomEvent.TrackUnmuted, (_pub, participant) => syncParticipantStreams(participant))
+        .on(LivekitClient.RoomEvent.ParticipantDisconnected, (participant) => {
+          delete remoteStreams[participant.identity];
+          if (typeof renderStage === 'function') renderStage();
+          if (typeof renderSpadesUI === 'function') renderSpadesUI();
+        });
+
+      await room.connect(LIVEKIT_URL, data.token);
+      lkRoom = room;
+      return lkRoom;
+    } catch (err) {
+      console.error('LiveKit connect error:', err);
+      return null;
+    } finally {
+      lkConnectPromise = null;
+    }
+  })();
+
+  return lkConnectPromise;
 }
 
 function callSeatedPeers() {
