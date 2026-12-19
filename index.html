@@ -869,19 +869,7 @@ function callSeatedPeers() {
 }
 
 function handleWebRtcSignal() {}
-      }
-    }
-  } else if (payload.candidate) {
-    const pc = rtcPeers[payload.from];
-    if (pc && pc.remoteDescription) {
-      try { await pc.addIceCandidate(new RTCIceCandidate(payload.candidate)); } catch (e) {}
-    } else {
-      if (!pendingCandidates[payload.from]) pendingCandidates[payload.from] = [];
-      pendingCandidates[payload.from].push(payload.candidate);
-    }
-  }
-
-       
+   
 function renderStage() {
   const grid = document.getElementById('stage-grid');
   grid.innerHTML = '';
