@@ -561,7 +561,7 @@ html, body {
     </div>
   </div> 
 
-  <script src="https://jsdelivr.net"></script>
+   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.9.1/dist/livekit-client.umd.min.js"></script>
     
   <script>
 const SUPABASE_URL = window.SUPABASE_URL || 'https://objospoagpzrvivscqlu.supabase.co';
@@ -1001,39 +1001,7 @@ async function toggleCam() {
     showFxBanner('⚠️ Camera blocked (' + err.name + ') — tap padlock icon to Allow!');
   }
 }
-      if (!replacedAny) callSeatedPeers(true);
-    } catch (err) {
-      camEnabled = false;
-      showFxBanner('⚠️ Camera access failed (' + err.name + ') — check browser Camera permission!');
-      return;
-    }
-  } else {
-    camEnabled = false;
-    // Swap back to a black dummy canvas track so the transceiver stays alive for incoming video!
-    const canvas = document.createElement('canvas');
-    canvas.width = 16; canvas.height = 16;
-    const ctx = canvas.getContext('2d');
-    if (ctx) ctx.fillRect(0, 0, 16, 16);
-    const dummyTrack = canvas.captureStream(1).getVideoTracks()[0];
-
-    if (localStream) {
-      localStream.getVideoTracks().forEach(t => { t.stop(); localStream.removeTrack(t); });
-      localStream.addTrack(dummyTrack);
-    }
-    Object.values(rtcPeers).forEach(pc => {
-      const videoSender = pc.getSenders().find(s => s.track && s.track.kind === 'video');
-      if (videoSender) videoSender.replaceTrack(dummyTrack).catch(() => {});
-    });
-  }
-
-  const btn = document.getElementById('btn-cam');
-  if (btn) {
-    btn.textContent = camEnabled ? '📹 Cam ON' : '🚫 Cam OFF';
-    btn.style.background = camEnabled ? '#059669' : '';
-  }
-  renderStage();
-  if (typeof renderSpadesUI === 'function') renderSpadesUI();
-}
+      
 function switchTab(t, btn) {
   document.querySelectorAll('.game-panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
