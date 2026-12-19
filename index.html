@@ -1002,7 +1002,8 @@ function renderStage() {
     grid.appendChild(card);
     if (occ && stream) {
       const slot = document.getElementById(`avatar-slot-${i}`);
-      if (slot) {
+      const hasVid = stream.getVideoTracks().some(t => t.readyState === 'live');
+      if (slot && hasVid) {
         let vid = slot.querySelector('video');
         if (!vid) {
           slot.innerHTML = '';
@@ -1014,10 +1015,19 @@ function renderStage() {
           slot.appendChild(vid);
         }
         vid.muted = isMe;
-        if (vid.srcObject !== stream) {
-          vid.srcObject = stream;
-        }
+        if (vid.srcObject !== stream) vid.srcObject = stream;
         vid.play().catch(() => {});
+      } else if (!isMe) {
+        // Audio-only stream: keep initials visible and play audio cleanly
+        let aud = document.getElementById(`aud-${occ.id}`);
+        if (!aud) {
+          aud = document.createElement('audio');
+          aud.id = `aud-${occ.id}`;
+          aud.autoplay = true;
+          document.body.appendChild(aud);
+        }
+        if (aud.srcObject !== stream) aud.srcObject = stream;
+        aud.play().catch(() => {});
       }
     }
   }
@@ -1086,23 +1096,29 @@ async function toggleMic() {
 }
 
 async function toggleCam() {
-  const stream = await ensureMedia(false, true);
-  if (!stream) return;
-  camEnabled = !camEnabled;
-  if (camEnabled) {
-    const liveVid = stream.getVideoTracks().filter(t => t.readyState === 'live');
-    if (liveVid.length === 0) {
-      try {
-        const vStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } } });
-        vStream.getVideoTracks().forEach(vt => stream.addTrack(vt));
-      } catch (e) {
-        camEnabled = false;
-        showFxBanner('⚠️ Camera permission denied or busy — tap the padlock icon in address bar to Allow!');
-        return;
+  if (!camEnabled) {
+    try {
+      const vStream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const newTrack = vStream.getVideoTracks()[0];
+      if (!localStream) {
+        localStream = new MediaStream([newTrack]);
+      } else {
+        localStream.getVideoTracks().forEach(t => { t.stop(); localStream.removeTrack(t); });
+        localStream.addTrack(newTrack);
       }
+      camEnabled = true;
+    } catch (err) {
+      camEnabled = false;
+      showFxBanner('⚠️ Camera access failed (' + err.name + ') — check browser Camera permission!');
+      return;
+    }
+  } else {
+    camEnabled = false;
+    if (localStream) {
+      localStream.getVideoTracks().forEach(t => { t.stop(); localStream.removeTrack(t); });
     }
   }
-  stream.getVideoTracks().forEach(t => t.enabled = camEnabled);
+
   const btn = document.getElementById('btn-cam');
   if (btn) {
     btn.textContent = camEnabled ? '📹 Cam ON' : '🚫 Cam OFF';
