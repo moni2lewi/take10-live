@@ -972,8 +972,22 @@ ${(isRoomHost && occ && !isMe) ? `<button class="seat-btn" style="width:auto; ba
   }
 }
 
-const blockedRoomUsers = new Set();
+function toggleStageSeat(idx) {
+  if (stageSeats[idx]?.id === myUserId) {
+    stageSeats[idx] = null;
+  } else {
+    if (stageSeats[idx]) return;
+    stageSeats = stageSeats.map(s => (s && (s.id === myUserId || s.name === myDisplayName) ? null : s));
+    stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myUserId };
+  }
+  renderStage();
+  callSeatedPeers(true);
+  if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+  }
+}
 
+const blockedRoomUsers = new Set();
 function hostKickUser(targetId, targetName) {
   if (!isRoomHost || !targetId) return;
   stageSeats = stageSeats.map(s => (s && s.id === targetId ? null : s));
