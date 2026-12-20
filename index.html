@@ -1002,7 +1002,6 @@ function toggleStageSeat(idx) {
 }
 
 const blockedRoomUsers = new Set();
-const blockedRoomUsers = new Set();
 function hostKickUser(targetId, targetName) {
   if (!isRoomHost || !targetId) return;
   stageSeats = stageSeats.map(s => (s && s.id === targetId ? null : s));
