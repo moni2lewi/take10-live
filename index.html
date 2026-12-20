@@ -1040,27 +1040,7 @@ function refreshLocalLivekitStream() {
   lkRoom.localParticipant.trackPublications.forEach(pub => {
     if (pub.track && !pub.isMuted) tracks.push(pub.track.mediaStreamTrack);
   });
-  const blockedRoomUsers = new Set();}
-
-function hostKickUser(targetId, targetName) {
-  if (!isRoomHost || !targetId) return;
-  // Remove from stage seats
-  stageSeats = stageSeats.map(s => (s && s.id === targetId ? null : s));
-  renderStage();
-  // Remove from Spades table if seated
-  if (typeof spadesState !== 'undefined' && spadesState.seats) {
-    SPADES_ORDER.forEach(s => {
-      if (spadesState.seats[s]?.id === targetId) spadesState.seats[s] = null;
-    });
-    if (typeof renderSpadesUI === 'function') renderSpadesUI();
-  }
-  if (roomChannel) {
-    roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-    roomChannel.send({ type: 'broadcast', event: 'host_action', payload: { type: 'KICK', targetId, targetName } });
-  }
-  logFeed(`👢 Host kicked <strong>${targetName}</strong> from the stage/table.`);
-}
-
+  
 function hostBlockUser(targetId, targetName) {
   if (!isRoomHost || !targetId) return;
   blockedRoomUsers.add(targetId);
