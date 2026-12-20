@@ -648,7 +648,45 @@ function initRealtime() {
         presences.forEach(p => {
           if (!earliestUser || p.joinedAt < earliestUser.joinedAt) {
             earliestUser = p;
-          }
+          } 
+let lastWelcomeTime = 0;
+          
+function announceRoomWelcome(guestName) {
+  const now = Date.now();
+  if (now - lastWelcomeTime < 4000) return; // Prevent duplicate announcements on rapid reconnects
+  lastWelcomeTime = now;
+
+  // 1. Soft pleasant chime via Web Audio API
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.12); // A5
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.45);
+  } catch (e) {}
+
+  // 2. Spoken voice welcome announcement (works on iPhone, Android, & Desktop)
+  try {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const cleanName = (guestName && !guestName.startsWith('Guest_')) ? `, ${guestName}` : '';
+      const msg = new SpeechSynthesisUtterance(`Welcome to Take 10 Live Spades and Tonk${cleanName}!`);
+      msg.rate = 1.02;
+      msg.pitch = 1.05;
+      msg.volume = 1.0;
+      window.speechSynthesis.speak(msg);
+    }
+  } catch (e) {}
+
+  showFxBanner(`🎉 Welcome to Take10Live Spades & Tonk${guestName ? ', ' + guestName : ''}!`);
+}
         });
       });
 
@@ -667,7 +705,29 @@ function initRealtime() {
     .on('broadcast', { event: 'webrtc_signal' }, ({ payload }) => {
         handleWebRtcSignal(payload);
       })
-     .on('presence', { event: 'join' }, ({ key, newPresences }) => {
+     .on('presence', { event: 'join' }, ({ key, newPresences }) => { 
+       .on('presence', { event: 'join' }, ({ key, newPresences }) => {
+        newPresences.forEach(p => {
+          if (p.user_id && p.user_id !== myUserId) {
+            if (isRoomHost && blockedRoomUsers.has(p.user_id) && roomChannel) {
+              roomChannel.send({ type: 'broadcast', event: 'host_action', payload: { type: 'BLOCK', targetId: p.user_id } });
+              return;
+            }
+            const joinerName = p.name || p.display_name || 'Guest';
+            logFeed(`👋 <strong>${joinerName}</strong> entered the lounge.`);
+            announceRoomWelcome(joinerName);
+          }
+        });
+      })
+       .on('broadcast', { event: 'host_action' }, ({ payload }) => {
+        if (!payload || payload.targetId !== myUserId) return;
+        if (payload.type === 'KICK') {
+          showFxBanner('👢 The Host removed you from the stage/table.');
+        } else if (payload.type === 'BLOCK') {
+          alert('🚫 You have been blocked from this room by the Host.');
+          window.location.href = window.location.pathname;
+        }
+      })
       const state = roomChannel.presenceState();
       newPresences.forEach(p => {
         if (p.id !== myUserId) {
@@ -706,13 +766,15 @@ function initRealtime() {
     .on('broadcast', { event: 'stage_update' }, ({ payload }) => { stageSeats = payload; renderStage(); callSeatedPeers(); })
     .on('broadcast', { event: 'spades_intent' },({ payload }) => { if (isRoomHost) hostProcessSpadesIntent(payload); })
     .on('broadcast', { event: 'spades_state' }, ({ payload }) => { if (!isRoomHost) { spadesState = payload; renderSpadesUI(); } }) 
-    .on('broadcast', { event: 'jackpot_sync' }, ({ payload }) => {
-  if (!isRoomHost && payload) {
-    vipBuyIn = payload.vipBuyIn ?? vipBuyIn;
-    matchJackpot = payload.matchJackpot ?? matchJackpot;
-    renderJackpotUI();
-  }
-})
+    .on('broadcast', { event: 'host_action' }, ({ payload }) => {
+        if (!payload || payload.targetId !== myUserId) return;
+        if (payload.type === 'KICK') {
+          showFxBanner('👢 The Host removed you from the stage/table.');
+        } else if (payload.type === 'BLOCK') {
+          alert('🚫 You have been blocked from this room by the Host.');
+          window.location.href = window.location.pathname;
+        }
+      })
 .on('broadcast', { event: 'jackpot_contribution' }, ({ payload }) => {
   if (isRoomHost && payload?.amount) {
     matchJackpot += Number(payload.amount) || 0;
@@ -906,8 +968,7 @@ function renderStage() {
       <div style="font-size:0.82rem; font-weight:700; margin:4px 0;">${occ ? occ.name : 'Seat ' + (i + 1)}</div>
        <div style="display:flex; gap:4px; width:100%;">
         <button class="seat-btn" onclick="toggleStageSeat(${i})">${isMe ? 'Leave Seat' : 'Grab Seat'}</button>
-        ${(isRoomHost && occ && !isMe) ? `<button class="seat-btn" style="width:auto; background:#7f1d1d; border-color:#ef4444;" onclick="hostKickPlayer('${occ.id}', '${occ.name}')" title="Kick & Block">🚫</button>` : ''}
-      </div>
+${(isRoomHost && occ && !isMe) ? `<button class="seat-btn" style="width:auto; background:#b45309; border-color:#f59e0b; padding:4px 6px;" onclick="event.stopPropagation(); hostKickUser('${occ.id}', '${occ.name.replace(/'/g, "\\'")}')" title="Kick from seat/table">🦶🏽 Kick</button><button class="seat-btn" style="width:auto; background:#7f1d1d; border-color:#ef4444; padding:4px 6px;" onclick="event.stopPropagation(); hostBlockUser('${occ.id}', '${occ.name.replace(/'/g, "\\'")}')" title="Block from room">🚫 Block</button>` : ''}      </div>
     `;
     grid.appendChild(card);
     if (occ && stream) {
@@ -943,19 +1004,33 @@ function renderStage() {
   }
 }
 
-function toggleStageSeat(idx) {
-  if (stageSeats[idx]?.id === myUserId) {
-    stageSeats[idx] = null;
-  } else {
-    if (stageSeats[idx]) return;
-    stageSeats = stageSeats.map(s => (s && (s.id === myUserId || s.name === myDisplayName) ? null : s));
-    stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myUserId };
-  }
+const blockedRoomUsers = new Set();
+
+function hostKickUser(targetId, targetName) {
+  if (!isRoomHost || !targetId) return;
+  stageSeats = stageSeats.map(s => (s && s.id === targetId ? null : s));
   renderStage();
-  callSeatedPeers(true);
+  if (typeof spadesState !== 'undefined' && spadesState.seats) {
+    SPADES_ORDER.forEach(s => {
+      if (spadesState.seats[s]?.id === targetId) spadesState.seats[s] = null;
+    });
+    if (typeof renderSpadesUI === 'function') renderSpadesUI();
+  }
   if (roomChannel) {
     roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+    roomChannel.send({ type: 'broadcast', event: 'host_action', payload: { type: 'KICK', targetId, targetName } });
   }
+  logFeed(`👢 Host kicked <strong>${targetName}</strong> from the stage/table.`);
+}
+
+function hostBlockUser(targetId, targetName) {
+  if (!isRoomHost || !targetId) return;
+  blockedRoomUsers.add(targetId);
+  hostKickUser(targetId, targetName);
+  if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'host_action', payload: { type: 'BLOCK', targetId, targetName } });
+  }
+  logFeed(`🚫 Host blocked <strong>${targetName}</strong> from the room.`);
 }
 function toggleStageSize() {
   maxStageSeats = maxStageSeats === 5 ? 10 : 5;
@@ -969,6 +1044,36 @@ function refreshLocalLivekitStream() {
   lkRoom.localParticipant.trackPublications.forEach(pub => {
     if (pub.track && !pub.isMuted) tracks.push(pub.track.mediaStreamTrack);
   });
+  const blockedRoomUsers = new Set();
+
+function hostKickUser(targetId, targetName) {
+  if (!isRoomHost || !targetId) return;
+  // Remove from stage seats
+  stageSeats = stageSeats.map(s => (s && s.id === targetId ? null : s));
+  renderStage();
+  // Remove from Spades table if seated
+  if (typeof spadesState !== 'undefined' && spadesState.seats) {
+    SPADES_ORDER.forEach(s => {
+      if (spadesState.seats[s]?.id === targetId) spadesState.seats[s] = null;
+    });
+    if (typeof renderSpadesUI === 'function') renderSpadesUI();
+  }
+  if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+    roomChannel.send({ type: 'broadcast', event: 'host_action', payload: { type: 'KICK', targetId, targetName } });
+  }
+  logFeed(`👢 Host kicked <strong>${targetName}</strong> from the stage/table.`);
+}
+
+function hostBlockUser(targetId, targetName) {
+  if (!isRoomHost || !targetId) return;
+  blockedRoomUsers.add(targetId);
+  hostKickUser(targetId, targetName);
+  if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'host_action', payload: { type: 'BLOCK', targetId, targetName } });
+  }
+  logFeed(`🚫 Host blocked <strong>${targetName}</strong> from the room.`);
+}
   localStream = tracks.length > 0 ? new MediaStream(tracks) : null;
   if (typeof renderStage === 'function') renderStage();
   if (typeof renderSpadesUI === 'function') renderSpadesUI();
