@@ -706,8 +706,7 @@ function announceRoomWelcome(guestName) {
         handleWebRtcSignal(payload);
       })
      .on('presence', { event: 'join' }, ({ key, newPresences }) => { 
-       .on('presence', { event: 'join' }, ({ key, newPresences }) => {
-        newPresences.forEach(p => {
+      newPresences.forEach(p => {
           if (p.user_id && p.user_id !== myUserId) {
             if (isRoomHost && blockedRoomUsers.has(p.user_id) && roomChannel) {
               roomChannel.send({ type: 'broadcast', event: 'host_action', payload: { type: 'BLOCK', targetId: p.user_id } });
@@ -719,45 +718,13 @@ function announceRoomWelcome(guestName) {
           }
         });
       })
-       .on('broadcast', { event: 'host_action' }, ({ payload }) => {
-        if (!payload || payload.targetId !== myUserId) return;
-        if (payload.type === 'KICK') {
-          showFxBanner('👢 The Host removed you from the stage/table.');
-        } else if (payload.type === 'BLOCK') {
-          alert('🚫 You have been blocked from this room by the Host.');
-          window.location.href = window.location.pathname;
-        }
-      })
-      const state = roomChannel.presenceState();
-      newPresences.forEach(p => {
-        if (p.id !== myUserId) {
-          // Only announce join if they weren't already connected (ignores mobile tab/reconnect blips)
-          const existingCount = (state[key] || []).length;
-          if (existingCount <= 1) {
-            logFeed(`👋 <strong>${p.name}</strong> entered the lounge!`, true);
-          }
-          if (isRoomHost) {
-            roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-            roomChannel.send({ type: 'broadcast', event: 'spades_state', payload: spadesState }); 
-            roomChannel.send({ type: 'broadcast', event: 'tonk_state', payload: tonkState });
-          } 
-          if (typeof spadesState !== 'undefined' && spadesState.seats) {
-          SPADES_ORDER.forEach(s => {
-            if (spadesState.seats[s] && spadesState.seats[s].id === p.user_id) {
-              spadesState.seats[s] = null;
-            }
-          });
-          if (typeof renderSpadesUI === 'function') renderSpadesUI();
-        }
-        }
-    });
-})        
+             
     .on('presence', { event: 'leave' }, ({ leftPresences }) => {
   leftPresences.forEach(p => {
     if (p.user_id) {
       stageSeats = stageSeats.map(s => (s && s.id === p.user_id ? null : s));
       if (rtcPeers[p.user_id]) { try { rtcPeers[p.user_id].close(); } catch (e) {} delete rtcPeers[p.user_id]; }
-      delete remoteStreams[remoteUserId];
+      delete remoteStreams[p.user_id];
     }
   });
   renderStage();
@@ -775,6 +742,7 @@ function announceRoomWelcome(guestName) {
           window.location.href = window.location.pathname;
         }
       })
+       
 .on('broadcast', { event: 'jackpot_contribution' }, ({ payload }) => {
   if (isRoomHost && payload?.amount) {
     matchJackpot += Number(payload.amount) || 0;
