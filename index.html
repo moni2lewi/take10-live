@@ -242,7 +242,7 @@ html, body {
 <body>
   <header>
     <div class="brand">
-      <div>Take10 <span>-Live</span></div> 
+       
       <span class="badge-18">18+</span>
       <div>Take10 <span>-Live</span>™</div>
     </div>
@@ -1165,14 +1165,11 @@ function buyCoinPack(amount) {
     showFxBanner(`🎉 Payment Confirmed! +${pending.toLocaleString()} Coins Added!`);
   }, 600);
 }
-const b1 = document.getElementById('coin-balance'); if (b1) b1.textContent = myCoins.toLocaleString();
-const b2 = document.getElementById('modal-coin-balance'); if (b2) b2.textContent = myCoins.toLocaleString();
-      setTimeout(() => showFxBanner(`🎉 Payment Confirmed! +${pending.toLocaleString()} Coins Added!`), 600);
-    }
+
     const cleanUrl = returnRoom ? `${window.location.pathname}?room=${encodeURIComponent(returnRoom)}` : window.location.pathname;
     window.history.replaceState({}, '', cleanUrl);
   }
-})();
+)();
 // 3. VIP Table Buy-In & Live Match Jackpot Engine
 let vipBuyIn = 500;
 let matchJackpot = 0;
