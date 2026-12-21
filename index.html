@@ -1169,11 +1169,11 @@ function buyCoinPack(amount) {
     const cleanUrl = returnRoom ? `${window.location.pathname}?room=${encodeURIComponent(returnRoom)}` : window.location.pathname;
     window.history.replaceState({}, '', cleanUrl);
   }
-)();
+})();
 // 3. VIP Table Buy-In & Live Match Jackpot Engine
 let vipBuyIn = 500;
 let matchJackpot = 0;
-
+    
 function renderJackpotUI() {
   const potEl = document.getElementById('live-jackpot-amount');
   if (potEl) potEl.textContent = `${matchJackpot.toLocaleString()} COINS`;
