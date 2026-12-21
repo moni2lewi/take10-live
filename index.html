@@ -242,8 +242,9 @@ html, body {
 <body>
   <header>
     <div class="brand">
-      <div>Take10 <span>-Live</span></div>
+      <div>Take10 <span>-Live</span></div> 
       <span class="badge-18">18+</span>
+      <div>Take10 <span>-Live</span>™</div>
     </div>
     <div class="header-controls">
       <div class="pill" style="display:flex; align-items:center; gap:6px;">
@@ -251,7 +252,11 @@ html, body {
   <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="event.stopPropagation(); openRoomSwitcher();">🚪 Switch Room</button>
 </div>
       <button id="btn-seat-mode" class="pill" onclick="toggleStageSize()">🪑 5 Seats</button>
-      <div class="pill active-gold" onclick="openLoungeModal('store')">🪙 <span id="coin-balance">1,500</span> <span style="font-size:0.7rem; background:#f59e0b; color:#000; padding:1px 6px; border-radius:10px; font-weight:800;">+ Buy</span></div>
+      <div class="pill active-gold" style="display:flex; align-items:center; gap:6px; cursor:pointer;" onclick="openLoungeModal('store')">
+          <span>🪙 <strong id="coin-balance">1,500</strong></span>
+          <button type="button" class="btn-primary" style="padding:2px 7px; font-size:0.72rem;" onclick="event.stopPropagation(); openLoungeModal('store')">+ Buy</button>
+          <button type="button" class="btn-secondary" style="padding:2px 6px; font-size:0.72rem;" onclick="event.stopPropagation(); openOwnerCoinDispenser()" title="Owner Promo Coin Dispenser">🎁</button>
+        </div>
       <button id="btn-mic" class="pill" onclick="toggleMic()">🎙️ Mic Off</button>
       <button id="btn-cam" class="pill" onclick="toggleCam()">📷 Cam Off</button>
       <div id="user-badge" class="pill">Guest</div>
@@ -634,6 +639,52 @@ if (savedStageName) {
   const badge = document.getElementById('user-badge');
   if (badge) badge.textContent = myDisplayName;
   loadOrCreateProfile(myDisplayName);
+} 
+const OWNER_PIN_HASH = 'YOUR_SHA256_PIN_HASH';
+
+function grantHostPromoAllowance() {
+  if (!isRoomHost) return;
+  const claimedKey = 'take10_host_promo_claimed_v1';
+  if (!localStorage.getItem(claimedKey)) {
+    const HOST_PROMO_BONUS = 50000;
+    userCoins += HOST_PROMO_BONUS;
+    localStorage.setItem(claimedKey, '1');
+    if (typeof updateCoinUI === 'function') updateCoinUI();
+    logFeed(`👑 Host Promo Allowance: <strong>+${HOST_PROMO_BONUS.toLocaleString()} Coins</strong> credited for room marketing!`);
+    showFxBanner(`👑 Host Promo Bank: +${HOST_PROMO_BONUS.toLocaleString()} Coins Added!`);
+  }
+}
+
+async function openOwnerCoinDispenser() {
+  const pin = prompt('🔐 Enter Owner PIN to dispense promo coins:');
+  if (!pin) return;
+
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin.trim()));
+  const hashHex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  if (OWNER_PIN_HASH !== 'YOUR_SHA256_PIN_HASH' && hashHex !== OWNER_PIN_HASH) {
+    alert('❌ Invalid Owner PIN.');
+    return;
+  }
+
+  const targetName = prompt('Player name to credit (leave blank for yourself):', '');
+  if (targetName === null) return;
+  const amount = parseInt(prompt('How many coins to add? (e.g. 25000)', '25000'), 10);
+  if (!amount || amount <= 0) return;
+
+  const cleanTarget = targetName.trim();
+  if (!cleanTarget || cleanTarget.toLowerCase() === myDisplayName.toLowerCase()) {
+    userCoins += amount;
+    if (typeof updateCoinUI === 'function') updateCoinUI();
+    showFxBanner(`🎁 +${amount.toLocaleString()} Coins added to your wallet!`);
+  } else if (roomChannel) {
+    roomChannel.send({
+      type: 'broadcast',
+      event: 'admin_coin_grant',
+      payload: { targetName: cleanTarget, amount, from: myDisplayName }
+    });
+    logFeed(`🎁 Owner sent <strong>+${amount.toLocaleString()} Promo Coins</strong> to <strong>${cleanTarget}</strong>!`);
+    showFxBanner(`🎁 Sent +${amount.toLocaleString()} Coins to ${cleanTarget}!`);
+  }
 }
 function initRealtime() {
   if (!window.supabase || !SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) return;
