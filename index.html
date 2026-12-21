@@ -647,7 +647,7 @@ function grantHostPromoAllowance() {
   const claimedKey = 'take10_host_promo_claimed_v1';
   if (!localStorage.getItem(claimedKey)) {
     const HOST_PROMO_BONUS = 50000;
-    userCoins += HOST_PROMO_BONUS;
+    addCoins(HOST_PROMO_BONUS);
     localStorage.setItem(claimedKey, '1');
     if (typeof updateCoinUI === 'function') updateCoinUI();
     logFeed(`👑 Host Promo Allowance: <strong>+${HOST_PROMO_BONUS.toLocaleString()} Coins</strong> credited for room marketing!`);
@@ -673,7 +673,7 @@ async function openOwnerCoinDispenser() {
 
   const cleanTarget = targetName.trim();
   if (!cleanTarget || cleanTarget.toLowerCase() === myDisplayName.toLowerCase()) {
-    userCoins += amount;
+    addCoins(amount);
     if (typeof updateCoinUI === 'function') updateCoinUI();
     showFxBanner(`🎁 +${amount.toLocaleString()} Coins added to your wallet!`);
   } else if (roomChannel) {
@@ -1144,7 +1144,8 @@ function buyCoinPack(amount) {
   if (!baseUrl || baseUrl.includes('YOUR_')) {
     alert('Stripe checkout link for ' + amount + ' coins is being configured.');
     return;
-  }
+  } 
+  localStorage.setItem('take10_pending_coins', String(amount));
   if (typeof ROOM_CODE !== 'undefined' && ROOM_CODE) {
     localStorage.setItem('take10_return_room', ROOM_CODE);
   }
@@ -1152,7 +1153,26 @@ function buyCoinPack(amount) {
   const sep = baseUrl.includes('?') ? '&' : '?';
   window.location.href = `${baseUrl}${sep}client_reference_id=${encodeURIComponent(ref)}`;
 }
-
+(function handleStripeReturn() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('coins_success') === '1') {
+    const pending = parseInt(localStorage.getItem('take10_pending_coins') || '0', 10);
+    const returnRoom = localStorage.getItem('take10_return_room');
+    if (pending > 0) {
+  localStorage.removeItem('take10_pending_coins');
+  setTimeout(() => {
+    if (typeof addCoins === 'function') addCoins(pending);
+    showFxBanner(`🎉 Payment Confirmed! +${pending.toLocaleString()} Coins Added!`);
+  }, 600);
+}
+const b1 = document.getElementById('coin-balance'); if (b1) b1.textContent = myCoins.toLocaleString();
+const b2 = document.getElementById('modal-coin-balance'); if (b2) b2.textContent = myCoins.toLocaleString();
+      setTimeout(() => showFxBanner(`🎉 Payment Confirmed! +${pending.toLocaleString()} Coins Added!`), 600);
+    }
+    const cleanUrl = returnRoom ? `${window.location.pathname}?room=${encodeURIComponent(returnRoom)}` : window.location.pathname;
+    window.history.replaceState({}, '', cleanUrl);
+  }
+})();
 // 3. VIP Table Buy-In & Live Match Jackpot Engine
 let vipBuyIn = 500;
 let matchJackpot = 0;
