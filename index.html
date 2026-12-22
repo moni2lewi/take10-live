@@ -251,8 +251,9 @@ html, body {
       <div class="pill" style="display:flex; align-items:center; gap:6px;">
   <span onclick="copyRoomLink()" title="Copy Room Link" style="cursor:pointer;">Room: <strong id="room-code-display" style="color:#fde68a;">NONE</strong> 📋</span>
   <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="event.stopPropagation(); openRoomSwitcher();">🚪 Switch Room</button>
-</div>
-      <button id="btn-seat-mode" class="pill" onclick="toggleStageSize()">🪑 5 Seats</button>
+</div> 
+      <button id="btn-seat-mode" class="pill" onclick="toggleStageSize()">🪑 5 Seats</button> 
+       <div class="pill" style="border-color:#a855f7; background:rgba(88,28,135,0.45); color:#fde68a; font-weight:800;" title="Live Match Jackpot">🏆 Pot: <span id="stage-jackpot-amount">0</span></div>
       <div class="pill active-gold" style="display:flex; align-items:center; gap:6px; cursor:pointer;" onclick="openLoungeModal('store')">
           <span>🪙 <strong id="coin-balance">1,500</strong></span>
           <button type="button" class="btn-primary" style="padding:2px 7px; font-size:0.72rem;" onclick="event.stopPropagation(); openLoungeModal('store')">+ Buy</button>
