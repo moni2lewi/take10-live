@@ -1132,10 +1132,7 @@ card.innerHTML = `
   <div style="font-size:0.82rem; font-weight:700; margin:4px 0;">${occ ? occ.name : (i === 0 ? 'Host Booth' : 'Seat ' + (i + 1))}</div>
   <div style="display:flex; gap:4px; width:100%;">
     <button class="seat-btn" onclick="toggleStageSeat(${i})">${isMe ? 'Leave Seat' : (i === 0 && !isRoomHost ? 'Host Only' : 'Grab Seat')}</button>
-      <div class="seat-avatar ${hasVideo ? 'video-active' : ''}" id="avatar-slot-${i}">${occ ? occ.name.slice(0, 2).toUpperCase() : (i + 1)}</div>
-      <div style="font-size:0.82rem; font-weight:700; margin:4px 0;">${occ ? occ.name : 'Seat ' + (i + 1)}</div>
-       <div style="display:flex; gap:4px; width:100%;">
-        <button class="seat-btn" onclick="toggleStageSeat(${i})">${isMe ? 'Leave Seat' : 'Grab Seat'}</button>
+      
 ${(isRoomHost && occ && !isMe) ? `<button class="seat-btn" style="width:auto; background:#b45309; border-color:#f59e0b; padding:4px 6px;" onclick="event.stopPropagation(); hostKickUser('${occ.id}', '${occ.name.replace(/'/g, "\\'")}')" title="Kick from seat/table">🦶🏽 Kick</button><button class="seat-btn" style="width:auto; background:#7f1d1d; border-color:#ef4444; padding:4px 6px;" onclick="event.stopPropagation(); hostBlockUser('${occ.id}', '${occ.name.replace(/'/g, "\\'")}')" title="Block from room">🚫 Block</button>` : ''}      </div>
     `;
     grid.appendChild(card);
