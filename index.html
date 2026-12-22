@@ -1125,7 +1125,13 @@ function renderStage() {
     const card = document.createElement('div');
     card.className = `stage-seat ${i === 0 ? 'hot-seat' : ''}`;
     card.innerHTML = `
-      ${i === 0 ? '<div class="hot-badge">🔥 HOT SEAT</div>' : ''}
+      if (i === 0) card.style.borderColor = '#f59e0b';
+card.innerHTML = `
+  ${i === 0 ? '<div class="hot-badge" style="background:#f59e0b; color:#111827; font-weight:800;">👑 HOST BOOTH</div>' : ''}
+  <div class="seat-avatar ${hasVideo ? 'video-active' : ''}" id="avatar-slot-${i}">${occ ? occ.name.slice(0, 2).toUpperCase() : (i === 0 ? '👑' : (i + 1))}</div>
+  <div style="font-size:0.82rem; font-weight:700; margin:4px 0;">${occ ? occ.name : (i === 0 ? 'Host Booth' : 'Seat ' + (i + 1))}</div>
+  <div style="display:flex; gap:4px; width:100%;">
+    <button class="seat-btn" onclick="toggleStageSeat(${i})">${isMe ? 'Leave Seat' : (i === 0 && !isRoomHost ? 'Host Only' : 'Grab Seat')}</button>
       <div class="seat-avatar ${hasVideo ? 'video-active' : ''}" id="avatar-slot-${i}">${occ ? occ.name.slice(0, 2).toUpperCase() : (i + 1)}</div>
       <div style="font-size:0.82rem; font-weight:700; margin:4px 0;">${occ ? occ.name : 'Seat ' + (i + 1)}</div>
        <div style="display:flex; gap:4px; width:100%;">
@@ -1165,7 +1171,10 @@ ${(isRoomHost && occ && !isMe) ? `<button class="seat-btn" style="width:auto; ba
     }
   }
 }
-
+if (idx === 0 && !isRoomHost) {
+  showFxBanner('👑 Host Booth is reserved exclusively for the Room Host!');
+  return;
+}hnjm
 function toggleStageSeat(idx) {
   if (stageSeats[idx]?.id === myUserId) {
     stageSeats[idx] = null;
