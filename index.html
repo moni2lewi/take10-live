@@ -636,7 +636,7 @@ async function submitWelcomeEntry() {
   window.history.replaceState({}, '', `${window.location.pathname}?room=${ROOM_CODE}`);
   if (roomChannel) { roomChannel.unsubscribe(); roomChannel = null; }
   initRealtime();
-  }  else if (roomChannel) { 
+   else if (roomChannel) { 
     
     roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
   }
