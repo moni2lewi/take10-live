@@ -987,7 +987,24 @@ function updateHostBadges() {
   });
   renderSpadesUI(); renderTonkUI();
 }
-
+function toggleStageSeat(idx) {
+  if (idx === 0 && !isRoomHost) {
+    showFxBanner('👑 Seat 1 is reserved exclusively for the Room Host!');
+    return;
+  }
+  if (stageSeats[idx]?.id === myUserId) {
+    stageSeats[idx] = null;
+  } else {
+    if (stageSeats[idx]) return;
+    stageSeats = stageSeats.map(s => (s && (s.id === myUserId || s.name === myDisplayName) ? null : s));
+    stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myUserId };
+  }
+  renderStage();
+  callSeatedPeers(true);
+  if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+  }
+}
 let blockedUserIds = new Set();
 
 function hostKickPlayer(targetId, targetName) {
@@ -1332,6 +1349,7 @@ function chargeVipTableBuyIn() {
     return false;
   }
   addCoins(-vipBuyIn);
+  
   if (isRoomHost) {
     matchJackpot += vipBuyIn;
     renderJackpotUI();
@@ -1342,7 +1360,56 @@ function chargeVipTableBuyIn() {
   showFxBanner(`🎟️ Paid ${vipBuyIn.toLocaleString()} Coins VIP Buy-In!`);
   return true;
 }
+async function recordMatchResult(type) {
+  // type: 'spades_win' | 'boston' | 'tonk_win'
+  if (type === 'spades_win') myStats.spades_wins = (myStats.spades_wins || 0) + 1;
+  if (type === 'boston') myStats.boston_count = (myStats.boston_count || 0) + 1;
+  if (type === 'tonk_win') myStats.tonk_wins = (myStats.tonk_wins || 0) + 1;
+  localStorage.setItem('take10_stats', JSON.stringify(myStats));
 
+  if (typeof supabaseClient !== 'undefined' && supabaseClient && myDisplayName && !myDisplayName.startsWith('Guest')) {
+    await supabaseClient.from('profiles').upsert({
+      stage_name: myDisplayName,
+      coins: myCoins,
+      spades_wins: myStats.spades_wins || 0,
+      boston_count: myStats.boston_count || 0,
+      tonk_wins: myStats.tonk_wins || 0
+    }, { onConflict: 'stage_name' });
+  }
+  if (typeof loadLeaderboard === 'function') loadLeaderboard();
+} 
+function triggerGameSplash(variant, title, subtitle) {
+  // variant: 'boston' | 'sandbag' | 'win'
+  const existing = document.getElementById('take10-splash-poster');
+  if (existing) existing.remove();
+
+  const themes = {
+    boston:  { bg: 'radial-gradient(circle, #78350f 0%, #090d16 90%)', border: '#f59e0b', glow: '#fbbf24', badge: '👑 ALL 13 BOOKS SWEEP' },
+    sandbag: { bg: 'radial-gradient(circle, #7f1d1d 0%, #090d16 90%)', border: '#ef4444', glow: '#f87171', badge: '🎒 10 BAGS PENALTY (-100)' },
+    win:     { bg: 'radial-gradient(circle, #065f46 0%, #090d16 90%)', border: '#10b981', glow: '#34d399', badge: '🏆 TAKE10 -LIVE™ CHAMPIONS' }
+  };
+  const t = themes[variant] || themes.win;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'take10-splash-poster';
+  overlay.style.cssText = `position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.85); display:flex; align-items:center; justify-content:center; padding:20px; animation:fadeIn 0.2s ease;`;
+  overlay.innerHTML = `
+    <div style="background:${t.bg}; border:3px solid ${t.border}; box-shadow:0 0 50px ${t.glow}; border-radius:20px; max-width:460px; width:100%; padding:28px 22px; text-align:center; color:#fff;">
+      <div style="display:inline-block; background:rgba(0,0,0,0.5); border:1px solid ${t.border}; color:${t.glow}; font-size:0.78rem; font-weight:800; letter-spacing:1.5px; padding:4px 12px; border-radius:999px; margin-bottom:12px;">${t.badge}</div>
+      <div style="font-size:2.4rem; font-weight:900; letter-spacing:1px; text-shadow:0 0 20px ${t.glow}; margin-bottom:8px;">${title}</div>
+      <div style="font-size:1rem; color:#e5e7eb; margin-bottom:18px;">${subtitle}</div>
+      <div style="font-size:0.75rem; color:#9ca3af; margin-bottom:14px;">Take10 -Live™ • Real Spades. Real Cash.</div>
+      <button type="button" class="btn-primary" style="padding:8px 22px; font-size:0.9rem;" onclick="document.getElementById('take10-splash-poster').remove()">Continue Lounge ▶</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  setTimeout(() => { if (overlay.parentNode) overlay.remove(); }, 6500);
+
+  // Broadcast splash to everyone in the room
+  if (roomChannel && arguments[3] !== false) {
+    roomChannel.send({ type: 'broadcast', event: 'game_splash', payload: { variant, title, subtitle } });
+  }
+}    
 function boostJackpot(amount) {
   const amt = Math.max(10, parseInt(amount, 10) || 100);
   if ((Number(myCoins) || 0) < amt) {
