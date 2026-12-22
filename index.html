@@ -594,7 +594,7 @@ if (!myUserId) {
 let myDisplayName = 'Guest_' + myUserId.slice(-4).toUpperCase();
 let myCoins = 1500, isRoomHost = !ROOM_CODE, roomChannel = null;
     let supabaseClient = null;
-let myStats = { spades_wins: 0, boston_count: 0, tonk_wins: 0 };
+let myStats = JSON.parse(localStorage.getItem('take10_stats') || '{"spades_wins":0,"boston_count":0,"tonk_wins":0}');
 document.getElementById('user-badge').textContent = myDisplayName;
 
 // Background non-blocking CDN loader so page pops into view instantly
@@ -1359,7 +1359,16 @@ function chargeVipTableBuyIn() {
   }
   showFxBanner(`🎟️ Paid ${vipBuyIn.toLocaleString()} Coins VIP Buy-In!`);
   return true;
-}
+} 
+document.addEventListener('visibilitychange', () => {
+  const isHidden = document.hidden;
+  document.querySelectorAll('audio, video').forEach(el => {
+    if (el.id !== 'local-video') el.muted = isHidden;
+  });
+  if (!isHidden && typeof livekitRoom !== 'undefined' && livekitRoom?.startAudio) {
+    livekitRoom.startAudio().catch(() => {});
+  }
+});    
 async function recordMatchResult(type) {
   // type: 'spades_win' | 'boston' | 'tonk_win'
   if (type === 'spades_win') myStats.spades_wins = (myStats.spades_wins || 0) + 1;
@@ -1409,8 +1418,8 @@ function triggerGameSplash(variant, title, subtitle) {
   if (roomChannel && arguments[3] !== false) {
     roomChannel.send({ type: 'broadcast', event: 'game_splash', payload: { variant, title, subtitle } });
   }
-}    
-function boostJackpot(amount) {
+} 
+    function boostJackpot(amount) {
   const amt = Math.max(10, parseInt(amount, 10) || 100);
   if ((Number(myCoins) || 0) < amt) {
     showFxBanner(`🪙 Not enough coins to boost! Grab a Grand Opening pack.`);
