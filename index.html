@@ -1167,38 +1167,24 @@ function renderStage() {
     }
   }
 }
-if (idx === 0 && !isRoomHost) {
-  showFxBanner('👑 Host Booth is reserved exclusively for the Room Host!');
-  return;
-}hnjm
-function toggleStageSeat(idx) {
-  if (stageSeats[idx]?.id === myUserId) {
-    stageSeats[idx] = null;
-  } else {
-    if (stageSeats[idx]) return;
-    stageSeats = stageSeats.map(s => (s && (s.id === myUserId || s.name === myDisplayName) ? null : s));
-    stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myUserId };
-  }
-  renderStage();
-  callSeatedPeers(true);
-  if (roomChannel) {
-    roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-  }
-}
-function toggleStageSeat(idx) {
-  if (stageSeats[idx]?.id === myUserId) {
-    stageSeats[idx] = null;
-  } else {
-    if (stageSeats[idx]) return;
-    stageSeats = stageSeats.map(s => (s && (s.id === myUserId || s.name === myDisplayName) ? null : s));
-    stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myUserId };
-  }
-  renderStage();
-  callSeatedPeers(true);
-  if (roomChannel) {
-    roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
-  }
-}
+ function toggleStageSeat(idx) {
+      if (idx === 0 && !isRoomHost) {
+        showFxBanner('👑 Host Booth is reserved exclusively for the Room Host!');
+        return;
+      }
+      if (stageSeats[idx]?.id === myUserId) {
+        stageSeats[idx] = null;
+      } else {
+        if (stageSeats[idx]) return;
+        stageSeats = stageSeats.map(s => (s && (s.id === myUserId || s.name === myDisplayName) ? null : s));
+        stageSeats[idx] = { id: myUserId, name: myDisplayName, peerId: myUserId };
+      }
+      renderStage();
+      callSeatedPeers(true);
+      if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+      }
+    }
 
 function toggleStageSize() {
   maxStageSeats = maxStageSeats === 5 ? 10 : 5;
