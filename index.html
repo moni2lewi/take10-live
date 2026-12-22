@@ -908,7 +908,28 @@ function announceRoomWelcome(guestName) {
   });
   renderStage();
 })
-    .on('broadcast', { event: 'chat_msg' }, ({ payload }) => logFeed('<strong>' + payload.sender + ':</strong> ' + payload.text))
+    .on('broadcast', { event: 'chat_msg' }, ({ payload }) => logFeed('<strong>' + payload.sender + ':</strong> ' + payload.text)) 
+    .on('broadcast', { event: 'admin_coin_grant' }, ({ payload }) => {
+          if (!payload || !payload.targetName) return;
+          if (payload.targetName.toLowerCase() === myDisplayName.toLowerCase()) {
+            addCoins(Number(payload.amount) || 0);
+            showFxBanner(`🎉 You received +${Number(payload.amount).toLocaleString()} Promo Coins from ${payload.from}!`);
+          }
+        })
+        .on('broadcast', { event: 'game_splash' }, ({ payload }) => {
+          if (payload && typeof triggerGameSplash === 'function') {
+            triggerGameSplash(payload.variant, payload.title, payload.subtitle, false);
+          }
+        })
+        .on('broadcast', { event: 'stage_size' }, ({ payload }) => {
+          if (payload && typeof payload.count === 'number') {
+            maxStageSeats = payload.count;
+            while (stageSeats.length < maxStageSeats) stageSeats.push(null);
+            const btn = document.getElementById('btn-seat-mode');
+            if (btn) btn.textContent = `🪑 ${maxStageSeats} Seats`;
+            if (typeof renderStage === 'function') renderStage();
+          }
+        })
     .on('broadcast', { event: 'stage_update' }, ({ payload }) => { stageSeats = payload; renderStage(); callSeatedPeers(); })
     .on('broadcast', { event: 'spades_intent' },({ payload }) => { if (isRoomHost) hostProcessSpadesIntent(payload); })
     .on('broadcast', { event: 'spades_state' }, ({ payload }) => { if (!isRoomHost) { spadesState = payload; renderSpadesUI(); } }) 
@@ -1189,11 +1210,19 @@ function renderStage() {
     }
 
 function toggleStageSize() {
-  maxStageSeats = maxStageSeats === 5 ? 10 : 5;
-  while (stageSeats.length < maxStageSeats) stageSeats.push(null);
-  document.getElementById('btn-seat-mode').textContent = `🪑 ${maxStageSeats} Seats`;
-  renderStage();
-}
+      if (!isRoomHost) {
+        showFxBanner('👑 Only the Room Host can change room stage capacity!');
+        return;
+      }
+      maxStageSeats = maxStageSeats === 5 ? 10 : 5;
+      while (stageSeats.length < maxStageSeats) stageSeats.push(null);
+      const btn = document.getElementById('btn-seat-mode');
+      if (btn) btn.textContent = `🪑 ${maxStageSeats} Seats`;
+      renderStage();
+      if (roomChannel) {
+        roomChannel.send({ type: 'broadcast', event: 'stage_size', payload: { count: maxStageSeats } });
+      }
+    }
 function refreshLocalLivekitStream() {
   if (!lkRoom) return;
   const tracks = [];
@@ -1664,17 +1693,26 @@ function sendSpadesIntent(action, payload) {
 }
 
 function requestSpadesSit(seatKey) {
-  const alreadySeated = Object.values(spadesState.seats || {}).some(s => s && s.id === myUserId);
-  if (!alreadySeated) {
-    if (!chargeVipTableBuyIn()) return;
-  }
-  const intent = { action: 'SIT', senderId: myUserId, senderName: myDisplayName, payload: { seatKey, seat: seatKey } };
-  if (isRoomHost) {
-    hostProcessSpadesIntent(intent);
-  } else {
-    sendSpadesIntent('SIT', { seatKey, seat: seatKey });
-  }
-}
+      const alreadySeated = Object.values(spadesState.seats || {}).some(s => s && s.id === myUserId);
+      if (!alreadySeated) {
+        if (!chargeVipTableBuyIn()) return;
+      }
+      // Automatically vacate top Stage Seat upon sitting at the Spades table
+      const wasOnStage = stageSeats.some(s => s && (s.id === myUserId || s.name === myDisplayName));
+      if (wasOnStage) {
+        stageSeats = stageSeats.map(s => (s && (s.id === myUserId || s.name === myDisplayName)) ? null : s);
+        if (typeof renderStage === 'function') renderStage();
+        if (typeof roomChannel !== 'undefined' && roomChannel) {
+          roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
+        }
+      }
+      const intent = { action: 'SIT', senderId: myUserId, senderName: myDisplayName, payload: { seatKey, seat: seatKey } };
+      if (isRoomHost) {
+        hostProcessSpadesIntent(intent);
+      } else {
+        sendSpadesIntent('SIT', { seatKey, seat: seatKey });
+      }
+    }
 function submitSpadesBid(bid) { sendSpadesIntent('BID', { bid }); }
 function playSpadesCard(cardId) { sendSpadesIntent('PLAY_CARD', { cardId }); }
 
@@ -2041,24 +2079,6 @@ function hostScoreSpadesHand() {
   spadesState.t1Bags = spadesState.bags.team1;
   spadesState.t2Bags = spadesState.bags.team2;
 
-  if (res1.hitSandbag) {
-    logFeed(`🎒 SANDBAGGED! Team 1 (${s.south?.name || 'South'} & ${s.north?.name || 'North'}) hit 10 bags (-100 pts)!`, true);
-  }
-  if (res2.hitSandbag) {
-    logFeed(`🎒 SANDBAGGED! Team 2 (${s.west?.name || 'West'} & ${s.east?.name || 'East'}) hit 10 bags (-100 pts)!`, true);
-  }
- 
-  spadesState.phase = 'LOBBY';
-  spadesState.statusMsg = `Hand Scored! T1: ${res1.delta >= 0 ? '+' : ''}${res1.delta} | T2: ${res2.delta >= 0 ? '+' : ''}${res2.delta}. Click 'Deal Cards'.`;
-  logFeed(spadesState.statusMsg);
-
-  // Check for 500-Point Match Victory & Pay Out Live Jackpot
-  if (spadesState.scores.team1 >= 500 || spadesState.scores.team2 >= 500) {
-    const t1Won = spadesState.scores.team1 >= spadesState.scores.team2;
-    const winNames = t1Won ? [s.south?.name, s.north?.name] : [s.west?.name, s.east?.name];
-    logFeed(`🏆 MATCH VICTORY! ${t1Won ? 'Team 1' : 'Team 2'} wins (${spadesState.scores.team1} to ${spadesState.scores.team2})!`, true);
-    if (typeof payoutMatchJackpot === 'function') payoutMatchJackpot(winNames);
-  }
 
   syncSpadesState();
 }
