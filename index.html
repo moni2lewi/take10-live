@@ -478,7 +478,14 @@ html, body {
     <aside class="sidebar">
       <div class="sidebar-header">Live Room Feed</div>
       <div id="feed-messages" class="feed-messages">
-        <div class="feed-msg system">Welcome to Take10 -Live!</div>
+        <div class="feed-msg system">Welcome to Take10 -Live!</div> 
+        <div class="feed-msg system" style="text-align:left; line-height:1.45; margin-top:6px;">
+          <div style="font-weight:700; color:#fde68a; margin-bottom:4px;">📋 Quick Start — How to Join & Play:</div>
+          <div><strong>1. Set Name:</strong> Type your Stage Name in <em>Change name...</em> below & tap <strong>Set</strong>.</div>
+          <div><strong>2. Join Stage:</strong> Tap <strong>Grab Seat</strong> on an open camera box above & turn on <strong>Mic / Cam</strong>.</div>
+          <div><strong>3. Sit at Table:</strong> Tap <strong>Sit Here</strong> (North, South, East, or West) on the Spades table.</div>
+          <div><strong>4. Play:</strong> Host taps <strong>Deal Cards</strong> — place your bid & tap a card to play!</div>
+        </div>
       </div>
       <div class="sidebar-inputs">
         <div class="input-row">
@@ -579,7 +586,11 @@ if (rDisp) rDisp.textContent = ROOM_CODE || 'NONE';
 const rInp = document.getElementById('welcome-room-input');
 if (rInp) rInp.value = ROOM_CODE;
 
-const myUserId = 'user_' + Math.random().toString(36).substring(2, 8);
+ let myUserId = localStorage.getItem('take10_uid');
+if (!myUserId) {
+  myUserId = 'u_' + Math.random().toString(36).slice(2, 10);
+  localStorage.setItem('take10_uid', myUserId);
+}  
 let myDisplayName = 'Guest_' + myUserId.slice(-4).toUpperCase();
 let myCoins = 1500, isRoomHost = !ROOM_CODE, roomChannel = null;
     let supabaseClient = null;
@@ -611,22 +622,20 @@ function openRoomSwitcher() {
   window.location.href = url.toString();
 }
 
-function submitWelcomeEntry() { 
+async function submitWelcomeEntry() {
   const n = document.getElementById('welcome-name-input').value.trim();
   const r = document.getElementById('welcome-room-input').value.trim().toUpperCase();
-  if (n) { myDisplayName = n; localStorage.setItem('take10_stage_name', myDisplayName); document.getElementById('user-badge').textContent = myDisplayName; loadOrCreateProfile(myDisplayName); }
+  if (n) { myDisplayName = n; localStorage.setItem('take10_stage_name', myDisplayName); document.getElementById('user-badge').textContent = myDisplayName; }
   const finalRoom = r || Math.random().toString(36).substring(2, 6).toUpperCase();
   const wm = document.getElementById('welcome-modal-backdrop');
-  
-if (wm) { wm.classList.remove('open'); wm.style.display = 'none'; }
-  if (finalRoom !== ROOM_CODE) {
-    ROOM_CODE = finalRoom;
-    isRoomHost = !r;
-    const roomEl = document.getElementById('room-code-display') || document.getElementById('room-display') || document.getElementById('room-code');
-if (roomEl) roomEl.textContent = ROOM_CODE;
-    window.history.replaceState({}, '', `${window.location.pathname}?room=${ROOM_CODE}`);
-    if (roomChannel) { roomChannel.unsubscribe(); roomChannel = null; }
-    initRealtime();
+  if (wm) { wm.classList.remove('open'); wm.style.display = 'none'; }
+  ROOM_CODE = finalRoom;
+  await claimOrVerifyRoomHost(ROOM_CODE);
+  const roomEl = document.getElementById('room-code-display') || document.getElementById('room-display') || document.getElementById('room-code');
+  if (roomEl) roomEl.textContent = ROOM_CODE;
+  window.history.replaceState({}, '', `${window.location.pathname}?room=${ROOM_CODE}`);
+  if (roomChannel) { roomChannel.unsubscribe(); roomChannel = null; }
+  initRealtime();
   }  else if (roomChannel) { 
     
     roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
@@ -641,7 +650,7 @@ if (savedStageName) {
   loadOrCreateProfile(myDisplayName);
 } 
 const OWNER_PIN_HASH = 'e39eef82f61b21e2e7f762fcc4307358f165757f2e77ec855d6992f7e0191932';
-
+if (ROOM_CODE) await claimOrVerifyRoomHost(ROOM_CODE);
 function grantHostPromoAllowance() {
   if (!isRoomHost) return;
   const claimedKey = 'take10_host_promo_claimed_v1';
@@ -685,7 +694,127 @@ async function openOwnerCoinDispenser() {
     logFeed(`🎁 Owner sent <strong>+${amount.toLocaleString()} Promo Coins</strong> to <strong>${cleanTarget}</strong>!`);
     showFxBanner(`🎁 Sent +${amount.toLocaleString()} Coins to ${cleanTarget}!`);
   }
-}
+} 
+async function claimOrVerifyRoomHost(code) {
+  const cleanCode = (code || '').trim().toUpperCase();
+  if (!cleanCode || cleanCode === 'NONE' || typeof supabaseClient === 'undefined' || !supabaseClient) {
+    return false;
+  }
+
+  // 1. Check if this room already has a registered Host
+  const { data: existing } = await supabaseClient
+    .from('rooms')
+    .select('host_user_id, host_name')
+    .eq('room_code', cleanCode)
+    .maybeSingle();
+
+  if (existing) {
+    const isOwner =
+      existing.host_user_id === myUserId ||
+      (myDisplayName && !myDisplayName.startsWith('Guest') &&
+       existing.host_name.toLowerCase() === myDisplayName.trim().toLowerCase());
+    isRoomHost = Boolean(isOwner);
+    return isRoomHost;
+  }
+
+  // 2. Room is brand new — claim permanent ownership for this creator
+  const ownerName = (myDisplayName && !myDisplayName.startsWith('Guest')) ? myDisplayName.trim() : 'Host';
+  const { error } = await supabaseClient
+    .from('rooms')
+    .insert({ room_code: cleanCode, host_user_id: myUserId, host_name: ownerName });
+
+  if (!error) {
+    isRoomHost = true;
+    return true;
+  }
+
+  // Handle rare tie if two people created the same code at the exact same millisecond
+  const { data: retry } = await supabaseClient
+    .from('rooms')
+    .select('host_user_id')
+    .eq('room_code', cleanCode)
+    .maybeSingle();
+  isRoomHost = Boolean(retry && retry.host_user_id === myUserId);
+  return isRoomHost;
+}    
+async function claimOrVerifyRoomHost(code) {
+  const cleanCode = (code || '').trim().toUpperCase();
+  if (!cleanCode || cleanCode === 'NONE' || typeof supabaseClient === 'undefined' || !supabaseClient) {
+    return false;
+  }
+
+  const { data: existing } = await supabaseClient
+    .from('rooms')
+    .select('host_user_id, host_name')
+    .eq('room_code', cleanCode)
+    .maybeSingle();
+
+  if (existing) {
+    const isOwner =
+      existing.host_user_id === myUserId ||
+      (myDisplayName && !myDisplayName.startsWith('Guest') &&
+       existing.host_name.toLowerCase() === myDisplayName.trim().toLowerCase());
+    isRoomHost = Boolean(isOwner);
+    return isRoomHost;
+  }
+
+  const ownerName = (myDisplayName && !myDisplayName.startsWith('Guest')) ? myDisplayName.trim() : 'Host';
+  const { error } = await supabaseClient
+    .from('rooms')
+    .insert({ room_code: cleanCode, host_user_id: myUserId, host_name: ownerName });
+
+  if (!error) {
+    isRoomHost = true;
+    return true;
+  }
+
+  const { data: retry } = await supabaseClient
+    .from('rooms')
+    .select('host_user_id')
+    .eq('room_code', cleanCode)
+    .maybeSingle();
+  isRoomHost = Boolean(retry && retry.host_user_id === myUserId);
+  return isRoomHost;
+}   
+async function claimOrVerifyRoomHost(code) {
+  const cleanCode = (code || '').trim().toUpperCase();
+  if (!cleanCode || cleanCode === 'NONE' || typeof supabaseClient === 'undefined' || !supabaseClient) {
+    return false;
+  }
+
+  const { data: existing } = await supabaseClient
+    .from('rooms')
+    .select('host_user_id, host_name')
+    .eq('room_code', cleanCode)
+    .maybeSingle();
+
+  if (existing) {
+    const isOwner =
+      existing.host_user_id === myUserId ||
+      (myDisplayName && !myDisplayName.startsWith('Guest') &&
+       existing.host_name.toLowerCase() === myDisplayName.trim().toLowerCase());
+    isRoomHost = Boolean(isOwner);
+    return isRoomHost;
+  }
+
+  const ownerName = (myDisplayName && !myDisplayName.startsWith('Guest')) ? myDisplayName.trim() : 'Host';
+  const { error } = await supabaseClient
+    .from('rooms')
+    .insert({ room_code: cleanCode, host_user_id: myUserId, host_name: ownerName });
+
+  if (!error) {
+    isRoomHost = true;
+    return true;
+  }
+
+  const { data: retry } = await supabaseClient
+    .from('rooms')
+    .select('host_user_id')
+    .eq('room_code', cleanCode)
+    .maybeSingle();
+  isRoomHost = Boolean(retry && retry.host_user_id === myUserId);
+  return isRoomHost;
+}    
 function initRealtime() {
   if (!window.supabase || !SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) return;
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
