@@ -1139,9 +1139,10 @@ function callSeatedPeers() {
 }
 
 function handleWebRtcSignal() {}
- const hubBtn = document.getElementById('btn-host-hub');
+ 
+function renderStage() { 
+  const hubBtn = document.getElementById('btn-host-hub');
 if (hubBtn) hubBtn.style.display = isRoomHost ? 'inline-flex' : 'none';  
-function renderStage() {
   const grid = document.getElementById('stage-grid');
   grid.innerHTML = '';
   for (let i = 0; i < maxStageSeats; i++) {
