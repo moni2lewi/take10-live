@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Take10 -Live™ Official Game Night Flyer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      background: #060911;
+      color: #f9fafb;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 12px;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: #111827;
+      border: 1px solid #374151;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+      max-width: 620px;
+      width: 100%;
+    }
+    .toolbar input {
+      background: #0f172a;
+      border: 1px solid #4b5563;
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      width: 130px;
+    }
+    .toolbar button {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #111827;
+      font-weight: 800;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .flyer {
+      width: 100%;
+      max-width: 580px;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 55%, #05070d 100%);
+      border: 3px solid #f59e0b;
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 0 45px rgba(245, 158, 11, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .top-pill {
+      display: inline-block;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid #ef4444;
+      color: #fca5a5;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 1.5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .brand {
+      font-size: 2.8rem;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(251, 191, 36, 0.6);
+      line-height: 1.05;
+    }
+    .brand span { color: #fbbf24; }
+    .tagline {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #34d399;
+      margin: 6px 0 16px 0;
+      letter-spacing: 0.5px;
+    }
+    .features {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+    .feat-card {
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      line-height: 1.35;
+    }
+    .feat-card strong { color: #fde68a; display: block; font-size: 0.9rem; margin-bottom: 2px; }
+    .qr-section {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #10b981;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .qr-box {
+      background: #ffffff;
+      padding: 8px;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.45);
+    }
+    .qr-box img { width: 155px; height: 155px; display: block; }
+    .room-details { text-align: left; max-width: 270px; }
+    .room-details .label { font-size: 0.75rem; color: #9ca3af; text-transform: uppercase; letter-spacing: 1px; }
+    .room-details .val { font-size: 1.35rem; font-weight: 900; color: #fbbf24; margin-bottom: 6px; }
+    .room-details .sub { font-size: 0.84rem; color: #e5e7eb; line-height: 1.4; }
+    .promo-banner {
+      background: linear-gradient(90deg, #b91c1c, #d97706, #b91c1c);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      letter-spacing: 0.4px;
+    }
+    .footer { font-size: 0.75rem; color: #9ca3af; }
+    @media print {
+      .toolbar { display: none !important; }
+      body { padding: 0; background: #05070d; }
+      .flyer { box-shadow: none; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <input id="inp-host" type="text" placeholder="Host Name (BIG BAGG)" />
+    <input id="inp-room" type="text" placeholder="Room Code (LOE32)" />
+    <input id="inp-time" type="text" placeholder="Time (Tonight 9 PM EST)" />
+    <button type="button" onclick="updateFlyer()">Update QR</button>
+    <button type="button" style="background:#10b981;" onclick="window.print()">🖨️ Print / Save PDF</button>
+  </div>
+
+  <div class="flyer">
+    <div class="top-pill">18+ LIVE MULTIPLAYER LOUNGE • NO APP DOWNLOAD</div>
+    <div class="brand">Take10 <span>-Live™</span></div>
+    <div class="tagline">♠️ LIVE CAMERA SPADES • TONK • TRIVIA • JACKPOT WHEEL ♠️</div>
+
+    <div class="features">
+      <div class="feat-card"><strong>🎥 Live Video & Voice Cam</strong>See your partner & opponents face-to-face right in your browser.</div>
+      <div class="feat-card"><strong>👑 5 VIP Stage Seats</strong>Grab a camera seat, talk trash, and watch live table battles.</div>
+      <div class="feat-card"><strong>🏆 Live Match Jackpots</strong>Buy into VIP tables, build the pot, and sweep for BOSTON!</div>
+      <div class="feat-card"><strong>⚡ Instant Browser Play</strong>Works on iPhone, Android, tablet, and PC — scan & play in 5 seconds.</div>
+    </div>
+
+    <div class="qr-section">
+      <div class="qr-box">
+        <img id="flyer-qr" src="" alt="Scan to Join Room" />
+      </div>
+      <div class="room-details">
+        <div class="label">Hosted Live By</div>
+        <div class="val" id="disp-host">BIG BAGG</div>
+        <div class="label">Room Code & Game Time</div>
+        <div class="val" style="color:#34d399; font-size:1.15rem;"><span id="disp-room">LOE32</span> • <span id="disp-time">TONIGHT 9 PM EST</span></div>
+        <div class="sub">📱 Point your phone camera at the QR code or visit <strong>take10-live.vercel.app</strong></div>
+      </div>
+    </div>
+
+    <div class="promo-banner">🔥 GRAND OPENING COIN PACK RATES ACTIVE THROUGH 01/01/2027! 🔥</div>
+    <div class="footer">© 2026 My1stCall LLC • Take10 -Live™ • Real Spades. Real Energy.</div>
+  </div>
+
+  <script>
+    function updateFlyer() {
+      const params = new URLSearchParams(window.location.search);
+      const host = (document.getElementById('inp-host').value || params.get('host') || 'BIG BAGG').trim().toUpperCase();
+      const room = (document.getElementById('inp-room').value || params.get('room') || 'LOE32').trim().toUpperCase();
+      const time = (document.getElementById('inp-time').value || params.get('time') || 'TONIGHT 9 PM EST').trim().toUpperCase();
+
+      document.getElementById('inp-host').value = host;
+      document.getElementById('inp-room').value = room;
+      document.getElementById('inp-time').value = time;
+
+      document.getElementById('disp-host').textContent = host;
+      document.getElementById('disp-room').textContent = room;
+      document.getElementById('disp-time').textContent = time;
+
+      const joinUrl = `https://vercel.app{encodeURIComponent(room)}&host=${encodeURIComponent(host)}`;
+      const qrBase = 'https://' + 'https://qrserver.com' + '/v1/create-qr-code/?size=220x220&margin=6&data=';
+      document.getElementById('flyer-qr').src = qrBase + encodeURIComponent(joinUrl);
+    }
+    updateFlyer();
+  </script>
+</body>
+</html>
