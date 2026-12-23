@@ -1369,7 +1369,8 @@ async function openHostHubModal() {
   const hostCode = getMyHostCode();
   const roomCode = (typeof ROOM_CODE !== 'undefined' && ROOM_CODE && ROOM_CODE !== 'NONE') ? ROOM_CODE : 'TAKE10';
   const inviteUrl = getHostInviteUrl();
-  const qrImgUrl = `https://qrserver.com ${encodeURIComponent(inviteUrl)}`;
+   const qrBase = 'https://' + 'api.qrserver.com' + '/v1/create-qr-code/?size=180x180&margin=6&data=';
+  const qrImgUrl = qrBase + encodeURIComponent(inviteUrl);
 
   const modal = document.createElement('div');
   modal.id = 'host-hub-modal';
@@ -1441,7 +1442,7 @@ async function openHostHubModal() {
     }
   } catch (e) {}
 }
-   
+window.openHostHubModal = openHostHubModal;   
 // 3. VIP Table Buy-In & Live Match Jackpot Engine
 let vipBuyIn = 500;
 let matchJackpot = 0;
