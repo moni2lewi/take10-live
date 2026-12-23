@@ -199,9 +199,9 @@
       document.getElementById('disp-room').textContent = room;
       document.getElementById('disp-time').textContent = time;
 
-      const joinUrl = `https://vercel.app{encodeURIComponent(room)}&host=${encodeURIComponent(host)}`;
-      const qrBase = 'https://' + 'https://qrserver.com' + '/v1/create-qr-code/?size=220x220&margin=6&data=';
-      document.getElementById('flyer-qr').src = qrBase + encodeURIComponent(joinUrl);
+      const appUrl = 'https://' + 'take10-live.vercel.app' + '/?room=' + encodeURIComponent(room) + '&host=' + encodeURIComponent(host);
+      const qrApi = 'https://' + 'https://qrserver.com' + '/v1/create-qr-code/?size=220x220&margin=6&data=';
+      document.getElementById('flyer-qr').src = qrApi + encodeURIComponent(appUrl);
     }
     updateFlyer();
   </script>
