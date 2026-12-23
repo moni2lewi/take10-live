@@ -254,7 +254,7 @@ html, body {
 </div> 
       <button id="btn-seat-mode" class="pill" onclick="toggleStageSize()">🪑 5 Seats</button> 
        <div class="pill" style="border-color:#a855f7; background:rgba(88,28,135,0.45); color:#fde68a; font-weight:800;" title="Live Match Jackpot">🏆 Pot: <span id="stage-jackpot-amount">0</span></div> 
-      <button type="button" class="pill" style="cursor:pointer; border-color:#f59e0b; background:rgba(120,53,15,0.45); color:#fde68a; font-weight:700;" onclick="openHostHubModal()" title="Host Room QR Code, Invite Link & Live 25% Commission Tracker">🤝 Host Hub</button>
+      <button id="btn-host-hub" type="button" class="pill" style="display:none; cursor:pointer; border-color:#f59e0b; background:rgba(120,53,15,0.45); color:#fde68a; font-weight:700;" onclick="openHostHubModal()" title="Host Room QR Code, Invite Link & Live 25% Commission Tracker">🤝 Host Hub</button>
       <div class="pill active-gold" style="display:flex; align-items:center; gap:6px; cursor:pointer;" onclick="openLoungeModal('store')">
           <span>🪙 <strong id="coin-balance">1,500</strong></span>
           <button type="button" class="btn-primary" style="padding:2px 7px; font-size:0.72rem;" onclick="event.stopPropagation(); openLoungeModal('store')">+ Buy</button>
@@ -263,7 +263,8 @@ html, body {
       <button id="btn-mic" class="pill" onclick="toggleMic()">🎙️ Mic Off</button>
       <button id="btn-cam" class="pill" onclick="toggleCam()">📷 Cam Off</button>
       <div id="user-badge" class="pill">Guest</div>
-    </div>
+    </div> 
+    
   </header>
 
   <div class="nav-bar">
@@ -667,7 +668,8 @@ function grantHostPromoAllowance() {
 async function openOwnerCoinDispenser() {
   const pin = prompt('🔐 Enter Owner PIN to dispense promo coins:');
   if (!pin) return;
-
+const hubBtn = document.getElementById('btn-host-hub');
+if (hubBtn) hubBtn.style.display = isRoomHost ? 'inline-flex' : 'none';
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin.trim()));
   const hashHex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
   if (OWNER_PIN_HASH !== 'YOUR_SHA256_PIN_HASH' && hashHex !== OWNER_PIN_HASH) {
@@ -1355,7 +1357,11 @@ function copyHostReferralLink() {
     prompt('Copy your Host Room Referral Link:', url);
   });
 }
-
+if (!isRoomHost) {
+  showFxBanner('👑 Host Hub is restricted to verified Room Hosts.');
+  return;
+}
+    
 async function openHostHubModal() {
   if (!myDisplayName || myDisplayName.startsWith('Guest')) {
     alert('⚠️ Enter your Host Stage Name in the bottom-right box first so your QR code & referral link track under your name!');
