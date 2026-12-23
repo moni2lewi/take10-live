@@ -1295,7 +1295,7 @@ const STRIPE_COIN_LINKS = {
 
 // 1. Capture Host Referral Code from URL (?host=HOSTCODE) & persist it
 const ACTIVE_HOST_CODE = (() => {
-  const urlHost = new URLSearchParams(window.location.search)(.get('host') || .get('ref');
+  const urlHost = new URLSearchParams(window.location.search).get('host') || new URLSearchParams(window.location.search).get('ref');
   if (urlHost) {
     const clean = urlHost.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     localStorage.setItem('take10_host_code', clean);
