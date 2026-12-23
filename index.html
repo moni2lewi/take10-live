@@ -26,7 +26,7 @@
       --felt-border: #047857;
       --text-main: #f3f4f6;
       --text-muted: #9ca3af;
-      --border-subtle: #262c40;
+      ---subtle: #262c40;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; }
     body { background: var(--bg-dark); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; transition: filter 0.25s; }
@@ -931,7 +931,7 @@ function announceRoomWelcome(guestName) {
             maxStageSeats = payload.count;
             while (stageSeats.length < maxStageSeats) stageSeats.push(null);
             const btn = document.getElementById('btn-seat-mode');
-            if (btn) btn.textContent = `🪑 ${maxStageSeats} Seats`;
+             if (btn) btn.textContent = `🪑 ${maxStageSeats - 1} Seats`;
             if (typeof renderStage === 'function') renderStage();
           }
         })
@@ -1061,7 +1061,7 @@ function hostKickPlayer(targetId, targetName) {
 }
 
 // Stage + Larger Video Boxes + PeerJS Audio/Video
-let stageSeats = [null, null, null, null, null], maxStageSeats = 5;
+let stageSeats = [null, null, null, null, null, null], maxStageSeats = 6;
 let localStream = null, micEnabled = false, camEnabled = false, myPeer = null, myPeerId = null, remoteStreams = {};
 
 const LIVEKIT_URL = 'wss://take10live-gqkkpoxt.livekit.cloud';
@@ -1232,10 +1232,10 @@ function toggleStageSize() {
         showFxBanner('👑 Only the Room Host can change room stage capacity!');
         return;
       }
-      maxStageSeats = maxStageSeats === 5 ? 10 : 5;
-      while (stageSeats.length < maxStageSeats) stageSeats.push(null);
-      const btn = document.getElementById('btn-seat-mode');
-      if (btn) btn.textContent = `🪑 ${maxStageSeats} Seats`;
+       maxStageSeats = maxStageSeats === 6 ? 11 : 6;
+  while (stageSeats.length < maxStageSeats) stageSeats.push(null);
+  const btn = document.getElementById('btn-seat-mode');
+  if (btn) btn.textContent = `🪑 ${maxStageSeats - 1} Seats`; 
       renderStage();
       if (roomChannel) {
         roomChannel.send({ type: 'broadcast', event: 'stage_size', payload: { count: maxStageSeats } });
