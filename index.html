@@ -283,9 +283,11 @@ html, body {
   </div>
 
   <div id="main-workspace" class="main-grid">
-    <div>
+    <div> 
+      <div id="host-throne-row" style="display:flex; justify-content:center; margin-bottom:8px;"></div>
+     <div id="host-throne-row" style="display:flex; justify-content:center; margin-bottom:8px;"></div>
       <div id="stage-grid" class="stage-grid"></div>
-      <div class="game-container">
+      <div class="game-container"> 
         <!-- SPADES TAB --> 
         <div id="tab-spades" class="game-panel active">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
@@ -1144,6 +1146,8 @@ function renderStage() {
   const hubBtn = document.getElementById('btn-host-hub');
 if (hubBtn) hubBtn.style.display = isRoomHost ? 'inline-flex' : 'none';  
   const grid = document.getElementById('stage-grid');
+  const throneRow = document.getElementById('host-throne-row');
+if (throneRow) throneRow.innerHTML = '';
   grid.innerHTML = '';
   for (let i = 0; i < maxStageSeats; i++) {
     const occ = stageSeats[i];
@@ -1152,7 +1156,12 @@ if (hubBtn) hubBtn.style.display = isRoomHost ? 'inline-flex' : 'none';
     const hasVideo = stream && stream.getVideoTracks().some(t => t.enabled);
     const card = document.createElement('div');
     card.className = `stage-seat ${i === 0 ? 'hot-seat' : ''}`;
-      if (i === 0) card.style.borderColor = '#f59e0b';
+      if (i === 0) {
+  card.style.border = '3px solid #f59e0b';
+  card.style.boxShadow = '0 0 18px rgba(245, 158, 11, 0.45)';
+  card.style.minWidth = '195px';
+  card.style.background = 'linear-gradient(180deg, rgba(120, 53, 15, 0.45) 0%, rgba(15, 23, 42, 0.92) 100%)';
+}
       card.innerHTML = `
         ${i === 0 ? '<div class="hot-badge" style="background:#f59e0b; color:#111827; font-weight:800;">👑 HOST BOOTH</div>' : ''}
         <div class="seat-avatar ${hasVideo ? 'video-active' : ''}" id="avatar-slot-${i}">${occ ? occ.name.slice(0, 2).toUpperCase() : (i === 0 ? '👑' : (i + 1))}</div>
@@ -1162,7 +1171,11 @@ if (hubBtn) hubBtn.style.display = isRoomHost ? 'inline-flex' : 'none';
           ${(isRoomHost && occ && !isMe) ? `<button class="seat-btn" style="width:auto; background:#b45309; border-color:#f59e0b; padding:4px 6px;" onclick="event.stopPropagation(); hostKickUser('${occ.id}', '${occ.name}')" title="Kick from Stage">👢</button><button class="seat-btn" style="width:auto; background:#991b1b; border-color:#ef4444; padding:4px 6px;" onclick="event.stopPropagation(); hostBlockUser('${occ.id}', '${occ.name}')" title="Block from Room">🚫</button>` : ''}
         </div>
       `;
-    grid.appendChild(card);
+    if (i === 0 && throneRow) {
+  throneRow.appendChild(card);
+} else {
+  grid.appendChild(card);
+}
     if (occ && stream) {
       const slot = document.getElementById(`avatar-slot-${i}`);
       const hasVid = stream.getVideoTracks().some(t => t.readyState === 'live');
