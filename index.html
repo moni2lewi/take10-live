@@ -1356,17 +1356,16 @@ function copyHostReferralLink() {
   }).catch(() => {
     prompt('Copy your Host Room Referral Link:', url);
   });
-}
-if (!isRoomHost) {
-  showFxBanner('👑 Host Hub is restricted to verified Room Hosts.');
-  return;
-}
-    
-async function openHostHubModal() {
+} 
+    async function openHostHubModal() {
   if (!myDisplayName || myDisplayName.startsWith('Guest')) {
     alert('⚠️ Enter your Host Stage Name in the bottom-right box first so your QR code & referral link track under your name!');
     return;
   }
+if (!isRoomHost) {
+  showFxBanner('👑 Host Hub is restricted to verified Room Hosts.');
+  return;
+}
 
   let existing = document.getElementById('host-hub-modal');
   if (existing) existing.remove();
