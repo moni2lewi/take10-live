@@ -1330,7 +1330,12 @@ function buyCoinPack(amount) {
     if (typeof addCoins === 'function') addCoins(pending);
     showFxBanner(`🎉 Payment Confirmed! +${pending.toLocaleString()} Coins Added!`);
   }, 600);
-}
+} 
+    }
+    const cleanUrl = returnRoom ? `${window.location.pathname}?room=${encodeURIComponent(returnRoom)}` : window.location.pathname;
+    window.history.replaceState({}, '', cleanUrl);
+  }
+})();
 function getMyHostCode() {
   const raw = (myDisplayName && !myDisplayName.startsWith('Guest')) ? myDisplayName : 'HOST';
   return raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 14) || 'HOST';
@@ -1364,7 +1369,7 @@ async function openHostHubModal() {
   const hostCode = getMyHostCode();
   const roomCode = (typeof ROOM_CODE !== 'undefined' && ROOM_CODE && ROOM_CODE !== 'NONE') ? ROOM_CODE : 'TAKE10';
   const inviteUrl = getHostInviteUrl();
-  const qrImgUrl = `https://qrserver.com{encodeURIComponent(inviteUrl)}`;
+  const qrImgUrl = `https://qrserver.com ${encodeURIComponent(inviteUrl)}`;
 
   const modal = document.createElement('div');
   modal.id = 'host-hub-modal';
@@ -1436,10 +1441,7 @@ async function openHostHubModal() {
     }
   } catch (e) {}
 }
-    const cleanUrl = returnRoom ? `${window.location.pathname}?room=${encodeURIComponent(returnRoom)}` : window.location.pathname;
-    window.history.replaceState({}, '', cleanUrl);
-  }
-})();
+   
 // 3. VIP Table Buy-In & Live Match Jackpot Engine
 let vipBuyIn = 500;
 let matchJackpot = 0;
