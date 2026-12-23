@@ -253,7 +253,8 @@ html, body {
   <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.72rem;" onclick="event.stopPropagation(); openRoomSwitcher();">🚪 Switch Room</button>
 </div> 
       <button id="btn-seat-mode" class="pill" onclick="toggleStageSize()">🪑 5 Seats</button> 
-       <div class="pill" style="border-color:#a855f7; background:rgba(88,28,135,0.45); color:#fde68a; font-weight:800;" title="Live Match Jackpot">🏆 Pot: <span id="stage-jackpot-amount">0</span></div>
+       <div class="pill" style="border-color:#a855f7; background:rgba(88,28,135,0.45); color:#fde68a; font-weight:800;" title="Live Match Jackpot">🏆 Pot: <span id="stage-jackpot-amount">0</span></div> 
+      <button type="button" class="pill" style="cursor:pointer; border-color:#f59e0b; background:rgba(120,53,15,0.45); color:#fde68a; font-weight:700;" onclick="openHostHubModal()" title="Host Room QR Code, Invite Link & Live 25% Commission Tracker">🤝 Host Hub</button>
       <div class="pill active-gold" style="display:flex; align-items:center; gap:6px; cursor:pointer;" onclick="openLoungeModal('store')">
           <span>🪙 <strong id="coin-balance">1,500</strong></span>
           <button type="button" class="btn-primary" style="padding:2px 7px; font-size:0.72rem;" onclick="event.stopPropagation(); openLoungeModal('store')">+ Buy</button>
@@ -1294,7 +1295,7 @@ const STRIPE_COIN_LINKS = {
 
 // 1. Capture Host Referral Code from URL (?host=HOSTCODE) & persist it
 const ACTIVE_HOST_CODE = (() => {
-  const urlHost = new URLSearchParams(window.location.search).get('host');
+  const urlHost = new URLSearchParams(window.location.search)(.get('host') || .get('ref');
   if (urlHost) {
     const clean = urlHost.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     localStorage.setItem('take10_host_code', clean);
@@ -1330,7 +1331,111 @@ function buyCoinPack(amount) {
     showFxBanner(`🎉 Payment Confirmed! +${pending.toLocaleString()} Coins Added!`);
   }, 600);
 }
+function getMyHostCode() {
+  const raw = (myDisplayName && !myDisplayName.startsWith('Guest')) ? myDisplayName : 'HOST';
+  return raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 14) || 'HOST';
+}
 
+function getHostInviteUrl() {
+  const room = (typeof ROOM_CODE !== 'undefined' && ROOM_CODE && ROOM_CODE !== 'NONE') ? ROOM_CODE : 'TAKE10';
+  const hostCode = getMyHostCode();
+  return `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(room)}&host=${encodeURIComponent(hostCode)}`;
+}
+
+function copyHostReferralLink() {
+  const url = getHostInviteUrl();
+  navigator.clipboard.writeText(url).then(() => {
+    showFxBanner(`🔗 Host Room Link Copied! (${getMyHostCode()})`);
+    logFeed(`🤝 <strong>${myDisplayName}</strong> copied their Host Room Referral Link!`);
+  }).catch(() => {
+    prompt('Copy your Host Room Referral Link:', url);
+  });
+}
+
+async function openHostHubModal() {
+  if (!myDisplayName || myDisplayName.startsWith('Guest')) {
+    alert('⚠️ Enter your Host Stage Name in the bottom-right box first so your QR code & referral link track under your name!');
+    return;
+  }
+
+  let existing = document.getElementById('host-hub-modal');
+  if (existing) existing.remove();
+
+  const hostCode = getMyHostCode();
+  const roomCode = (typeof ROOM_CODE !== 'undefined' && ROOM_CODE && ROOM_CODE !== 'NONE') ? ROOM_CODE : 'TAKE10';
+  const inviteUrl = getHostInviteUrl();
+  const qrImgUrl = `https://qrserver.com{encodeURIComponent(inviteUrl)}`;
+
+  const modal = document.createElement('div');
+  modal.id = 'host-hub-modal';
+  modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.84); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;';
+  modal.innerHTML = `
+    <div style="background:#111827; border:1.5px solid #f59e0b; border-radius:14px; max-width:520px; width:100%; padding:20px; color:#f9fafb; box-shadow:0 20px 50px rgba(0,0,0,0.75); max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; color:#fde68a;">🤝 Host Room QR & 25% Commission Hub</h3>
+        <button type="button" onclick="document.getElementById('host-hub-modal').remove()" style="background:none; border:none; color:#9ca3af; font-size:1.3rem; cursor:pointer;">✕</button>
+      </div>
+      <p style="font-size:0.83rem; color:#d1d5db; margin-top:0;">Players who scan your QR code or open your invite link land straight in <strong>Room ${roomCode}</strong> tagged to <strong>${hostCode}</strong> — earning you <strong>25% cash commission</strong> on every Coin Pack they buy!</p>
+
+      <div style="display:flex; gap:14px; align-items:center; background:#1f2937; padding:12px; border-radius:10px; margin-bottom:14px; flex-wrap:wrap;">
+        <div style="background:#ffffff; padding:6px; border-radius:8px; text-align:center;">
+          <img src="${qrImgUrl}" alt="Host Room QR Code" style="width:136px; height:136px; display:block;" />
+          <a href="${qrImgUrl}" download="Take10Live_${hostCode}_${roomCode}_QR.png" target="_blank" style="display:block; margin-top:4px; font-size:0.72rem; color:#111827; font-weight:800; text-decoration:none;">⬇ Save QR Image</a>
+        </div>
+        <div style="flex:1; min-width:210px;">
+          <div style="font-size:0.76rem; color:#9ca3af; margin-bottom:4px;">Host Code: <strong style="color:#fbbf24;">${hostCode}</strong> &nbsp;|&nbsp; Active Room: <strong style="color:#60a5fa;">${roomCode}</strong></div>
+          <input type="text" readonly value="${inviteUrl}" style="width:100%; box-sizing:border-box; background:#0f172a; border:1px solid #374151; color:#e5e7eb; padding:7px 8px; border-radius:6px; font-size:0.76rem; margin-bottom:8px;" />
+          <button type="button" class="btn-primary" style="width:100%; padding:8px 12px; font-size:0.82rem;" onclick="copyHostReferralLink()">📋 Copy Host Room Invite Link</button>
+        </div>
+      </div>
+
+      <div id="host-stats-box" style="background:#0f172a; border:1px solid #374151; border-radius:8px; padding:12px; margin-bottom:10px;">
+        <div style="font-size:0.82rem; color:#9ca3af;">Loading room & commission ledger...</div>
+      </div>
+
+      <div style="font-size:0.72rem; color:#9ca3af;">
+        💡 Payouts are processed monthly once balance reaches $25.00 USD (W-9 required at $600+/yr).
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  try {
+    if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+      const { data, error } = await supabaseClient
+        .from('coin_transactions')
+        .select('player_name, room_code, coins_credited, amount_usd, host_commission_usd, created_at')
+        .or(`host_code.eq.${hostCode},room_code.eq.${roomCode}`)
+        .order('created_at', { ascending: false })
+        .limit(30);
+
+      const box = document.getElementById('host-stats-box');
+      if (!box) return;
+      if (error || !data) {
+        box.innerHTML = `<div style="color:#fca5a5; font-size:0.82rem;">Unable to load ledger right now.</div>`;
+        return;
+      }
+
+      const totalSales = data.reduce((sum, r) => sum + Number(r.amount_usd || 0), 0);
+      const totalEarned = data.reduce((sum, r) => sum + Number(r.host_commission_usd || 0), 0);
+      const recentRows = data.slice(0, 6).map(r => `
+        <div style="display:flex; justify-content:space-between; font-size:0.78rem; padding:4px 0; border-top:1px solid #1f2937;">
+          <span><strong>${r.player_name}</strong> • Room <span style="color:#93c5fd;">${r.room_code || 'LOBBY'}</span> (${Number(r.coins_credited).toLocaleString()} 🪙)</span>
+          <span style="color:#34d399;">+$${Number(r.host_commission_usd).toFixed(2)}</span>
+        </div>
+      `).join('');
+
+      box.innerHTML = `
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; text-align:center; margin-bottom:8px;">
+          <div><div style="font-size:0.7rem; color:#9ca3af;">Room/Host Orders</div><strong style="font-size:1rem;">${data.length}</strong></div>
+          <div><div style="font-size:0.7rem; color:#9ca3af;">Gross Volume</div><strong style="font-size:1rem;">$${totalSales.toFixed(2)}</strong></div>
+          <div><div style="font-size:0.7rem; color:#9ca3af;">Your 25% Share</div><strong style="font-size:1.05rem; color:#34d399;">$${totalEarned.toFixed(2)}</strong></div>
+        </div>
+        ${recentRows || '<div style="font-size:0.78rem; color:#9ca3af; text-align:center;">No room or referral purchases yet — share your QR code or link to start earning!</div>'}
+      `;
+    }
+  } catch (e) {}
+}
     const cleanUrl = returnRoom ? `${window.location.pathname}?room=${encodeURIComponent(returnRoom)}` : window.location.pathname;
     window.history.replaceState({}, '', cleanUrl);
   }
