@@ -1139,7 +1139,8 @@ function callSeatedPeers() {
 }
 
 function handleWebRtcSignal() {}
-   
+ const hubBtn = document.getElementById('btn-host-hub');
+if (hubBtn) hubBtn.style.display = isRoomHost ? 'inline-flex' : 'none';  
 function renderStage() {
   const grid = document.getElementById('stage-grid');
   grid.innerHTML = '';
@@ -1396,6 +1397,7 @@ if (!isRoomHost) {
           <div style="font-size:0.76rem; color:#9ca3af; margin-bottom:4px;">Host Code: <strong style="color:#fbbf24;">${hostCode}</strong> &nbsp;|&nbsp; Active Room: <strong style="color:#60a5fa;">${roomCode}</strong></div>
           <input type="text" readonly value="${inviteUrl}" style="width:100%; box-sizing:border-box; background:#0f172a; border:1px solid #374151; color:#e5e7eb; padding:7px 8px; border-radius:6px; font-size:0.76rem; margin-bottom:8px;" />
           <button type="button" class="btn-primary" style="width:100%; padding:8px 12px; font-size:0.82rem;" onclick="copyHostReferralLink()">📋 Copy Host Room Invite Link</button>
+          <a href="flyer.html?room=${encodeURIComponent(roomCode)}&host=${encodeURIComponent(hostCode)}" target="_blank" style="display:block; text-align:center; margin-top:6px; padding:7px 12px; border-radius:6px; background:#1e293b; border:1px solid #f59e0b; color:#fde68a; font-size:0.8rem; font-weight:700; text-decoration:none;">🖨️ Open Printable / Social Media QR Flyer</a>
         </div>
       </div>
 
