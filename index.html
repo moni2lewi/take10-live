@@ -1331,8 +1331,7 @@ function buyCoinPack(amount) {
     showFxBanner(`🎉 Payment Confirmed! +${pending.toLocaleString()} Coins Added!`);
   }, 600);
 } 
-    }
-    const cleanUrl = returnRoom ? `${window.location.pathname}?room=${encodeURIComponent(returnRoom)}` : window.location.pathname;
+        const cleanUrl = returnRoom ? `${window.location.pathname}?room=${encodeURIComponent(returnRoom)}` : window.location.pathname;
     window.history.replaceState({}, '', cleanUrl);
   }
 })();
