@@ -333,7 +333,9 @@ html, body {
       <option value="0">Free Play (0 🪙)</option>
       <option value="500" selected>VIP Table (500 🪙)</option>
       <option value="1500">High Stakes (1,500 🪙)</option>
-      <option value="3500">High Roller (3,500 🪙)</option>
+      <option value="3500">🔥 High Roller (3,500 🪙 • JJDD)</option>
+        </select>
+        <span id="spades-jjdd-badge" style="display:none; background:linear-gradient(135deg,#b45309,#f59e0b); color:#111827; font-weight:900; font-size:0.74rem; padding:3px 9px; border-radius:999px; box-shadow:0 0 12px rgba(245,158,11,0.5);">🔥 HIGH ROLLER: JJDD</span>
     </select>
     <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.75rem; border-color:#fbbf24; color:#fef08a;" onclick="boostJackpot(100)">➕ Boost Pot (+100 🪙)</button>
   </div>
@@ -1838,7 +1840,8 @@ let spadesState = {
   statusMsg: "Click 'Sit Here' to join a seat, then Host clicks 'Deal Cards'."
 };
 
-function buildSpadesDeck(useJokers) {
+function buildSpadesDeck(useJokers, useJJDD) {
+  const activeJokers = Boolean(useJokers || useJJDD);
   const suits = ['♠', '♥', '♣', '♦'];
   const ranks = [
     { label: '2', rank: 2 }, { label: '3', rank: 3 }, { label: '4', rank: 4 }, { label: '5', rank: 5 },
@@ -1848,13 +1851,24 @@ function buildSpadesDeck(useJokers) {
   let deck = [];
   for (let s of suits) {
     for (let r of ranks) {
-      if (useJokers && r.label === '2' && (s === '♥' || s === '♣')) continue;
-      deck.push({ id: `${r.label}${s}`, suit: s, label: r.label, rank: r.rank });
+      if (activeJokers && r.label === '2' && (s === '♥' || s === '♣')) continue;
+      let cardSuit = s;
+      let cardRank = r.rank;
+      if (useJJDD && r.label === '2' && s === '♠') { cardSuit = '♠'; cardRank = 15; }
+      if (useJJDD && r.label === '2' && s === '♦') { cardSuit = '♠'; cardRank = 16; }
+      deck.push({ id: `${r.label}${s}`, suit: cardSuit, label: r.label, rank: cardRank });
     }
   }
-  if (useJokers) {
-    deck.push({ id: 'LJ', suit: '♠', label: 'Little Joker', rank: 15 });
-    deck.push({ id: 'BJ', suit: '♠', label: 'Big Joker', rank: 16 });
+  if (activeJokers) {
+    deck.push({ id: 'LJ', suit: '♠', label: 'Little Joker', rank: useJJDD ? 17 : 15 });
+    deck.push({ id: 'BJ', suit: '♠', label: 'Big Joker', rank: useJJDD ? 18 : 16 });
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
   }
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -1903,7 +1917,17 @@ function hostToggleJokers(checked) {
   spadesState.useJokers = checked;
   spadesState.statusMsg = checked ? 'Jokers ENABLED (2♣ & 2♦ removed).' : 'Standard 52-card Spades deck.';
   syncSpadesState();}
-
+function hostToggleJJDD(checked) {
+  if (!isRoomHost) return;
+  spadesState.useJJDD = checked;
+  if (checked) spadesState.useJokers = true;
+  const jokerChk = document.querySelector('[onchange*="hostToggleJokers"]');
+  if (jokerChk && checked) jokerChk.checked = true;
+  spadesState.statusMsg = checked
+    ? '🔥 HIGH ROLLER JJDD ENABLED (Big Joker > Little Joker > 2♦ > 2♠ > A♠)!'
+    : (spadesState.useJokers ? 'Jokers ENABLED (2♥ & 2♣ removed).' : 'Standard 52-card Spades deck.');
+  syncSpadesState();
+}
 function hostFillSpadesBots() {
   isRoomHost = true;
   if (typeof updateHostBadges === 'function') updateHostBadges();
@@ -1929,7 +1953,10 @@ function hostDealSpades() {
       };
     }
   });
-  const deck = buildSpadesDeck(spadesState.useJokers);
+  const activeBuyIn = Number(typeof vipTableBuyIn !== 'undefined' ? vipTableBuyIn : (document.getElementById('vip-buyin-select')?.value || 0));
+  spadesState.useJJDD = activeBuyIn >= 3500;
+  if (spadesState.useJJDD) spadesState.useJokers = true;
+  const deck = buildSpadesDeck(spadesState.useJokers, spadesState.useJJDD);
   SPADES_ORDER.forEach((s, i) => {
     spadesState.hands[s] = sortSpadesHand(deck.slice(i * 13, (i + 1) * 13));
     spadesState.seats[s].bid = null;
@@ -2327,6 +2354,9 @@ function renderSpadesUI() {
     dealBtn.textContent = spadesState.phase === 'LOBBY' ? '🃏 Deal Cards' : '🔄 Re-Deal Hand';
   }
   if (botsBtn) botsBtn.style.display = (isRoomHost && spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
+  const jjddBadge = document.getElementById('spades-jjdd-badge');
+  const currentStake = Number(typeof vipTableBuyIn !== 'undefined' ? vipTableBuyIn : (document.getElementById('vip-buyin-select')?.value || 0));
+  if (jjddBadge) jjddBadge.style.display = (spadesState.useJJDD || currentStake >= 3500) ? 'inline-block' : 'none';
   const fmt = (a, b) => (!a || !b || a.bid === null || b.bid === null) ? '-' : `${a.bid === 0 ? 'Nil' : a.bid} & ${b.bid === 0 ? 'Nil' : b.bid}`;
   document.getElementById('t1-bid').textContent = fmt(spadesState.seats.south, spadesState.seats.north);
   document.getElementById('t2-bid').textContent = fmt(spadesState.seats.west, spadesState.seats.east);
