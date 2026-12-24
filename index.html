@@ -955,7 +955,12 @@ function announceRoomWelcome(guestName) {
               refreshLocalLivekitStream();
               showFxBanner('🔇 The Room Host muted your microphone.');
             } catch (e) {}
+          } 
+      .on('broadcast', { event: 'spades_splash' }, ({ payload }) => {
+          if (payload && typeof triggerSpadesSplash === 'function') {
+            triggerSpadesSplash(payload, false);
           }
+        })
         })
     
     .on('broadcast', { event: 'stage_update' }, ({ payload }) => { stageSeats = payload; renderStage(); callSeatedPeers(); })
@@ -2312,10 +2317,8 @@ function previewNextSplash() {
   const t2 = `Team 2 (${spadesState.seats.west?.name || 'West'} & ${spadesState.seats.east?.name || 'East'})`;
   if (_splashStep === 1) triggerSpadesSplash({ type: 'boston', team: t1 });
   else if (_splashStep === 2) triggerSpadesSplash({ type: 'sandbagged', team: t2 });
-  else triggerSpadesSplash({ type: 'win', team: t1, score: 514 });
-}
 
-function triggerSpadesSplash({ type, team, score }) {
+function triggerSpadesSplash({ type, team, score }, broadcast = true) {
   const ov = document.getElementById('spades-splash-overlay'), card = document.getElementById('spades-splash-card');
   if (type === 'win') {
     card.className = 'splash-card boston';
@@ -2336,9 +2339,10 @@ function triggerSpadesSplash({ type, team, score }) {
     lastSplashText = `👑♠️ WE JUST RAN A 13-BOOK BOSTON ON TAKE10-LIVE! Pull up: ${window.location.href}`;
     logFeed(`👑 <strong>BOSTON!</strong> ${team} swept all 13 tricks!`, true);
   } else {
+    if (typeof playSandbagSound === 'function') playSandbagSound();
     card.className = 'splash-card sandbagged';
     document.getElementById('splash-emoji').textContent = '🎒💥';
-    document.getElementById('splash-title').textContent = 'SANDBAGGED!';
+    document.getElementById('splash-title').textContent = 'SANDBAGGERS!';
     document.getElementById('splash-title').style.color = '#fca5a5';
     document.getElementById('splash-subtitle').textContent = '10 BAGS = -100 PENALTY!';
     document.getElementById('splash-desc').textContent = `${team} busted the 10-bag limit and caught a -100 penalty!`;
@@ -2346,6 +2350,9 @@ function triggerSpadesSplash({ type, team, score }) {
     logFeed(`🎒 <strong>SANDBAGGED!</strong> ${team} hit 10 bags (-100 pts)!`, true);
   }
   ov.classList.add('open');
+  if (broadcast && isRoomHost && typeof roomChannel !== 'undefined' && roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'spades_splash', payload: { type, team, score } });
+  }
 }
 function closeSpadesSplash() { document.getElementById('spades-splash-overlay').classList.remove('open'); }
 function shareSpadesSplash() { navigator.clipboard?.writeText(lastSplashText); showFxBanner('📋 Brag message copied!'); }
