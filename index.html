@@ -490,7 +490,8 @@ html, body {
           <div><strong>1. Set Name:</strong> Type your Stage Name in <em>Change name...</em> below & tap <strong>Set</strong>.</div>
           <div><strong>2. Join Stage:</strong> Tap <strong>Grab Seat</strong> on an open camera box above & turn on <strong>Mic / Cam</strong>.</div>
           <div><strong>3. Sit at Table:</strong> Tap <strong>Sit Here</strong> (North, South, East, or West) on the Spades table.</div>
-          <div><strong>4. Play:</strong> Host taps <strong>Deal Cards</strong> — place your bid & tap a card to play!</div>
+          <div><strong>4. Play:</strong> Host taps <strong>Deal Cards</strong> — place your bid & tap a card to play!</div> 
+        <div style="margin-top:4px; color:#fca5a5; font-size:0.72rem;">📱 <strong>Phone Tip:</strong> Active Cam/Mic uses phone call audio; incoming calls pause room sound until you return.</div>  
         </div>
       </div>
       <div class="sidebar-inputs">
@@ -933,8 +934,28 @@ function announceRoomWelcome(guestName) {
             const btn = document.getElementById('btn-seat-mode');
              if (btn) btn.textContent = `🪑 ${maxStageSeats - 1} Seats`;
             if (typeof renderStage === 'function') renderStage();
+          } 
+                  }) 
+        
+.on('broadcast', { event: 'host_mute' }, async ({ payload }) => {
+          if (!payload) return;
+          if (payload.targetId === myUserId || (payload.targetName && payload.targetName.toLowerCase() === myDisplayName.toLowerCase())) {
+            try {
+              if (typeof lkRoom !== 'undefined' && lkRoom?.localParticipant) {
+                await lkRoom.localParticipant.setMicrophoneEnabled(false);
+              }
+              micEnabled = false;
+              const btn = document.getElementById('btn-mic');
+              if (btn) {
+                btn.textContent = '🔇 Mic OFF';
+                btn.style.background = '';
+              }
+              refreshLocalLivekitStream();
+              showFxBanner('🔇 The Room Host muted your microphone.');
+            } catch (e) {}
           }
         })
+    
     .on('broadcast', { event: 'stage_update' }, ({ payload }) => { stageSeats = payload; renderStage(); callSeatedPeers(); })
     .on('broadcast', { event: 'spades_intent' },({ payload }) => { if (isRoomHost) hostProcessSpadesIntent(payload); })
     .on('broadcast', { event: 'spades_state' }, ({ payload }) => { if (!isRoomHost) { spadesState = payload; renderSpadesUI(); } }) 
@@ -1169,9 +1190,9 @@ if (throneRow) throneRow.innerHTML = '';
         <div class="seat-avatar ${hasVideo ? 'video-active' : ''}" id="avatar-slot-${i}">${occ ? occ.name.slice(0, 2).toUpperCase() : (i === 0 ? '👑' : (i + 1))}</div>
         <div style="font-size:0.82rem; font-weight:700; margin:4px 0;">${occ ? occ.name : (i === 0 ? 'Host Booth' : 'Seat ' + (i + 1))}</div>
         <div style="display:flex; gap:4px; width:100%;">
-          <button class="seat-btn" onclick="toggleStageSeat(${i})">${isMe ? 'Leave Seat' : (i === 0 && !isRoomHost ? 'Host Only' : 'Grab Seat')}</button>
-          ${(isRoomHost && occ && !isMe) ? `<button class="seat-btn" style="width:auto; background:#b45309; border-color:#f59e0b; padding:4px 6px;" onclick="event.stopPropagation(); hostKickUser('${occ.id}', '${occ.name}')" title="Kick from Stage">👢</button><button class="seat-btn" style="width:auto; background:#991b1b; border-color:#ef4444; padding:4px 6px;" onclick="event.stopPropagation(); hostBlockUser('${occ.id}', '${occ.name}')" title="Block from Room">🚫</button>` : ''}
-        </div>
+          <button class="seat-btn" onclick="toggleStageSeat(${i})">${isMe ? 'Leave Seat' : (i === 0 && !isRoomHost ? 'Host Only' : 'Grab Seat')}</button> 
+          
+ ${(isRoomHost && occ && !isMe) ? `<button class="seat-btn" style="width:auto; background:#1d4ed8; border-color:#60a5fa; padding:4px 6px;" onclick="event.stopPropagation(); hostMuteUser('${occ.id}', '${occ.name}')" title="Mute Player Mic">🔇</button><button class="seat-btn" style="width:auto; background:#b45309; border-color:#f59e0b; padding:4px 6px;" onclick="event.stopPropagation(); hostKickUser('${occ.id}', '${occ.name}')" title="Kick from Stage">👢</button><button class="seat-btn" style="width:auto; background:#991b1b; border-color:#ef4444; padding:4px 6px;" onclick="event.stopPropagation(); hostBlockUser('${occ.id}', '${occ.name}')" title="Block from Room">🚫</button>` : ''}        </div>
       `;
     if (i === 0 && throneRow) {
   throneRow.appendChild(card);
@@ -1228,7 +1249,33 @@ if (throneRow) throneRow.innerHTML = '';
         roomChannel.send({ type: 'broadcast', event: 'stage_update', payload: stageSeats });
       }
     }
+function hostMuteUser(targetId, targetName) {
+  if (!isRoomHost) return;
+  logFeed(`🔇 Host muted <strong>${targetName}</strong>'s microphone.`, true);
+  if (roomChannel) {
+    roomChannel.send({ type: 'broadcast', event: 'host_mute', payload: { targetId, targetName } });
+  }
+}
 
+function playSandbagSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const notes = [220, 207.65, 196, 174.61];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.22);
+      if (idx === 3) osc.frequency.linearRampToValueAtTime(145, ctx.currentTime + idx * 0.22 + 0.55);
+      gain.gain.setValueAtTime(0.14, ctx.currentTime + idx * 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.22 + (idx === 3 ? 0.6 : 0.2));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.22);
+      osc.stop(ctx.currentTime + idx * 0.22 + (idx === 3 ? 0.62 : 0.21));
+    });
+  } catch (e) {}
+}
 function toggleStageSize() {
       if (!isRoomHost) {
         showFxBanner('👑 Only the Room Host can change room stage capacity!');
@@ -1260,7 +1307,11 @@ async function toggleMic() {
   if (!lkRoom) return;
   try {
     micEnabled = !micEnabled;
-    await lkRoom.localParticipant.setMicrophoneEnabled(micEnabled);
+    await lkRoom.localParticipant.setMicrophoneEnabled(micEnabled, micEnabled ? {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      } : undefined);
     const btn = document.getElementById('btn-mic');
     if (btn) {
       btn.textContent = micEnabled ? '🎙️ Mic ON' : '🔇 Mic OFF';
@@ -1539,7 +1590,8 @@ async function recordMatchResult(type) {
   }
   if (typeof loadLeaderboard === 'function') loadLeaderboard();
 } 
-function triggerGameSplash(variant, title, subtitle) {
+function triggerGameSplash(variant, title, subtitle) { 
+  if (variant === 'sandbag' && typeof playSandbagSound === 'function') playSandbagSound();
   // variant: 'boston' | 'sandbag' | 'win'
   const existing = document.getElementById('take10-splash-poster');
   if (existing) existing.remove();
@@ -2269,11 +2321,12 @@ function renderSpadesUI() {
   document.getElementById('spades-broken-status').textContent = spadesState.spadesBroken ? '♠️ Broken' : '♠️ Unbroken';
   const jt = document.getElementById('toggle-jokers'); jt.checked = spadesState.useJokers; jt.disabled = !isRoomHost || spadesState.phase === 'PLAYING';
   const dealBtn = document.getElementById('btn-deal-spades');
-const botsBtn = document.getElementById('btn-spades-bots');
-if (dealBtn) dealBtn.style.display = (isRoomHost && spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
-if (botsBtn) botsBtn.style.display = (isRoomHost && spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
-if (dealBtn) dealBtn.style.display = (spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
-if (botsBtn) botsBtn.style.display = (spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
+  const botsBtn = document.getElementById('btn-spades-bots');
+  if (dealBtn) {
+    dealBtn.style.display = isRoomHost ? 'inline-block' : 'none';
+    dealBtn.textContent = spadesState.phase === 'LOBBY' ? '🃏 Deal Cards' : '🔄 Re-Deal Hand';
+  }
+  if (botsBtn) botsBtn.style.display = (isRoomHost && spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
   const fmt = (a, b) => (!a || !b || a.bid === null || b.bid === null) ? '-' : `${a.bid === 0 ? 'Nil' : a.bid} & ${b.bid === 0 ? 'Nil' : b.bid}`;
   document.getElementById('t1-bid').textContent = fmt(spadesState.seats.south, spadesState.seats.north);
   document.getElementById('t2-bid').textContent = fmt(spadesState.seats.west, spadesState.seats.east);
