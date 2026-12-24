@@ -1848,7 +1848,7 @@ function buildSpadesDeck(useJokers) {
   let deck = [];
   for (let s of suits) {
     for (let r of ranks) {
-      if (useJokers && r.label === '2' && (s === '♣' || s === '♦')) continue;
+      if (useJokers && r.label === '2' && (s === '♥' || s === '♣')) continue;
       deck.push({ id: `${r.label}${s}`, suit: s, label: r.label, rank: r.rank });
     }
   }
