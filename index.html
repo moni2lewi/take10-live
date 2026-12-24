@@ -955,13 +955,14 @@ function announceRoomWelcome(guestName) {
               refreshLocalLivekitStream();
               showFxBanner('🔇 The Room Host muted your microphone.');
             } catch (e) {}
-          } 
+        }
+      })
       .on('broadcast', { event: 'spades_splash' }, ({ payload }) => {
-          if (payload && typeof triggerSpadesSplash === 'function') {
-            triggerSpadesSplash(payload, false);
-          }
-        })
-      )
+        if (payload && typeof triggerSpadesSplash === 'function') {
+          triggerSpadesSplash(payload, false);
+        }
+      })
+    
     
     .on('broadcast', { event: 'stage_update' }, ({ payload }) => { stageSeats = payload; renderStage(); callSeatedPeers(); })
     .on('broadcast', { event: 'spades_intent' },({ payload }) => { if (isRoomHost) hostProcessSpadesIntent(payload); })
