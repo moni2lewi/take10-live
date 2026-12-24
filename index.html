@@ -335,6 +335,9 @@ html, body {
   <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
     <label style="font-size:0.75rem; color:#e2e8f0; font-weight:700;">VIP Buy-In:</label>
     <select id="vip-buyin-select" onchange="hostSetVipBuyIn(this.value)" style="background:#0f172a; color:#fcd34d; border:1px solid #fbbf24; border-radius:6px; padding:4px 8px; font-weight:800; font-size:0.78rem;">
+     <option value="3500">🔥 High Roller (3,500 🪙 • JJDD)</option>
+        </select>
+        <span id="spades-jjdd-badge" style="display:none; background:linear-gradient(135deg,#b45309,#f59e0b); color:#111827; font-weight:900; font-size:0.74rem; padding:3px 9px; border-radius:999px; box-shadow:0 0 12px rgba(245,158,11,0.5);">🔥 HIGH ROLLER: JJDD</span> 
       <option value="0">Free Play (0 🪙)</option>
       <option value="500" selected>VIP Table (500 🪙)</option>
       <option value="1500">High Stakes (1,500 🪙)</option>
@@ -2328,7 +2331,46 @@ function hostScoreSpadesHand() {
 
   syncSpadesState();
 }
+const targetScore = Number(spadesState.targetScore || 500);
+  if (spadesState.scores.team1 >= targetScore || spadesState.scores.team2 >= targetScore) {
+    const t1Won = spadesState.scores.team1 >= spadesState.scores.team2;
+    const winners = t1Won ? [s.south, s.north] : [s.west, s.east];
+    const losers = t1Won ? [s.west, s.east] : [s.south, s.north];
+    const winNames = winners.map(p => p?.name).filter(Boolean);
+    const lossNames = losers.map(p => p?.name).filter(Boolean);
+    const winLabel = t1Won ? t1Label : t2Label;
 
+    // Split jackpot 50/50 between both winning partners (or award 250 bonus coins each on free tables)
+    const totalPot = Number(typeof matchJackpot !== 'undefined' ? matchJackpot : 0);
+    const perPartnerCoins = totalPot > 0 ? Math.floor(totalPot / 2) : 250;
+
+    logFeed(`🏆 MATCH VICTORY (${targetScore} pts)! ${winLabel} wins (${spadesState.scores.team1} to ${spadesState.scores.team2}) — +${perPartnerCoins.toLocaleString()} 🪙 each!`, true);
+
+    if (typeof triggerGameSplash === 'function') {
+      triggerGameSplash('win', 'MATCH CHAMPIONS! 🏆', `${winLabel} won (${spadesState.scores.team1} – ${spadesState.scores.team2}) • +${perPartnerCoins.toLocaleString()} Coins Each!`, true);
+    }
+
+    // Credit local player if on winning team, and broadcast payout + win/loss stats to all 4 players
+    if (winNames.includes(myDisplayName)) {
+      if (typeof addCoins === 'function') addCoins(perPartnerCoins);
+      if (typeof recordMatchResult === 'function') recordMatchResult('spades_win');
+    } else if (lossNames.includes(myDisplayName)) {
+      if (typeof recordMatchResult === 'function') recordMatchResult('spades_loss');
+    }
+
+    if (typeof roomChannel !== 'undefined' && roomChannel) {
+      roomChannel.send({
+        type: 'broadcast',
+        event: 'match_settlement',
+        payload: { winNames, lossNames, perPartnerCoins }
+      });
+    }
+
+    if (typeof matchJackpot !== 'undefined') {
+      matchJackpot = 0;
+      if (typeof renderJackpotUI === 'function') renderJackpotUI();
+    }
+  }
 let lastSplashText = '', _splashStep = 0;
 let splashPreviewIdx = 0;
 function previewNextSplash() {
