@@ -300,7 +300,12 @@ html, body {
                 <input type="checkbox" id="toggle-jokers" onchange="hostToggleJokers(this.checked)" />
                 <span>🃏 Jokers</span>
               </label>
-              <button class="btn-secondary" onclick="previewNextSplash()">🎉 Test Splash</button>
+              <button class="btn-secondary" onclick="previewNextSplash()">🎉 Test Splash</button> 
+              <select id="spades-target-score" onchange="hostSetSpadesTargetScore(this.value)" style="background:#0f172a; border:1px solid #475569; color:#fde68a; border-radius:6px; padding:4px 8px; font-size:0.78rem; font-weight:700;" title="Match Winning Score">
+              <option value="350">Play to 350</option>
+              <option value="500" selected>Play to 500</option>
+              <option value="750">Play to 750</option>
+            </select>
               <button id="btn-spades-bots" class="btn-secondary" onclick="hostFillSpadesBots()">🤖 Fill Bots</button> 
               <button id="btn-leave-spades" class="btn-secondary" style="display:none; border-color:#ef4444; color:#fca5a5;" onclick="sendSpadesIntent('STAND', {})">🚪 Leave Table</button> 
               <button id="btn-deal-spades" class="btn-primary" onclick="hostDealSpades()">Deal Cards</button> 
@@ -1942,7 +1947,13 @@ function hostToggleJokers(checked) {
   if (!isRoomHost) return;
   spadesState.useJokers = checked;
   spadesState.statusMsg = checked ? 'Jokers ENABLED (2♣ & 2♦ removed).' : 'Standard 52-card Spades deck.';
-  syncSpadesState();}
+  syncSpadesState();} 
+function hostSetSpadesTargetScore(val) {
+  if (!isRoomHost) return;
+  spadesState.targetScore = Number(val) || 500;
+  logFeed(`🎯 Host set Spades target score to <strong>${spadesState.targetScore} points</strong>.`, true);
+  syncSpadesState();
+}   
 function hostToggleJJDD(checked) {
   if (!isRoomHost) return;
   spadesState.useJJDD = checked;
@@ -2388,6 +2399,11 @@ function renderSpadesUI() {
   document.getElementById('t2-bags').textContent = spadesState.bags.team2;
   document.getElementById('spades-broken-status').textContent = spadesState.spadesBroken ? '♠️ Broken' : '♠️ Unbroken';
   const jt = document.getElementById('toggle-jokers'); jt.checked = spadesState.useJokers; jt.disabled = !isRoomHost || spadesState.phase === 'PLAYING';
+  const targetSel = document.getElementById('spades-target-score');
+if (targetSel) {
+  targetSel.value = String(spadesState.targetScore || 500);
+  targetSel.disabled = !isRoomHost || spadesState.phase === 'PLAYING';
+}
   const dealBtn = document.getElementById('btn-deal-spades');
   const botsBtn = document.getElementById('btn-spades-bots');
   if (dealBtn) {
