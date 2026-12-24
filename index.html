@@ -1283,7 +1283,26 @@ function playSandbagSound() {
       osc.stop(ctx.currentTime + idx * 0.22 + (idx === 3 ? 0.62 : 0.21));
     });
   } catch (e) {}
-}
+} 
+function playVictorySound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 -> E5 -> G5 -> C6 fanfare
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + (idx === 3 ? 0.55 : 0.18));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.14);
+      osc.stop(ctx.currentTime + idx * 0.14 + (idx === 3 ? 0.58 : 0.2));
+    });
+  } catch (e) {}
+}    
 function toggleStageSize() {
       if (!isRoomHost) {
         showFxBanner('👑 Only the Room Host can change room stage capacity!');
@@ -1600,6 +1619,7 @@ async function recordMatchResult(type) {
 } 
 function triggerGameSplash(variant, title, subtitle, broadcast = true) {
   if (variant === 'sandbag' && typeof playSandbagSound === 'function') playSandbagSound();
+  else if (typeof playVictorySound === 'function') playVictorySound();
   if (broadcast && isRoomHost && typeof roomChannel !== 'undefined' && roomChannel) {
     roomChannel.send({
       type: 'broadcast',
