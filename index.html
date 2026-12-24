@@ -1592,8 +1592,15 @@ async function recordMatchResult(type) {
   }
   if (typeof loadLeaderboard === 'function') loadLeaderboard();
 } 
-function triggerGameSplash(variant, title, subtitle) { 
+function triggerGameSplash(variant, title, subtitle, broadcast = true) {
   if (variant === 'sandbag' && typeof playSandbagSound === 'function') playSandbagSound();
+  if (broadcast && isRoomHost && typeof roomChannel !== 'undefined' && roomChannel) {
+    roomChannel.send({
+      type: 'broadcast',
+      event: 'game_splash',
+      payload: { variant, title, subtitle }
+    });
+  }
   // variant: 'boston' | 'sandbag' | 'win'
   const existing = document.getElementById('take10-splash-poster');
   if (existing) existing.remove();
