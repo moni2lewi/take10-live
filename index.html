@@ -2293,7 +2293,20 @@ function hostScoreSpadesHand() {
 }
 
 let lastSplashText = '', _splashStep = 0;
+let splashPreviewIdx = 0;
 function previewNextSplash() {
+  const previews = [
+    { variant: 'boston', title: 'BOSTON! 👑', subtitle: 'Team 1 (South & North) swept all 13 books!', feed: '👑 BOSTON! Team 1 (South & North) swept all 13 tricks!' },
+    { variant: 'sandbag', title: 'SANDBAGGERS! 🎒', subtitle: 'Team 1 hit 10 bags (-100 pts penalty)!', feed: '🎒 SANDBAGGED! Team 1 hit 10 bags (-100 pts)!' },
+    { variant: 'win', title: 'MATCH CHAMPIONS! 🏆', subtitle: 'Team 1 won the match (500+ pts)!', feed: '🏆 MATCH VICTORY! Team 1 wins the match!' }
+  ];
+  const item = previews[splashPreviewIdx % previews.length];
+  splashPreviewIdx++;
+  logFeed(item.feed, true);
+  if (typeof triggerGameSplash === 'function') {
+    triggerGameSplash(item.variant, item.title, item.subtitle, true);
+  }
+}
   _splashStep = (_splashStep + 1) % 3;
   const t1 = `Team 1 (${spadesState.seats.south?.name || 'South'} & ${spadesState.seats.north?.name || 'North'})`;
   const t2 = `Team 2 (${spadesState.seats.west?.name || 'West'} & ${spadesState.seats.east?.name || 'East'})`;
