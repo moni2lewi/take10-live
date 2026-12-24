@@ -1157,13 +1157,15 @@ if (throneRow) throneRow.innerHTML = '';
     const card = document.createElement('div');
     card.className = `stage-seat ${i === 0 ? 'hot-seat' : ''}`;
       if (i === 0) {
-  card.style.border = '12px solid #f59e0b';
-  card.style.boxShadow = '0 0 18px rgba(245, 158, 11, 0.45)';
-  card.style.minWidth = '195px';
-  card.style.background = 'linear-gradient(180deg, rgba(120, 53, 15, 0.45) 0%, rgba(15, 23, 42, 0.92) 100%)';
-}
+        card.style.border = '6px solid #f59e0b';
+        card.style.borderRadius = '20px';
+        card.style.paddingTop = '14px';
+        card.style.boxShadow = '0 0 22px rgba(245, 158, 11, 0.5)';
+        card.style.minWidth = '195px';
+        card.style.background = 'linear-gradient(180deg, rgba(120, 53, 15, 0.45) 0%, rgba(15, 23, 42, 0.92) 100%)';
+      }
       card.innerHTML = `
-        ${i === 0 ? '<div class="hot-badge" style="background:#f59e0b; color:#111827; font-weight:800;">👑 HOST BOOTH</div>' : ''}
+        ${i === 0 ? '<div class="hot-badge" style="top:-11px; z-index:2; background:#f59e0b; color:#111827; font-weight:800; padding:2px 10px; border-radius:999px;">👑 HOST BOOTH</div>' : ''}
         <div class="seat-avatar ${hasVideo ? 'video-active' : ''}" id="avatar-slot-${i}">${occ ? occ.name.slice(0, 2).toUpperCase() : (i === 0 ? '👑' : (i + 1))}</div>
         <div style="font-size:0.82rem; font-weight:700; margin:4px 0;">${occ ? occ.name : (i === 0 ? 'Host Booth' : 'Seat ' + (i + 1))}</div>
         <div style="display:flex; gap:4px; width:100%;">
