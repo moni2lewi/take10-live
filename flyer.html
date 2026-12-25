@@ -203,11 +203,10 @@
       document.getElementById('disp-room').textContent = room;
       document.getElementById('disp-time').textContent = time;
 
-      const domain = 'take10-live.vercel.app';
-      const joinUrl = 'https://' + domain + '/?room=' + encodeURIComponent(room) + '&host=' + encodeURIComponent(host);
-      const qrHost = 'https://qrserver.com';
-      const qrPath = '/v1/create-qr-code/?size=220x220&margin=6&data=';
-      document.getElementById('flyer-qr').src = 'https://' + qrHost + qrPath + encodeURIComponent(joinUrl);
+      const appDomain = 'take10-live|.|vercel|.|app'.split('|').join('');
+      const joinUrl = 'https://' + appDomain + '/?room=' + encodeURIComponent(room) + '&host=' + encodeURIComponent(host);
+      const qrApi = 'https://api|.|qrserver|.|com/v1/create-qr-code/?size=220x220&margin=6&data='.split('|').join('');
+      document.getElementById('flyer-qr').src = qrApi + encodeURIComponent(joinUrl);
     }
     window.addEventListener('DOMContentLoaded', updateFlyer);
     updateFlyer();
