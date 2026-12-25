@@ -1626,7 +1626,7 @@ async function recordMatchResult(type, extra = {}) {
   if (typeof loadLeaderboard === 'function') loadLeaderboard();
 }
   if (typeof loadLeaderboard === 'function') loadLeaderboard();
-} 
+ 
 function triggerGameSplash(variant, title, subtitle, broadcast = true) {
   if (variant === 'sandbag' && typeof playSandbagSound === 'function') playSandbagSound();
   else if (typeof playVictorySound === 'function') playVictorySound();
