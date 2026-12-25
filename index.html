@@ -2197,10 +2197,11 @@ function checkSpadesBotTurn() {
   const isNil = spadesState.seats[seat]?.bid === 0;
   const needBooks = !isNil && teamTricks < teamBid;
 
-  // Sort lowest-to-highest (non-spades before spades)
+   // Sort lowest-to-highest (non-trumps before trumps, protecting 2♦ in JJDD mode)
+  const isBotTrump = (c) => Boolean(c && (c.suit === '♠' || c.id === 'BJ' || c.id === 'LJ' || (spadesState?.useJJDD && c.id === '2♦')));
   const lowCards = [...legal].sort((a, b) => {
-    if (a.suit === '♠' && b.suit !== '♠') return 1;
-    if (a.suit !== '♠' && b.suit === '♠') return -1;
+    if (isBotTrump(a) && !isBotTrump(b)) return 1;
+    if (!isBotTrump(a) && isBotTrump(b)) return -1;
     return rankVal(a) - rankVal(b);
   });
 
@@ -2208,12 +2209,26 @@ function checkSpadesBotTurn() {
 
   const trickKeys = Object.keys(spadesState.currentTrick);
 
-  // 1. LEADING A TRICK
+  // 1. LEADING A TRICK (Walk Aces first; NEVER lead a bare King without the Ace!)
   if (trickKeys.length === 0) {
     if (!needBooks) return lowCards[0];
-    const highOffSuit = legal.filter(c => c.suit !== '♠' && rankVal(c) >= 13).sort((a, b) => rankVal(b) - rankVal(a));
-    return highOffSuit.length ? highOffSuit[0] : lowCards[0];
-  }
+    const safeHighLeads = legal.filter(c => {
+      if (isBotTrump(c)) return false;
+      const r = rankVal(c);
+      if (r === 14) return true; // Always safe to walk an Ace
+      if (r === 13) return hand.some(x => x.suit === c.suit && rankVal(x) === 14); // Only lead King if holding the Ace
+      return false;
+    }).sort((a, b) => rankVal(b) - rankVal(a));
+    if (safeHighLeads.length) return safeHighLeads[0];
+
+    // Never lead an unprotected King if any safer non-trump card exists
+    const nonBareKing = lowCards.filter(c => {
+      if (isBotTrump(c)) return false;
+      if (rankVal(c) === 13) return hand.some(x => x.suit === c.suit && rankVal(x) === 14);
+      return true;
+    });
+    return nonBareKing.length ? nonBareKing[0] : lowCards[0];
+  }   
 
   // 2. FOLLOWING IN A TRICK
   const currentWinner = evaluateSpadesTrick(spadesState.currentTrick);
@@ -2225,7 +2240,7 @@ function checkSpadesBotTurn() {
   if (partnerWinning && winningCard) {
     const partnerLockedIt =
       isLastToAct ||
-      winningCard.suit === '♠' ||
+      isBotTrump(winningCard) ||
       rankVal(winningCard) >= 13; // Ace or King
     if (partnerLockedIt || !needBooks) {
       return lowCards[0]; // Slough lowest throwaway card
