@@ -1604,7 +1604,7 @@ document.addEventListener('visibilitychange', () => {
   });
   if (!isHidden && typeof livekitRoom !== 'undefined' && livekitRoom?.startAudio) {
     livekitRoom.startAudio().catch(() => {});
-  });
+  }
     
 async function recordMatchResult(type, extra = {}) {
   // type: 'spades_win' | 'spades_loss' | 'boston' | 'tonk_win' | 'championship'
