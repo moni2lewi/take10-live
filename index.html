@@ -2046,24 +2046,40 @@ function checkSpadesBotTurn() {
     function hostProcessSpadesIntent({ action, senderId, senderName, payload }) {
   if (!isRoomHost) return;
    if (action === 'SIT') {
-   const seatKey = payload.seatKey || payload.seat;
-    
-    const existing = spadesState.seats[seatKey];
-    if (existing && !existing.isBot && existing.id !== senderId) return;
-    // Remove player from any previous seat at the table
-    SPADES_ORDER.forEach(s => {
-      if (spadesState.seats[s]?.id === senderId) spadesState.seats[s] = null;
-    });
-    // Preserve existing bid/tricks/hand if replacing a bot mid-game
-    spadesState.seats[seatKey] = {
-     id: senderId,
-     name: senderName,
-     isBot: false,
-     bid: existing?.bid ?? null,
-     tricks: existing?.tricks ?? 0
-   };
-    spadesState.statusMsg = `${senderName} took ${seatKey.toUpperCase()}.`;
-    return syncSpadesState();}
+      const seatKey = payload.seatKey || payload.seat;
+      const existing = spadesState.seats[seatKey];
+      const isSameReturningPlayer = existing && !existing.isBot && existing.name && senderName && existing.name.toLowerCase() === senderName.toLowerCase();
+      if (existing && !existing.isBot && existing.id !== senderId && !isSameReturningPlayer) return;
+
+      // If player moves from another seat mid-game, leave a Bot sub behind so the seat is never null
+      SPADES_ORDER.forEach(s => {
+        if (s !== seatKey && (spadesState.seats[s]?.id === senderId || (spadesState.seats[s]?.name && senderName && spadesState.seats[s].name.toLowerCase() === senderName.toLowerCase()))) {
+          if (spadesState.phase === 'BIDDING' || spadesState.phase === 'PLAYING') {
+            spadesState.seats[s] = {
+              id: 'bot_' + s,
+              name: 'Bot_' + s.charAt(0).toUpperCase() + s.slice(1) + ' (Sub)',
+              isBot: true,
+              bid: spadesState.seats[s].bid ?? null,
+              tricks: spadesState.seats[s].tricks ?? 0
+            };
+          } else {
+            spadesState.seats[s] = null;
+          }
+        }
+      });
+
+      spadesState.seats[seatKey] = {
+        id: senderId,
+        name: senderName,
+        isBot: false,
+        bid: existing?.bid ?? null,
+        tricks: existing?.tricks ?? 0
+      };
+      spadesState.statusMsg = `${senderName} took ${seatKey.toUpperCase()}.`;
+      syncSpadesState();
+      if (typeof checkSpadesBotTurn === 'function') checkSpadesBotTurn();
+      return;
+    }
   
 
   if (action === 'STAND') {
@@ -2109,7 +2125,10 @@ function checkSpadesBotTurn() {
   }
   if (action === 'PLAY_CARD' && spadesState.phase === 'PLAYING') {
     const seat = spadesState.turn;
-    if (spadesState.seats[seat]?.id !== senderId || spadesState.currentTrick[seat]) return;
+    const seatOcc = spadesState.seats[seat];
+   const samePlayer = seatOcc && !seatOcc.isBot && seatOcc.name && senderName && seatOcc.name.toLowerCase() === senderName.toLowerCase();
+   if (!seatOcc || (seatOcc.id !== senderId && !samePlayer) || spadesState.currentTrick[seat]) return;
+   if (samePlayer && seatOcc.id !== senderId) seatOcc.id = senderId;
     const hand = spadesState.hands[seat], idx = hand.findIndex(c => c.id === payload.cardId);
     if (idx === -1) return;
     const card = hand[idx];
@@ -2121,7 +2140,10 @@ function checkSpadesBotTurn() {
 
     if (Object.keys(spadesState.currentTrick).length === 4) {
       const winner = evaluateSpadesTrick(spadesState.currentTrick);
-      spadesState.seats[winner].tricks += 1;
+      if (!spadesState.seats[winner]) {
+      spadesState.seats[winner] = { id: 'bot_' + winner, name: 'Bot_' + winner.charAt(0).toUpperCase() + winner.slice(1) + ' (Sub)', isBot: true, bid: null, tricks: 0 };
+    }
+    spadesState.seats[winner].tricks = (spadesState.seats[winner].tricks || 0) + 1;
       spadesState.statusMsg = `${spadesState.seats[winner].name} won the book!`;
       syncSpadesState();
       setTimeout(() => {
@@ -2458,7 +2480,7 @@ if (targetSel) {
     dealBtn.style.display = isRoomHost ? 'inline-block' : 'none';
     dealBtn.textContent = spadesState.phase === 'LOBBY' ? '🃏 Deal Cards' : '🔄 Re-Deal Hand';
   }
-  if (botsBtn) botsBtn.style.display = (isRoomHost && spadesState.phase === 'LOBBY') ? 'inline-block' : 'none';
+  if (botsBtn) botsBtn.style.display = isRoomHost ? 'inline-block' : 'none';
   const jjddBadge = document.getElementById('spades-jjdd-badge');
   const currentStake = Number(typeof vipTableBuyIn !== 'undefined' ? vipTableBuyIn : (document.getElementById('vip-buyin-select')?.value || 0));
   if (jjddBadge) jjddBadge.style.display = (spadesState.useJJDD || currentStake >= 3500) ? 'inline-block' : 'none';
