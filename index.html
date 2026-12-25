@@ -1602,7 +1602,7 @@ document.addEventListener('visibilitychange', () => {
   document.querySelectorAll('audio, video').forEach(el => {
     if (el.id !== 'local-video') el.muted = isHidden;
   });
-  if (!isHidden && typeof livekitRoom !== 'undefined' && livekitRoom?.startAudio) {
+} if (!isHidden && typeof livekitRoom !== 'undefined' && livekitRoom?.startAudio) {
     livekitRoom.startAudio().catch(() => {});
   });
     
