@@ -2362,7 +2362,20 @@ function hostScoreSpadesHand() {
 
 
   syncSpadesState();
-}
+const t1Label = `Team 1 (${s.south?.name || 'South'} & ${s.north?.name || 'North'})`;
+  const t2Label = `Team 2 (${s.west?.name || 'West'} & ${s.east?.name || 'East'})`;
+  const t1Books = (Number(s.south?.tricks) || 0) + (Number(s.north?.tricks) || 0);
+  const t2Books = (Number(s.west?.tricks) || 0) + (Number(s.east?.tricks) || 0);
+
+  if (t1Books === 13 && typeof triggerSpadesSplash === 'function') {
+    triggerSpadesSplash({ type: 'boston', team: t1Label }, true);
+  } else if (t2Books === 13 && typeof triggerSpadesSplash === 'function') {
+    triggerSpadesSplash({ type: 'boston', team: t2Label }, true);
+  } else if (res1.sandbagged && typeof triggerSpadesSplash === 'function') {
+    triggerSpadesSplash({ type: 'sandbagged', team: t1Label }, true);
+  } else if (res2.sandbagged && typeof triggerSpadesSplash === 'function') {
+    triggerSpadesSplash({ type: 'sandbagged', team: t2Label }, true);
+  }
 const targetScore = Number(spadesState.targetScore || 500);
   if (spadesState.scores.team1 >= targetScore || spadesState.scores.team2 >= targetScore) {
     const t1Won = spadesState.scores.team1 >= spadesState.scores.team2;
@@ -2378,9 +2391,9 @@ const targetScore = Number(spadesState.targetScore || 500);
 
     logFeed(`🏆 MATCH VICTORY (${targetScore} pts)! ${winLabel} wins (${spadesState.scores.team1} to ${spadesState.scores.team2}) — +${perPartnerCoins.toLocaleString()} 🪙 each!`, true);
 
-    if (typeof triggerGameSplash === 'function') {
-      triggerGameSplash('win', 'MATCH CHAMPIONS! 🏆', `${winLabel} won (${spadesState.scores.team1} – ${spadesState.scores.team2}) • +${perPartnerCoins.toLocaleString()} Coins Each!`, true);
-    }
+    if (typeof triggerSpadesSplash === 'function') {
+    triggerSpadesSplash({ type: 'win', team: winLabel, score: Math.max(spadesState.scores.team1, spadesState.scores.team2) }, true);
+  }
 
     // Credit local player if on winning team, and broadcast payout + win/loss stats to all 4 players
     if (winNames.includes(myDisplayName)) {
@@ -2402,7 +2415,8 @@ const targetScore = Number(spadesState.targetScore || 500);
       matchJackpot = 0;
       if (typeof renderJackpotUI === 'function') renderJackpotUI();
     }
-  }
+  } 
+}
 let lastSplashText = '', _splashStep = 0;
 let splashPreviewIdx = 0;
 function previewNextSplash() {
@@ -2418,15 +2432,12 @@ function previewNextSplash() {
     triggerGameSplash(item.variant, item.title, item.subtitle, true);
   }
 }
-  _splashStep = (_splashStep + 1) % 3;
-  const t1 = `Team 1 (${spadesState.seats.south?.name || 'South'} & ${spadesState.seats.north?.name || 'North'})`;
-  const t2 = `Team 2 (${spadesState.seats.west?.name || 'West'} & ${spadesState.seats.east?.name || 'East'})`;
-  if (_splashStep === 1) triggerSpadesSplash({ type: 'boston', team: t1 });
-  else if (_splashStep === 2) triggerSpadesSplash({ type: 'sandbagged', team: t2 });
+    
 
 function triggerSpadesSplash({ type, team, score }, broadcast = true) {
   const ov = document.getElementById('spades-splash-overlay'), card = document.getElementById('spades-splash-card');
-  if (type === 'win') {
+  if (type === 'win') { 
+    if (typeof playVictorySound === 'function') playVictorySound();
     card.className = 'splash-card boston';
     document.getElementById('splash-emoji').textContent = '🏆🎉';
     document.getElementById('splash-title').textContent = 'TABLE CHAMPIONS!';
@@ -2435,6 +2446,7 @@ function triggerSpadesSplash({ type, team, score }, broadcast = true) {
     document.getElementById('splash-desc').textContent = `${team} just conquered the table! Step up and challenge the champs on Take10 -Live.`;
     lastSplashText = `🏆🎉 WE JUST WON THE TABLE ON TAKE10-LIVE! Think you can take our seat? ${window.location.href}`;
     logFeed(`🏆 <strong>VICTORY!</strong> ${team} won the match!`, true);
+    if (typeof playVictorySound === 'function') playVictorySound();
   } else if (type === 'boston') {
     card.className = 'splash-card boston';
     document.getElementById('splash-emoji').textContent = '👑♠️';
