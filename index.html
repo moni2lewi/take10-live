@@ -1833,6 +1833,7 @@ async function recordMatchResult(type, extra = {}) {
   if (typeof loadLeaderboard === 'function') loadLeaderboard();
 } 
  let teamLeagues = JSON.parse(localStorage.getItem('take10_team_leagues') || '[]');
+
 async function loadLeaderboard() {
   const tbody = document.getElementById('leaderboard-tbody');
   if (!tbody) return;
@@ -1841,11 +1842,39 @@ async function loadLeaderboard() {
   }
   if (!supabaseClient) {
     tbody.innerHTML = '<tr><td colspan="6" style="padding:12px; text-align:center;">Connect Supabase to view live standings.</td></tr>';
+    if (typeof renderTeamLeaguesPanel === 'function') renderTeamLeaguesPanel();
     return;
-  } 
+  }
+  const { data, error } = await supabaseClient
+    .from('profiles')
+    .select('*')
+    .order('spades_wins', { ascending: false })
+    .order('coins', { ascending: false })
+    .limit(20);
 
+  if (error || !data || !data.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="padding:12px; text-align:center;">No ranked players yet — play a round!</td></tr>';
+    if (typeof renderTeamLeaguesPanel === 'function') renderTeamLeaguesPanel();
+    return;
+  }
 
-  let teamLeagues = JSON.parse(localStorage.getItem('take10_team_leagues') || '[]');
+  tbody.innerHTML = data.map((row, idx) => {
+    const wins = Number(row.spades_wins || 0);
+    const losses = row.stage_name === myDisplayName ? Number(myStats.spades_losses || 0) : Number(row.spades_losses || 0);
+    const total = wins + losses;
+    const winPct = total > 0 ? Math.round((wins / total) * 100) + '%' : (wins > 0 ? '100%' : '—');
+    return '<tr style="border-bottom:1px solid var(--border-subtle);">' +
+      '<td style="padding:8px; font-weight:800; color:' + (idx === 0 ? '#fcd34d' : '#fff') + ';">#' + (idx + 1) + '</td>' +
+      '<td style="padding:8px; font-weight:700;">' + row.stage_name + '</td>' +
+      '<td style="padding:8px; color:#fcd34d; font-weight:700;">' + Number(row.coins || 0).toLocaleString() + '</td>' +
+      '<td style="padding:8px;">' + (row.boston_count || 0) + '</td>' +
+      '<td style="padding:8px; color:#6ee7b7; font-weight:800;">' + wins + 'W - ' + losses + 'L <span style="color:#94a3b8; font-size:0.75rem;">(' + winPct + ')</span></td>' +
+      '<td style="padding:8px;">' + (row.tonk_wins || 0) + '</td>' +
+      '</tr>';
+  }).join('');
+
+  if (typeof renderTeamLeaguesPanel === 'function') renderTeamLeaguesPanel();
+}
 
 function registerTeamLeague() {
   const teamInput = document.getElementById('league-team-name');
