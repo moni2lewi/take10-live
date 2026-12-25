@@ -1604,7 +1604,7 @@ document.addEventListener('visibilitychange', () => {
   });
   if (!isHidden && typeof livekitRoom !== 'undefined' && livekitRoom?.startAudio) {
     livekitRoom.startAudio().catch(() => {});
-  }
+  });
 async function recordMatchResult(type, extra = {}) {
   // type: 'spades_win' | 'spades_loss' | 'boston' | 'tonk_win' | 'championship'
   if (type === 'spades_win') myStats.spades_wins = (myStats.spades_wins || 0) + 1;
@@ -1624,7 +1624,7 @@ async function recordMatchResult(type, extra = {}) {
     }, { onConflict: 'stage_name' });
   }
   if (typeof loadLeaderboard === 'function') loadLeaderboard();
- 
+}
 function triggerGameSplash(variant, title, subtitle, broadcast = true) {
   if (variant === 'sandbag' && typeof playSandbagSound === 'function') playSandbagSound();
   else if (typeof playVictorySound === 'function') playVictorySound();
