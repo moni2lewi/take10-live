@@ -2092,10 +2092,7 @@ function checkSpadesBotTurn() {
      return;
    }
  }
-      }
-      return syncSpadesState();
-    } 
-    }
+     
     if (action === 'BID' && spadesState.phase === 'BIDDING') {
     const seat = spadesState.turn;
     if (spadesState.seats[seat]?.id !== senderId) return;
