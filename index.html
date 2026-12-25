@@ -828,90 +828,7 @@ async function claimOrVerifyRoomHost(code) {
   isRoomHost = Boolean(retry && retry.host_user_id === myUserId);
   return isRoomHost;
 }    
-function initRealtime() {
-  if (!window.supabase || !SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) return;
-  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  roomChannel = supabaseClient.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
 
-  roomChannel
-    .on('presence', { event: 'sync' }, () => {
-      const state = roomChannel.presenceState();
-      let earliestUser = null;
-      Object.values(state).forEach(presences => {
-        presences.forEach(p => {
-          if (!earliestUser || p.joinedAt < earliestUser.joinedAt) earliestUser = p;
-        });
-      });
-      if (typeof claimOrVerifyRoomHost === 'function' && ROOM_CODE && ROOM_CODE !== 'NONE') {
-        claimOrVerifyRoomHost(ROOM_CODE).then(() => {
-          updateHostBadges();
-          if (typeof renderStage === 'function') renderStage();
-          if (typeof renderSpadesUI === 'function') renderSpadesUI();
-          if (isRoomHost && roomChannel) {
-            roomChannel.send({ type: 'broadcast', event: 'host_reclaimed', payload: { hostId: myUserId, hostName: myDisplayName } });
-          }
-        });
-      } else if (earliestUser) {
-        isRoomHost = (earliestUser.id === myUserId || earliestUser.name === myDisplayName);
-        updateHostBadges();
-      }
-      renderPresenceList(state);
-    })
-    .on('broadcast', { event: 'host_reclaimed' }, ({ payload }) => {
-      if (!payload) return;
-      if (payload.hostId !== myUserId) {
-        isRoomHost = false;
-        updateHostBadges();
-        if (typeof renderStage === 'function') renderStage();
-        if (typeof renderSpadesUI === 'function') renderSpadesUI();
-      }
-    })
-    .on('broadcast', { event: 'chat' }, ({ payload }) => {
-      if (payload && payload.senderId !== myUserId) logFeed(payload.html, false);
-    })
-    .on('broadcast', { event: 'stage_sync' }, ({ payload }) => {
-      if (payload && Array.isArray(payload.seats)) {
-        stageSeats = payload.seats;
-        if (typeof renderStage === 'function') renderStage();
-      }
-    })
-    .on('broadcast', { event: 'spades_state' }, ({ payload }) => {
-      if (payload && payload.state && !isRoomHost) {
-        spadesState = payload.state;
-        if (typeof renderSpadesUI === 'function') renderSpadesUI();
-      }
-    })
-    .on('broadcast', { event: 'spades_intent' }, ({ payload }) => {
-      if (payload && isRoomHost && typeof hostProcessSpadesIntent === 'function') {
-        hostProcessSpadesIntent(payload);
-      }
-    })
-    .on('broadcast', { event: 'spades_splash' }, ({ payload }) => {
-      if (payload && typeof triggerSpadesSplash === 'function') {
-        triggerSpadesSplash(payload, false);
-      }
-    })
-    .on('broadcast', { event: 'match_settlement' }, ({ payload }) => {
-      if (!payload) return;
-      const { winNames = [], lossNames = [], perPartnerCoins = 0 } = payload;
-      if (winNames.includes(myDisplayName)) {
-        if (perPartnerCoins > 0 && typeof addCoins === 'function') addCoins(perPartnerCoins);
-        if (typeof recordMatchResult === 'function') recordMatchResult('spades_win');
-        showFxBanner(`🏆 Victory! You & your partner each won +${perPartnerCoins.toLocaleString()} Coins!`);
-      } else if (lossNames.includes(myDisplayName)) {
-        if (typeof recordMatchResult === 'function') recordMatchResult('spades_loss');
-      }
-      if (typeof matchJackpot !== 'undefined') {
-        matchJackpot = 0;
-        if (typeof renderJackpotUI === 'function') renderJackpotUI();
-      }
-    })
-    .subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        await roomChannel.track({ id: myUserId, name: myDisplayName, joinedAt: Date.now() });
-      }
-    });
-} 
 let lastWelcomeTime = 0;
           
 function announceRoomWelcome(guestName) {
@@ -952,7 +869,20 @@ function announceRoomWelcome(guestName) {
 }
         
       
+function initRealtime() {
+  if (!window.supabase || !SUPABASE_URL.includes('supabase.co') || SUPABASE_URL.includes('YOUR_PROJECT')) return;
+  supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  roomChannel = supabaseClient.channel(`take10_room_${ROOM_CODE}`, { config: { presence: { key: myUserId } } });
 
+  roomChannel
+    .on('presence', { event: 'sync' }, () => {
+      const state = roomChannel.presenceState();
+      let earliestUser = null;
+      Object.values(state).forEach(presences => {
+        presences.forEach(p => {
+          if (!earliestUser || p.joinedAt < earliestUser.joinedAt) earliestUser = p;
+        });
+      });
        if (earliestUser) {
         isRoomHost = (earliestUser.id === myUserId || earliestUser.name === myDisplayName);
       }
