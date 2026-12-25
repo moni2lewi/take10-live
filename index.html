@@ -1602,9 +1602,10 @@ document.addEventListener('visibilitychange', () => {
   document.querySelectorAll('audio, video').forEach(el => {
     if (el.id !== 'local-video') el.muted = isHidden;
   });
-} if (!isHidden && typeof livekitRoom !== 'undefined' && livekitRoom?.startAudio) {
+if (!isHidden && typeof livekitRoom !== 'undefined' && livekitRoom?.startAudio) {
     livekitRoom.startAudio().catch(() => {});
-  });
+  }
+});
     
 async function recordMatchResult(type, extra = {}) {
   // type: 'spades_win' | 'spades_loss' | 'boston' | 'tonk_win' | 'championship'
