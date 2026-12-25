@@ -1564,7 +1564,8 @@ function renderJackpotUI() {
 }
 
 function hostSetVipBuyIn(val) {
-  vipBuyIn = Math.max(0, parseInt(val, 10) || 0);
+ spadesState.useJJDD = vipBuyIn >= 3500;
+  if (spadesState.useJJDD) spadesState.useJokers = true;
   renderJackpotUI();
   if (roomChannel) {
     roomChannel.send({ type: 'broadcast', event: 'jackpot_sync', payload: { vipBuyIn, matchJackpot } });
@@ -1604,12 +1605,13 @@ document.addEventListener('visibilitychange', () => {
   if (!isHidden && typeof livekitRoom !== 'undefined' && livekitRoom?.startAudio) {
     livekitRoom.startAudio().catch(() => {});
   }
-});    
-async function recordMatchResult(type) {
-  // type: 'spades_win' | 'boston' | 'tonk_win'
+async function recordMatchResult(type, extra = {}) {
+  // type: 'spades_win' | 'spades_loss' | 'boston' | 'tonk_win' | 'championship'
   if (type === 'spades_win') myStats.spades_wins = (myStats.spades_wins || 0) + 1;
+  if (type === 'spades_loss') myStats.spades_losses = (myStats.spades_losses || 0) + 1;
   if (type === 'boston') myStats.boston_count = (myStats.boston_count || 0) + 1;
   if (type === 'tonk_win') myStats.tonk_wins = (myStats.tonk_wins || 0) + 1;
+  if (type === 'championship') myStats.championships = (myStats.championships || 0) + 1;
   localStorage.setItem('take10_stats', JSON.stringify(myStats));
 
   if (typeof supabaseClient !== 'undefined' && supabaseClient && myDisplayName && !myDisplayName.startsWith('Guest')) {
@@ -1621,6 +1623,8 @@ async function recordMatchResult(type) {
       tonk_wins: myStats.tonk_wins || 0
     }, { onConflict: 'stage_name' });
   }
+  if (typeof loadLeaderboard === 'function') loadLeaderboard();
+}
   if (typeof loadLeaderboard === 'function') loadLeaderboard();
 } 
 function triggerGameSplash(variant, title, subtitle, broadcast = true) {
@@ -1810,39 +1814,127 @@ async function saveMyProfile() {
     tonk_wins: myStats.tonk_wins,
     updated_at: new Date().toISOString()
   });
+async function recordMatchResult(type, extra = {}) {
+  // type: 'spades_win' | 'spades_loss' | 'boston' | 'tonk_win' | 'championship'
+  if (type === 'spades_win') myStats.spades_wins = (myStats.spades_wins || 0) + 1;
+  if (type === 'spades_loss') myStats.spades_losses = (myStats.spades_losses || 0) + 1;
+  if (type === 'boston') myStats.boston_count = (myStats.boston_count || 0) + 1;
+  if (type === 'tonk_win') myStats.tonk_wins = (myStats.tonk_wins || 0) + 1;
+  if (type === 'championship') myStats.championships = (myStats.championships || 0) + 1;
+  localStorage.setItem('take10_stats', JSON.stringify(myStats));
+
+  if (typeof supabaseClient !== 'undefined' && supabaseClient && myDisplayName && !myDisplayName.startsWith('Guest')) {
+    await supabaseClient.from('profiles').upsert({
+      stage_name: myDisplayName,
+      coins: myCoins,
+      spades_wins: myStats.spades_wins || 0,
+      boston_count: myStats.boston_count || 0,
+      tonk_wins: myStats.tonk_wins || 0
+    }, { onConflict: 'stage_name' });
+  }
+  if (typeof loadLeaderboard === 'function') loadLeaderboard();
+} 
+ let teamLeagues = JSON.parse(localStorage.getItem('take10_team_leagues') || '[]');
+
+function registerTeamLeague() {
+  const teamInput = document.getElementById('league-team-name');
+  const p1Input = document.getElementById('league-player-1');
+  const p2Input = document.getElementById('league-player-2');
+  const divInput = document.getElementById('league-division');
+  const teamName = (teamInput?.value || '').trim();
+  const p1 = (p1Input?.value || myDisplayName || '').trim();
+  const p2 = (p2Input?.value || '').trim();
+  const division = divInput?.value || 'Premier Spades League';
+  if (!teamName || !p1 || !p2) {
+    showFxBanner('⚠️ Enter a Team Name and both Partner Names to register!');
+    return;
+  }
+  teamLeagues.push({
+    id: 'team_' + Date.now(),
+    teamName,
+    p1,
+    p2,
+    division,
+    wins: 0,
+    losses: 0,
+    titles: 0
+  });
+  localStorage.setItem('take10_team_leagues', JSON.stringify(teamLeagues));
+  if (teamInput) teamInput.value = '';
+  if (p2Input) p2Input.value = '';
+  logFeed(`🏆 New League Team Registered: <strong>${teamName}</strong> (${p1} & ${p2}) — ${division}!`, true);
+  renderTeamLeaguesPanel();
 }
 
-async function loadLeaderboard() {
+function updateLeagueTeamRecord(teamId, field) {
+  if (!isRoomHost) {
+    showFxBanner('👑 Only the Room Host can update League standings!');
+    return;
+  }
+  const t = teamLeagues.find(x => x.id === teamId);
+  if (!t) return;
+  t[field] = (t[field] || 0) + 1;
+  localStorage.setItem('take10_team_leagues', JSON.stringify(teamLeagues));
+  if (field === 'titles') {
+    logFeed(`👑 CHAMPIONSHIP CROWNED! <strong>${t.teamName}</strong> (${t.p1} & ${t.p2}) won the ${t.division} Title!`, true);
+  }
+  renderTeamLeaguesPanel();
+}
+
+function renderTeamLeaguesPanel() {
   const tbody = document.getElementById('leaderboard-tbody');
-  if (!supabaseClient && window.supabase && SUPABASE_URL.includes('supabase.co')) {
-    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const table = tbody?.closest('table');
+  if (!table) return;
+  let box = document.getElementById('team-leagues-container');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'team-leagues-container';
+    box.style.cssText = 'margin-top:22px; padding:16px; background:rgba(15,23,42,0.9); border:1px solid rgba(245,158,11,0.45); border-radius:12px;';
+    table.parentNode.insertBefore(box, table.nextSibling);
   }
-  if (!supabaseClient) {
-    tbody.innerHTML = '<tr><td colspan="6" style="padding:12px; text-align:center;">Connect Supabase to view live standings.</td></tr>';
-    return;
-  }
-  const { data, error } = await supabaseClient
-    .from('profiles')
-    .select('*')
-    .order('coins', { ascending: false })
-    .limit(15);
-
-  if (error || !data || !data.length) {
-    tbody.innerHTML = '<tr><td colspan="6" style="padding:12px; text-align:center;">No ranked players yet — play a round!</td></tr>';
-    return;
-  }
-
-  tbody.innerHTML = data.map((row, idx) => `
-    <tr style="border-bottom:1px solid var(--border-subtle);">
-      <td style="padding:8px; font-weight:800; color:${idx === 0 ? '#fcd34d' : '#fff'};">#${idx + 1}</td>
-      <td style="padding:8px; font-weight:700;">${row.stage_name}</td>
-      <td style="padding:8px; color:#fcd34d; font-weight:700;">${row.coins.toLocaleString()}</td>
-      <td style="padding:8px;">${row.boston_count}</td>
-      <td style="padding:8px;">${row.spades_wins}</td>
-      <td style="padding:8px;">${row.tonk_wins}</td>
-    </tr>
-  `).join('');
-}
+  const sorted = [...teamLeagues].sort((a, b) => (b.titles - a.titles) || (b.wins - a.wins));
+  box.innerHTML = `
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+      <div style="font-weight:900; color:#fcd34d; font-size:1rem;">🏆 Team Leagues &amp; Championships</div>
+      <div style="font-size:0.75rem; color:#94a3b8;">Register 2-player partnerships for separate League &amp; Championship standings</div>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px;">
+      <input id="league-team-name" placeholder="Team Name (e.g. Ace Kings)" style="flex:1; min-width:130px; background:#090d16; border:1px solid #334155; color:#fff; padding:6px 10px; border-radius:8px; font-size:0.8rem;" />
+      <input id="league-player-1" value="${myDisplayName || ''}" placeholder="Partner 1" style="width:110px; background:#090d16; border:1px solid #334155; color:#fff; padding:6px 10px; border-radius:8px; font-size:0.8rem;" />
+      <input id="league-player-2" placeholder="Partner 2" style="width:110px; background:#090d16; border:1px solid #334155; color:#fff; padding:6px 10px; border-radius:8px; font-size:0.8rem;" />
+      <select id="league-division" style="background:#090d16; border:1px solid #334155; color:#fde68a; padding:6px 8px; border-radius:8px; font-size:0.8rem;">
+        <option value="Premier Spades League">Premier Spades League</option>
+        <option value="High Roller JJDD League">High Roller JJDD League</option>
+        <option value="Weekend Championship">Weekend Championship</option>
+      </select>
+      <button type="button" onclick="registerTeamLeague()" class="btn-primary" style="padding:6px 12px; font-size:0.8rem; font-weight:800;">+ Register Team</button>
+    </div>
+    ${sorted.length === 0 ? '<div style="color:#94a3b8; font-size:0.82rem; text-align:center; padding:10px;">No league teams registered yet — add your 2-player squad above!</div>' : `
+      <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+        <thead>
+          <tr style="border-bottom:1px solid #334155; color:#fde68a; text-align:left;">
+            <th style="padding:6px;">Team &amp; Roster</th>
+            <th style="padding:6px;">League Division</th>
+            <th style="padding:6px;">W - L</th>
+            <th style="padding:6px;">Titles</th>
+            ${isRoomHost ? '<th style="padding:6px;">Host Controls</th>' : ''}
+          </tr>
+        </thead>
+        <tbody>
+          ${sorted.map(t => `
+            <tr style="border-bottom:1px solid rgba(51,65,85,0.5);">
+              <td style="padding:6px; font-weight:800; color:#fff;">${t.teamName} <span style="color:#94a3b8; font-weight:400;">(${t.p1} &amp; ${t.p2})</span></td>
+              <td style="padding:6px; color:#cbd5e1;">${t.division}</td>
+              <td style="padding:6px; color:#6ee7b7; font-weight:800;">${t.wins}W - ${t.losses}L</td>
+              <td style="padding:6px; color:#fcd34d; font-weight:800;">👑 ${t.titles}</td>
+              ${isRoomHost ? `<td style="padding:6px; display:flex; gap:4px;"><button type="button" onclick="updateLeagueTeamRecord('${t.id}','wins')" style="background:#065f46; border:1px solid #10b981; color:#fff; border-radius:5px; padding:2px 6px; font-size:0.72rem; cursor:pointer;">+W</button><button type="button" onclick="updateLeagueTeamRecord('${t.id}','losses')" style="background:#7f1d1d; border:1px solid #ef4444; color:#fff; border-radius:5px; padding:2px 6px; font-size:0.72rem; cursor:pointer;">+L</button><button type="button" onclick="updateLeagueTeamRecord('${t.id}','titles')" style="background:#b45309; border:1px solid #f59e0b; color:#fff; border-radius:5px; padding:2px 6px; font-size:0.72rem; cursor:pointer;">+👑 Title</button></td>` : ''}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `}
+  `;
+} 
 function openLoungeModal(tab = 'gifts') { document.getElementById('lounge-modal-backdrop').classList.add('open'); switchModalTab(tab); }
 function closeLoungeModal() { document.getElementById('lounge-modal-backdrop').classList.remove('open'); }
 function switchModalTab(tab) {
