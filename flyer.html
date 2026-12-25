@@ -187,22 +187,29 @@
   <script>
     function updateFlyer() {
       const params = new URLSearchParams(window.location.search);
-      const host = (document.getElementById('inp-host').value || params.get('host') || 'BIG BAGG').trim().toUpperCase();
-      const room = (document.getElementById('inp-room').value || params.get('room') || 'LOE32').trim().toUpperCase();
-      const time = (document.getElementById('inp-time').value || params.get('time') || 'TONIGHT 9 PM EST').trim().toUpperCase();
+      const hostInput = document.getElementById('inp-host');
+      const roomInput = document.getElementById('inp-room');
+      const timeInput = document.getElementById('inp-time');
 
-      document.getElementById('inp-host').value = host;
-      document.getElementById('inp-room').value = room;
-      document.getElementById('inp-time').value = time;
+      const host = (hostInput.value || params.get('host') || 'MOHLUV').trim().toUpperCase();
+      const room = (roomInput.value || params.get('room') || 'MOH1').trim().toUpperCase();
+      const time = (timeInput.value || params.get('time') || 'TONIGHT 9 PM EST').trim().toUpperCase();
+
+      hostInput.value = host;
+      roomInput.value = room;
+      timeInput.value = time;
 
       document.getElementById('disp-host').textContent = host;
       document.getElementById('disp-room').textContent = room;
       document.getElementById('disp-time').textContent = time;
 
-      const appUrl = 'https://' + 'take10-live.vercel.app' + '/?room=' + encodeURIComponent(room) + '&host=' + encodeURIComponent(host);
-const qrApi = 'https://' + 'https://qrserver.com' + '/v1/create-qr-code/?size=220x220&margin=6&data=';
-document.getElementById('flyer-qr').src = qrApi + encodeURIComponent(appUrl);
+      const domain = 'take10-live.vercel.app';
+      const joinUrl = 'https://' + domain + '/?room=' + encodeURIComponent(room) + '&host=' + encodeURIComponent(host);
+      const qrHost = 'https://qrserver.com';
+      const qrPath = '/v1/create-qr-code/?size=220x220&margin=6&data=';
+      document.getElementById('flyer-qr').src = 'https://' + qrHost + qrPath + encodeURIComponent(joinUrl);
     }
+    window.addEventListener('DOMContentLoaded', updateFlyer);
     updateFlyer();
   </script>
 </body>
