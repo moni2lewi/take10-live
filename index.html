@@ -1896,7 +1896,7 @@ function buildSpadesDeck(useJokers, useJJDD) {
       let cardSuit = s;
       let cardRank = r.rank;
       if (useJJDD && r.label === '2' && s === '♠') { cardSuit = '♠'; cardRank = 15; }
-      if (useJJDD && r.label === '2' && s === '♦') { cardSuit = '♠'; cardRank = 16; }
+      if (useJJDD && r.label === '2' && s === '♦') { cardSuit = '♦'; cardRank = 16; }
       deck.push({ id: `${r.label}${s}`, suit: cardSuit, label: r.label, rank: cardRank });
     }
   }
@@ -2160,7 +2160,7 @@ function checkSpadesBotTurn() {
 }
   function isLegalSpadesPlay(card, hand, leadSuit, broken) {
   if (!card || !Array.isArray(hand)) return false;
-  const isTrump = (c) => c.suit === '♠' || c.rank === 'BJ' || c.rank === 'LJ' || c.suit === 'JOKER';
+  const isTrump = (c) => Boolean(c && (c.suit === '♠' || c.id === 'BJ' || c.id === 'LJ' || c.rank === 'BJ' || c.rank === 'LJ' || c.suit === 'JOKER' || (spadesState?.useJJDD && c.id === '2♦')));
   const effSuit = (c) => (isTrump(c) ? '♠' : c.suit);
 
   // 1. Leading a trick: cannot lead Spades/Jokers until broken unless holding ONLY Spades/Jokers
@@ -2253,17 +2253,23 @@ function checkSpadesBotTurn() {
 function evaluateSpadesTrick(trick) {
   const keys = Object.keys(trick || {});
   if (!keys.length) return spadesState.turn || 'south';
-  const lead = trick[keys[0]].suit;
+  const isTrump = (c) => Boolean(c && (c.suit === '♠' || c.id === 'BJ' || c.id === 'LJ' || c.rank === 'BJ' || c.rank === 'LJ' || c.suit === 'JOKER' || (spadesState?.useJJDD && c.id === '2♦')));
+  const effSuit = (c) => (isTrump(c) ? '♠' : c.suit);
+  const lead = effSuit(trick[keys[0]]);
   let winSeat = keys[0], bestVal = -1;
   keys.forEach(s => {
     const c = trick[s];
     if (!c) return;
-    let val = c.rank;
-    if (c.id === 'BJ') val = 100;
-    else if (c.id === 'LJ') val = 99;
-    else if (c.suit === '♠') val = 50 + c.rank;
-    else if (c.suit !== lead) val = 0;
-    if (val > bestVal) { bestVal = val; winSeat = s; }
+    let val = -1;
+    if (isTrump(c)) {
+      val = 100 + Number(c.rank || 0);
+    } else if (effSuit(c) === lead) {
+      val = Number(c.rank || 0);
+    }
+    if (val > bestVal) {
+      bestVal = val;
+      winSeat = s;
+    }
   });
   return winSeat;
 }
