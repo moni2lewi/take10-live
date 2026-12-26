@@ -3,185 +3,321 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Take10 -Live™ Official Game Night Flyer</title>
+  <title>Take10 -Live™ | Game Night & Team Leagues Flyer</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #060911;
-      color: #f9fafb;
+      background: #050811;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 20px 12px;
-      -webkit-print-color-adjust: exact !important;
-      print-color-adjust: exact !important;
+      padding: 20px 12px 48px 12px;
     }
+
+    /* NO-PRINT CUSTOMIZER TOOLBAR */
     .toolbar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      justify-content: center;
-      background: #111827;
-      border: 1px solid #374151;
-      padding: 10px 14px;
-      border-radius: 10px;
-      margin-bottom: 18px;
-      max-width: 620px;
       width: 100%;
+      max-width: 720px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toolbar-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex: 1;
     }
     .toolbar input {
-      background: #0f172a;
-      border: 1px solid #4b5563;
+      background: #090d16;
+      border: 1px solid #475569;
       color: #fff;
-      padding: 6px 10px;
-      border-radius: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
       font-size: 0.85rem;
-      width: 130px;
+      font-weight: 700;
+      min-width: 120px;
+      flex: 1;
     }
-    .toolbar button {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #111827;
-      font-weight: 800;
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn {
       border: none;
-      padding: 7px 14px;
-      border-radius: 6px;
-      cursor: pointer;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 800;
       font-size: 0.85rem;
+      cursor: pointer;
     }
-    .flyer {
+    .btn-update { background: #2563eb; color: #fff; }
+    .btn-print { background: linear-gradient(135deg, #f59e0b, #d97706); color: #111827; }
+
+    /* PRINTABLE / SCREENSHOTTABLE FLYER SHEET */
+    .flyer-sheet {
       width: 100%;
-      max-width: 580px;
-      background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 55%, #05070d 100%);
+      max-width: 720px;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #090d16 78%);
       border: 3px solid #f59e0b;
-      border-radius: 20px;
-      padding: 28px 24px;
+      border-radius: 22px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 36px rgba(245, 158, 11, 0.25);
       text-align: center;
-      box-shadow: 0 0 45px rgba(245, 158, 11, 0.35);
       position: relative;
       overflow: hidden;
     }
-    .top-pill {
-      display: inline-block;
-      background: rgba(239, 68, 68, 0.2);
-      border: 1px solid #ef4444;
-      color: #fca5a5;
-      font-weight: 800;
-      font-size: 0.78rem;
-      letter-spacing: 1.5px;
-      padding: 4px 12px;
-      border-radius: 999px;
-      margin-bottom: 10px;
-    }
-    .brand {
-      font-size: 2.8rem;
+
+    .top-ribbon {
+      background: linear-gradient(90deg, #b45309, #f59e0b, #b45309);
+      color: #111827;
       font-weight: 900;
-      letter-spacing: -0.5px;
-      color: #ffffff;
-      text-shadow: 0 0 22px rgba(251, 191, 36, 0.6);
+      font-size: 0.82rem;
+      letter-spacing: 0.8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    .brand-title {
+      font-size: clamp(2.3rem, 6vw, 3.5rem);
+      font-weight: 950;
       line-height: 1.05;
+      background: linear-gradient(180deg, #ffffff 10%, #fde68a 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
     }
-    .brand span { color: #fbbf24; }
-    .tagline {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: #34d399;
-      margin: 6px 0 16px 0;
-      letter-spacing: 0.5px;
+
+    .subtitle {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #fcd34d;
+      letter-spacing: 0.4px;
+      margin-bottom: 20px;
     }
-    .features {
+
+    /* NEW TEAM LEAGUES & CHAMPIONSHIPS SPOTLIGHT BANNER */
+    .league-banner {
+      background: linear-gradient(135deg, rgba(180, 83, 9, 0.35), rgba(30, 27, 75, 0.9));
+      border: 2px solid #f59e0b;
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 22px;
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.22);
+    }
+    .league-badge {
+      display: inline-block;
+      background: #f59e0b;
+      color: #111827;
+      font-weight: 900;
+      font-size: 0.74rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .league-title {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+    .league-desc {
+      font-size: 0.92rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    /* 4 FEATURE PILLS */
+    .features-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 18px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
       text-align: left;
     }
     .feat-card {
-      background: rgba(17, 24, 39, 0.85);
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.84rem;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 13px 14px;
+    }
+    .feat-card strong {
+      display: block;
+      color: #fde68a;
+      font-size: 0.95rem;
+      margin-bottom: 3px;
+    }
+    .feat-card span {
+      color: #cbd5e1;
+      font-size: 0.83rem;
       line-height: 1.35;
+      display: block;
     }
-    .feat-card strong { color: #fde68a; display: block; font-size: 0.9rem; margin-bottom: 2px; }
-    .qr-section {
+
+    /* HOST & QR BOX */
+    .join-panel {
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid rgba(245, 158, 11, 0.6);
+      border-radius: 18px;
+      padding: 20px;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 2px solid #10b981;
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 16px;
       flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
     }
+    .host-details {
+      flex: 1;
+      min-width: 220px;
+      text-align: left;
+    }
+    .detail-row {
+      margin-bottom: 10px;
+    }
+    .detail-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      font-weight: 800;
+    }
+    .detail-val {
+      font-size: 1.35rem;
+      font-weight: 950;
+      color: #ffffff;
+    }
+    .detail-val.gold { color: #fcd34d; }
+
     .qr-box {
       background: #ffffff;
-      padding: 8px;
-      border-radius: 10px;
-      box-shadow: 0 0 20px rgba(16, 185, 129, 0.45);
+      padding: 10px;
+      border-radius: 14px;
+      text-align: center;
+      width: 176px;
+      margin: 0 auto;
     }
-    .qr-box img { width: 155px; height: 155px; display: block; }
-    .room-details { text-align: left; max-width: 270px; }
-    .room-details .label { font-size: 0.75rem; color: #9ca3af; text-transform: uppercase; letter-spacing: 1px; }
-    .room-details .val { font-size: 1.35rem; font-weight: 900; color: #fbbf24; margin-bottom: 6px; }
-    .room-details .sub { font-size: 0.84rem; color: #e5e7eb; line-height: 1.4; }
-    .promo-banner {
-      background: linear-gradient(90deg, #b91c1c, #d97706, #b91c1c);
-      color: #fff;
-      font-weight: 800;
-      font-size: 0.85rem;
-      padding: 8px 12px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-      letter-spacing: 0.4px;
+    .qr-box img {
+      width: 152px;
+      height: 152px;
+      display: block;
+      margin: 0 auto 4px auto;
     }
-    .footer { font-size: 0.75rem; color: #9ca3af; }
+    .qr-caption {
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+    }
+
+    .footer-note {
+      font-size: 0.82rem;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+    .footer-note strong { color: #fde68a; }
+
+    @media (max-width: 560px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .host-details { text-align: center; }
+    }
     @media print {
+      body { background: #ffffff; padding: 0; }
       .toolbar { display: none !important; }
-      body { padding: 0; background: #05070d; }
-      .flyer { box-shadow: none; margin: 0 auto; }
+      .flyer-sheet { box-shadow: none; max-width: 100%; border-radius: 0; }
     }
   </style>
 </head>
 <body>
 
+  <!-- CUSTOMIZER BAR (HIDDEN WHEN PRINTING) -->
   <div class="toolbar">
-    <input id="inp-host" type="text" placeholder="Host Name (BIG BAGG)" />
-    <input id="inp-room" type="text" placeholder="Room Code (LOE32)" />
-    <input id="inp-time" type="text" placeholder="Time (Tonight 9 PM EST)" />
-    <button type="button" onclick="updateFlyer()">Update QR</button>
-    <button type="button" style="background:#10b981;" onclick="window.print()">🖨️ Print / Save PDF</button>
+    <div class="toolbar-inputs">
+      <input id="inp-host" type="text" placeholder="Host Name (e.g. MOHLUV)" />
+      <input id="inp-room" type="text" placeholder="Room Code (e.g. MOH1)" />
+      <input id="inp-time" type="text" placeholder="Game Time (e.g. TONIGHT 9 PM EST)" />
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-update" onclick="updateFlyer()">Update QR</button>
+      <button type="button" class="btn btn-print" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
   </div>
 
-  <div class="flyer">
-    <div class="top-pill">18+ LIVE MULTIPLAYER LOUNGE • NO APP DOWNLOAD</div>
-    <div class="brand">Take10 <span>-Live™</span></div>
-    <div class="tagline">♠️ LIVE CAMERA SPADES • TONK • TRIVIA • JACKPOT WHEEL ♠️</div>
+  <!-- MAIN FLYER -->
+  <div class="flyer-sheet">
+    <div class="top-ribbon">🔥 Grand Opening Coin Rates Active Through Jan 1, 2027 🔥</div>
+    <div class="brand-title">Take10 -Live™</div>
+    <div class="subtitle">Real Spades • Live Face-Cams &amp; Voice • Zero Downloads</div>
 
-    <div class="features">
-      <div class="feat-card"><strong>🎥 Live Video & Voice Cam</strong>See your partner & opponents face-to-face right in your browser.</div>
-      <div class="feat-card"><strong>👑 5 VIP Stage Seats</strong>Grab a camera seat, talk trash, and watch live table battles.</div>
-      <div class="feat-card"><strong>🏆 Live Match Jackpots</strong>Buy into VIP tables, build the pot, and sweep for BOSTON!</div>
-      <div class="feat-card"><strong>⚡ Instant Browser Play</strong>Works on iPhone, Android, tablet, and PC — scan & play in 5 seconds.</div>
+    <!-- TEAM LEAGUES & CHAMPIONSHIPS SPOTLIGHT -->
+    <div class="league-banner">
+      <div class="league-badge">New Feature Live Now</div>
+      <div class="league-title">🏆 Team Leagues &amp; Championships</div>
+      <div class="league-desc">
+        Lock in your 2-player squad! Register your official Team Name on the Leaderboard to compete in <strong>Premier Spades</strong>, <strong>High Roller JJDD</strong>, and <strong>Weekend Championship</strong> divisions.
+      </div>
     </div>
 
-    <div class="qr-section">
+    <!-- 4 CORE HIGHLIGHTS -->
+    <div class="features-grid">
+      <div class="feat-card">
+        <strong>👑 VIP Host Throne &amp; 5-Seat Stage</strong>
+        <span>Jump on live video &amp; mic straight from your phone or computer browser.</span>
+      </div>
+      <div class="feat-card">
+        <strong>🔥 High Roller JJDD Tables</strong>
+        <span>True Southern rules: Big Joker &gt; Little Joker &gt; 2♦ &gt; 2♠ &gt; A♠.</span>
+      </div>
+      <div class="feat-card">
+        <strong>🎯 Custom Match Lengths</strong>
+        <span>Play fast 350-pt games, classic 500-pt matches, or 750-pt marathons.</span>
+      </div>
+      <div class="feat-card">
+        <strong>💰 25% Host Rev-Share</strong>
+        <span>Run your own branded lounge room &amp; earn 25% on every Coin Pack sold.</span>
+      </div>
+    </div>
+
+    <!-- ROOM & QR JOIN PANEL -->
+    <div class="join-panel">
+      <div class="host-details">
+        <div class="detail-row">
+          <div class="detail-label">Hosted Live By</div>
+          <div class="detail-val gold" id="disp-host">MOHLUV</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-label">Room Access Code</div>
+          <div class="detail-val" id="disp-room">MOH1</div>
+        </div>
+        <div class="detail-row" style="margin-bottom:0;">
+          <div class="detail-label">Next Table Tip-Off</div>
+          <div class="detail-val gold" id="disp-time" style="font-size:1.1rem;">TONIGHT 9 PM EST</div>
+        </div>
+      </div>
+
       <div class="qr-box">
-        <img id="flyer-qr" src="" alt="Scan to Join Room" />
-      </div>
-      <div class="room-details">
-        <div class="label">Hosted Live By</div>
-        <div class="val" id="disp-host">BIG BAGG</div>
-        <div class="label">Room Code & Game Time</div>
-        <div class="val" style="color:#34d399; font-size:1.15rem;"><span id="disp-room">LOE32</span> • <span id="disp-time">TONIGHT 9 PM EST</span></div>
-        <div class="sub">📱 Point your phone camera at the QR code or visit <strong>take10-live.vercel.app</strong></div>
+        <img id="flyer-qr" alt="Scan to Join Take10 -Live" />
+        <div class="qr-caption">Scan to Grab a Seat</div>
       </div>
     </div>
 
-    <div class="promo-banner">🔥 GRAND OPENING COIN PACK RATES ACTIVE THROUGH 01/01/2027! 🔥</div>
-    <div class="footer">© 2026 My1stCall LLC • Take10 -Live™ • Real Spades. Real Energy.</div>
+    <div class="footer-note">
+      Play free in any browser at <strong>take10-live.vercel.app</strong> • Spectators Free • 18+ Entertainment Lounge<br />
+      © 2026 My1stCall LLC • Take10 -Live™ • All Rights Reserved
+    </div>
   </div>
 
   <script>
@@ -199,17 +335,6 @@
       roomInput.value = room;
       timeInput.value = time;
 
-      document.getElementById('disp-host').textContent = host;
-      document.getElementById('disp-room').textContent = room;
-      document.getElementById('disp-time').textContent = time;
-
-      const appDomain = 'take10-live|.|vercel|.|app'.split('|').join('');
-      const joinUrl = 'https://' + appDomain + '/?room=' + encodeURIComponent(room) + '&host=' + encodeURIComponent(host);
-      const qrApi = 'https://api|.|qrserver|.|com/v1/create-qr-code/?size=220x220&margin=6&data='.split('|').join('');
-      document.getElementById('flyer-qr').src = qrApi + encodeURIComponent(joinUrl);
-    }
-    window.addEventListener('DOMContentLoaded', updateFlyer);
-    updateFlyer();
   </script>
 </body>
 </html>
