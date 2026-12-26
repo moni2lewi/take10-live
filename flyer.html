@@ -334,7 +334,17 @@
       hostInput.value = host;
       roomInput.value = room;
       timeInput.value = time;
+document.getElementById('disp-host').textContent = host;
+   document.getElementById('disp-room').textContent = room;
+   document.getElementById('disp-time').textContent = time;
 
+   const appDomain = 'take10-live|.|vercel|.|app'.split('|').join('');
+   const joinUrl = 'https://' + appDomain + '/?room=' + encodeURIComponent(room) + '&host=' + encodeURIComponent(host);
+   const qrApi = 'https://api|.|qrserver|.|com/v1/create-qr-code/?size=220x220&margin=6&data='.split('|').join('');
+   document.getElementById('flyer-qr').src = qrApi + encodeURIComponent(joinUrl);
+ }
+ window.addEventListener('DOMContentLoaded', updateFlyer);
+ updateFlyer();
   </script>
 </body>
 </html>
