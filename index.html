@@ -1814,6 +1814,7 @@ async function saveMyProfile() {
     tonk_wins: myStats.tonk_wins,
     updated_at: new Date().toISOString()
   });
+}
 async function recordMatchResult(type, extra = {}) {
   // type: 'spades_win' | 'spades_loss' | 'boston' | 'tonk_win' | 'championship'
   if (type === 'spades_win') myStats.spades_wins = (myStats.spades_wins || 0) + 1;
